@@ -27,6 +27,12 @@ const TG_CHAT = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
 
 const MAX_PER_RUN = 15; // zachte flood-rem: hooguit zoveel berichten per minuut-run
 
+// Alerts (uitbraak + mijlpalen), edge-triggered tegen een opgeslagen staat in tg_alert_state.
+const UITBRAAK_DREMPEL   = 2;  // >= zoveel zieke Botty's tegelijk = uitbraak
+const LAAG_POP           = 5;  // <= zoveel levende Botty's = bijna-uitsterven (vloer is 4)
+const GEN_STAP           = 25; // recordgeneratie-mijlpaal elke zoveel generaties
+const MAX_ALERTS_PER_RUN = 6;  // flood-rem voor alerts
+
 function esc(s: unknown): string {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -148,6 +154,85 @@ async function tgPhoto(png: Uint8Array, caption: string): Promise<boolean> {
   } catch (e) { console.error("telegram photo error", (e as Error).message); return false; }
 }
 
+// Uitbraak- & mijlpaal-alerts. Leest hive_state, vergelijkt met de opgeslagen alert-staat
+// (tg_alert_state id='main') en stuurt alleen bij een OMSLAG een tekstbericht. Eerste run
+// seed't de staat zonder iets te melden (geen retro-alerts). Guarded door de aanroeper.
+async function alertsCheck(supa: any): Promise<{ alerts: number; alerts_seeded?: boolean }> {
+  const { data: hs } = await supa.from("hive_state").select("bottys").eq("id", "main").maybeSingle();
+  const alle: any[] = Array.isArray(hs?.bottys) ? hs.bottys : [];
+  const bottys = alle.filter((b: any) => b && !b.bezigEi);
+  if (!bottys.length) return { alerts: 0 };
+
+  const ziek = bottys.filter((b: any) => b.ziek);
+  const pop = bottys.length;
+  const maxGen = bottys.reduce((m: number, b: any) => Math.max(m, b.generatie ?? 0), 0);
+  const uitbraakNu = ziek.length >= UITBRAAK_DREMPEL;
+  const laagNu = pop <= LAAG_POP;
+  const nieuweMijlpaal = Math.floor(maxGen / GEN_STAP) * GEN_STAP;
+  const merkNu = bottys.filter((b: any) => (b.zelfBevestigd ?? 0) > 0 && b.bid).map((b: any) => b.bid as string);
+
+  const { data: row } = await supa.from("tg_alert_state").select("state").eq("id", "main").maybeSingle();
+  const prev: any = row?.state ?? null;
+
+  // Eerste run: staat vastleggen, niets melden.
+  if (!prev) {
+    await supa.from("tg_alert_state").upsert({ id: "main", updated_at: new Date().toISOString(),
+      state: { uitbraak: uitbraakNu, laag_pop: laagNu, gen_mijlpaal: nieuweMijlpaal, merk_bids: merkNu.slice(-200) } });
+    return { alerts: 0, alerts_seeded: true };
+  }
+
+  const merkSet = new Set<string>(Array.isArray(prev.merk_bids) ? prev.merk_bids : []);
+  const werk: any = { uitbraak: !!prev.uitbraak, laag_pop: !!prev.laag_pop, gen_mijlpaal: prev.gen_mijlpaal ?? 0 };
+
+  type A = { msg: string; commit: () => void };
+  const alerts: A[] = [];
+
+  // 🦠 Uitbraak (opkomende flank) / ✅ voorbij (afgaande flank)
+  if (uitbraakNu && !prev.uitbraak) {
+    alerts.push({ msg: `🦠 <b>Uitbraak in de hive</b> — ${ziek.length} van de ${pop} Botty's zijn ziek: ` +
+      ziek.map((b: any) => esc(b.naam)).join(", ") + ".", commit: () => { werk.uitbraak = true; } });
+  } else {
+    werk.uitbraak = uitbraakNu;
+    if (!uitbraakNu && prev.uitbraak && ziek.length === 0) {
+      alerts.push({ msg: "✅ <b>Uitbraak voorbij</b> — alle Botty's zijn weer gezond.", commit: () => {} });
+    }
+  }
+
+  // ⚠️ Bijna-uitsterven
+  if (laagNu && !prev.laag_pop) {
+    alerts.push({ msg: `⚠️ <b>De hive is bijna uitgestorven</b> — nog maar ${pop} Botty's over.`,
+      commit: () => { werk.laag_pop = true; } });
+  } else {
+    werk.laag_pop = laagNu;
+  }
+
+  // 🧬 Recordgeneratie-mijlpaal
+  if (nieuweMijlpaal > (prev.gen_mijlpaal ?? 0) && nieuweMijlpaal >= GEN_STAP) {
+    const oudste = bottys.find((b: any) => (b.generatie ?? 0) === maxGen);
+    alerts.push({ msg: `🧬 <b>Mijlpaal: generatie ${nieuweMijlpaal}</b> — de hive leeft nu in generatie ${maxGen}` +
+      (oudste ? " (" + esc(oudste.naam) + ")" : "") + ".", commit: () => { werk.gen_mijlpaal = nieuweMijlpaal; } });
+  }
+
+  // 🪞 Merkproef (zelfherkenning) — per nieuw bid
+  for (const b of bottys) {
+    if ((b.zelfBevestigd ?? 0) > 0 && b.bid && !merkSet.has(b.bid)) {
+      const naam = b.naam, bid = b.bid as string;
+      alerts.push({ msg: `🪞✨ <b>${esc(naam)}</b> heeft de merkproef gehaald — ze herkent zichzelf in de spiegel.`,
+        commit: () => { merkSet.add(bid); } });
+    }
+  }
+
+  let sent = 0;
+  for (const a of alerts.slice(0, MAX_ALERTS_PER_RUN)) {
+    if (!(await tgSend(a.msg))) break; // mislukking → staat schuift niet mee; volgende run opnieuw
+    a.commit(); sent++;
+  }
+
+  werk.merk_bids = [...merkSet].slice(-200);
+  await supa.from("tg_alert_state").upsert({ id: "main", state: werk, updated_at: new Date().toISOString() });
+  return { alerts: sent };
+}
+
 Deno.serve(async (req) => {
   if (!SWEEP_KEY || req.headers.get("x-sweep-key") !== SWEEP_KEY) {
     return new Response("forbidden", { status: 403 });
@@ -214,8 +299,10 @@ Deno.serve(async (req) => {
     await supa.from("notify_state").update({ last_geboorte: sentG, last_leven: sentL }).eq("id", "telegram");
   }
 
+  const alertInfo = await alertsCheck(supa);
+
   return new Response(
-    JSON.stringify({ births: (births ?? []).length, deaths: (deaths ?? []).length, photos, texts }),
+    JSON.stringify({ births: (births ?? []).length, deaths: (deaths ?? []).length, photos, texts, ...alertInfo }),
     { headers: { "Content-Type": "application/json" } },
   );
 });
