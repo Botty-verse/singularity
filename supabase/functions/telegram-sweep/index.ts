@@ -29,7 +29,8 @@ const MAX_PER_RUN = 15; // zachte flood-rem: hooguit zoveel berichten per minuut
 
 // Alerts (uitbraak + mijlpalen), edge-triggered tegen een opgeslagen staat in tg_alert_state.
 const UITBRAAK_DREMPEL   = 2;  // >= zoveel zieke Botty's tegelijk = uitbraak
-const LAAG_POP           = 5;  // <= zoveel levende Botty's = bijna-uitsterven (vloer is 4)
+const LAAG_POP           = 4;  // <= zoveel levende Botty's = bijna-uitsterven (de vloer zelf)
+const HERSTEL_POP        = 7;  // bijna-uitsterven re-armt pas boven dit aantal (hysterese tegen geratel)
 const GEN_STAP           = 25; // recordgeneratie-mijlpaal elke zoveel generaties
 const MAX_ALERTS_PER_RUN = 6;  // flood-rem voor alerts
 
@@ -198,12 +199,15 @@ async function alertsCheck(supa: any): Promise<{ alerts: number; alerts_seeded?:
     }
   }
 
-  // ⚠️ Bijna-uitsterven
+  // ⚠️ Bijna-uitsterven (met hysterese: re-armt pas als de populatie echt hersteld is,
+  // zodat geratel rond de vloer geen stroom meldingen geeft)
   if (laagNu && !prev.laag_pop) {
     alerts.push({ msg: `⚠️ <b>De hive is bijna uitgestorven</b> — nog maar ${pop} Botty's over.`,
       commit: () => { werk.laag_pop = true; } });
+  } else if (pop >= HERSTEL_POP) {
+    werk.laag_pop = false;
   } else {
-    werk.laag_pop = laagNu;
+    werk.laag_pop = !!prev.laag_pop;
   }
 
   // 🧬 Recordgeneratie-mijlpaal
