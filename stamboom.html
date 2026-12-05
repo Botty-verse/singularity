@@ -216,7 +216,7 @@
   }
 
   function laad(){
-    supabase.from("geboorten").select("*").order("id", { ascending:true }).limit(2000)
+    supabase.from("geboorten").select("id,kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_naam,genome,grootte,mutaties,van_a,van_b").order("id", { ascending:true }).limit(2000)
       .then(function(res){
         if(res.error){ laatsteRows = "error"; }
         else { laatsteRows = res.data || []; }
