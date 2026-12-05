@@ -108,11 +108,10 @@
 <script src="assets/botty-config.js"></script>
 <script src="assets/botty-render.js"></script>
 <script src="assets/genome.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/botty-db.js"></script>
 <script>
 (function(){
   "use strict";
-  var supabase = window.supabase.createClient(BottyConfig.SUPABASE_URL, BottyConfig.SUPABASE_ANON);
 
   var GENOOM_LEN  = BottyGenome.GENOOM_LEN;
   var genKleur    = BottyGenome.genKleur;    // categorie -> kleur
@@ -253,11 +252,9 @@
   }
 
   function laad(){
-    supabase.from("hive_state").select("bottys").eq("id","main").single()
-      .then(function(res){
-        if(res.error){ console.error(res.error); return; }
-        render((res.data && res.data.bottys) || []);
-      });
+    BottyDB.select("hive_state", { select:"bottys", eq:{ id:"main" }, limit:1 })
+      .then(function(rows){ var d = rows && rows[0]; render((d && d.bottys) || []); })
+      .catch(function(err){ console.error(err); });
   }
 
   tekenLegenda();

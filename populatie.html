@@ -135,11 +135,10 @@
 </footer>
 
 <script src="assets/botty-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/botty-db.js"></script>
 <script>
 (function(){
   "use strict";
-  var supabase = window.supabase.createClient(BottyConfig.SUPABASE_URL, BottyConfig.SUPABASE_ANON);
   var VENSTER = 9;  // "huidige populatie" = laatste N geboortes (hive-grootte)
 
   // ── Vertalingen voor dynamisch opgebouwde tekst ──────────────────────────
@@ -350,8 +349,9 @@
 
   var laatsteRows = null;   // voor opnieuw renderen bij taalwissel
   function laad(){
-    supabase.from("geboorten").select("kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_id,ouderb_naam,verwantschap,immigrant").order("id",{ascending:true}).limit(5000)
-      .then(function(res){ if(res.error){ console.error(res.error); return; } render(res.data||[]); });
+    BottyDB.select("geboorten", { select:"kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_id,ouderb_naam,verwantschap,immigrant", order:"id.asc", limit:5000 })
+      .then(function(rows){ render(rows||[]); })
+      .catch(function(err){ console.error(err); });
   }
   laad();
   if(window.SiteLang) SiteLang.onChange(function(){ if(laatsteRows !== null) render(laatsteRows); });
