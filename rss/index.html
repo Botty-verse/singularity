@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Construct — RSS-feed</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="RSS-feed van de Botty-hive: elke geboorte en elk overlijden, live uit The Construct." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>" />
+<!-- RSS auto-discovery: plak deze pagina-URL in een reader en die vindt de echte feed vanzelf. -->
+<link rel="alternate" type="application/rss+xml" title="The Construct — hive leven"
+      href="https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;
+       padding:1.5rem 1rem;line-height:1.5;}
+  .kaart{width:100%;max-width:560px;background:linear-gradient(180deg,#241a10,#1c130b);
+         border:2px solid #6b4a2b;border-radius:16px;padding:1.6rem 1.5rem;
+         box-shadow:0 10px 40px rgba(0,0,0,.45);}
+  .kop{display:flex;align-items:center;gap:.6rem;font-size:.72rem;font-weight:900;
+       letter-spacing:.12em;text-transform:uppercase;color:#f6c75a;}
+  .lampje{width:10px;height:10px;border-radius:50%;background:#39ff85;
+          box-shadow:0 0 8px #39ff85;flex:0 0 auto;}
+  hr{border:0;border-top:1px solid #4a3a28;margin:.9rem 0 1.1rem;}
+  h1{font-size:clamp(1.5rem,5vw,2rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;
+     -webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.4rem;}
+  p.uitleg{color:#cbb189;font-size:.95rem;margin-bottom:1.1rem;}
+  .veld{display:flex;gap:.5rem;align-items:stretch;margin-bottom:1rem;}
+  code#url{flex:1;min-width:0;background:#0d0904;border:1px solid #3a2a18;border-radius:10px;
+           padding:.7rem .8rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+           font-size:.82rem;color:#a3ffce;overflow:auto;white-space:nowrap;}
+  button,.knop{font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;
+       border-radius:10px;padding:.7rem 1rem;border:1px solid transparent;text-decoration:none;
+       display:inline-flex;align-items:center;justify-content:center;gap:.4rem;transition:.15s;}
+  #kopieer{background:#39ff85;color:#07240f;border-color:#2fe074;flex:0 0 auto;}
+  #kopieer:hover{filter:brightness(1.08);}
+  .acties{display:flex;flex-wrap:wrap;gap:.6rem;}
+  .knop.primair{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;flex:1;}
+  .knop.secundair{background:#1c130b;color:#e8c98a;border-color:#6b4a2b;flex:1;}
+  .knop:hover{filter:brightness(1.06);}
+  .tip{margin-top:1.1rem;font-size:.8rem;color:#9c8560;}
+  .tip b{color:#cbb189;}
+</style>
+</head>
+<body>
+  <div class="kaart">
+    <div class="kop"><span class="lampje"></span> The Construct · RSS</div>
+    <hr />
+    <h1>Volg de hive in je reader</h1>
+    <p class="uitleg">Elke geboorte 👶 en elk overlijden 🕯️ in de Botty-hive verschijnt hier,
+      met het personage erbij. Abonneer je in je favoriete RSS-lezer.</p>
+
+    <div class="veld">
+      <code id="url">https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss</code>
+      <button id="kopieer" type="button" aria-label="Kopieer de feed-URL">Kopieer</button>
+    </div>
+
+    <div class="acties">
+      <a class="knop primair" id="open"
+         href="https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss">Open de feed</a>
+      <a class="knop secundair" href="../construct.html">← Terug naar The Construct</a>
+    </div>
+
+    <p class="tip"><b>Tip:</b> de meeste readers vinden de feed ook als je gewoon
+      <b>hive.ramonmoorlag.nl/rss</b> plakt.</p>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('kopieer');
+      var url = document.getElementById('url').textContent.trim();
+      btn.addEventListener('click', function () {
+        var done = function () { btn.textContent = 'Gekopieerd!'; setTimeout(function () { btn.textContent = 'Kopieer'; }, 1600); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, done);
+        } else {
+          var r = document.createRange(); r.selectNode(document.getElementById('url'));
+          var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+          try { document.execCommand('copy'); } catch (e) {}
+          s.removeAllRanges(); done();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
