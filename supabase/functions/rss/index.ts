@@ -1,14 +1,17 @@
-// rss — publieke RSS 2.0-feed van de hive: geboortes en overlijdens.
+// rss — publieke feed van de hive: geboortes en overlijdens.
 //
-// Leest de laatste rijen uit `geboorten` en `levens`, voegt ze samen op tijd (ts) en
-// geeft `application/rss+xml` terug. Elk item draagt de geïllustreerde personage-sprite
-// (sekse × levensfase) mee als Media-RSS thumbnail én als inline <img> in de beschrijving,
-// zodat RSS-lezers een plaatje tonen — zelfde beeldtaal als de Telegram-kaart.
+// Twee uitvoervormen, zelfde bron:
+//   • standaard            → RSS 2.0 (application/rss+xml), met sprite-thumbnails.
+//   • ?format=json         → compacte JSON-array met gestructureerde velden, zodat
+//                            de site de tekst zelf tweetalig kan opbouwen (event-popup).
 //
-// Publiek bereikbaar: gedeployd met --no-verify-jwt, geen auth-header nodig. Gebruikt de
-// service-role key puur server-side (bypass RLS) om alleen deze twee event-tabellen te lezen.
+// Leest de laatste rijen uit `geboorten` en `levens`, voegt ze samen op tijd (ts).
+// Elk item draagt de geïllustreerde personage-sprite (sekse × levensfase) mee.
 //
-// URL: https://<project>.supabase.co/functions/v1/rss
+// Publiek bereikbaar: gedeployd met --no-verify-jwt. Gebruikt de service-role key puur
+// server-side (bypass RLS) om alleen deze twee event-tabellen te lezen.
+//
+// URL: https://<project>.supabase.co/functions/v1/rss   (+ ?format=json)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -27,7 +30,6 @@ function xml(s: unknown): string {
     .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 function cdata(s: string): string {
-  // ]]> opbreken zodat het CDATA-blok niet vroegtijdig sluit.
   return "<![CDATA[" + String(s ?? "").replace(/]]>/g, "]]]]><![CDATA[>") + "]]>";
 }
 function hash(s: string): number {
@@ -57,8 +59,21 @@ function rfc822(ts: string | null): string {
   return (isNaN(d.getTime()) ? new Date() : d).toUTCString();
 }
 
-type Item = {
-  guid: string; titel: string; omschrijving: string; img: string; ts: string | null; tsNum: number;
+type Ev = {
+  kind: "birth" | "death";
+  guid: string;
+  naam: string;
+  generatie: number | null;
+  sekse: "m" | "v";
+  fase: string;
+  img: string;
+  ts: string | null;
+  tsNum: number;
+  ouders?: string;          // birth
+  oorzaak?: string;         // death (genormaliseerd)
+  leeftijd?: string;        // death ("2u 56m")
+  leeftijd_sec?: number;    // death
+  kinderen?: number;        // death
 };
 
 Deno.serve(async (req) => {
@@ -70,6 +85,8 @@ Deno.serve(async (req) => {
   };
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
+  const wantJson = new URL(req.url).searchParams.get("format") === "json";
+
   try {
     const supa = createClient(SUPABASE_URL, SERVICE_ROLE);
     const [{ data: births }, { data: deaths }] = await Promise.all([
@@ -79,50 +96,69 @@ Deno.serve(async (req) => {
         .order("id", { ascending: false }).limit(PER_TABEL),
     ]);
 
-    const items: Item[] = [];
+    const evs: Ev[] = [];
 
     for (const b of births ?? []) {
       const sekse = sekseVan(b.kind_id || b.kind_naam || String(b.id));
       const ouders = [b.oudera_naam, b.ouderb_naam].filter(Boolean).join(" & ") || "onbekend";
-      const img = spriteUrl(sekse, "young");
-      items.push({
-        guid: `birth-${b.id}`,
-        titel: `👶 ${b.kind_naam} geboren — generatie ${b.generatie}`,
-        omschrijving: `${b.kind_naam} is geboren in generatie ${b.generatie}, kind van ${ouders}.`,
-        img, ts: b.ts, tsNum: b.ts ? Date.parse(b.ts) : b.id,
+      evs.push({
+        kind: "birth", guid: `birth-${b.id}`, naam: b.kind_naam, generatie: b.generatie,
+        sekse, fase: "young", img: spriteUrl(sekse, "young"),
+        ts: b.ts, tsNum: b.ts ? Date.parse(b.ts) : b.id, ouders,
       });
     }
-
     for (const d of deaths ?? []) {
       const sekse = sekseVan(d.bid || d.naam || String(d.id));
       const fase = d.oorzaak === "ouderdom" ? "elder" : "adult";
-      const oorz = oorzaakTekst(d.oorzaak);
-      const nk = Number(d.kinderen) || 0;
-      const img = spriteUrl(sekse, fase);
-      const emoji = (d.oorzaak === "ziek" || d.oorzaak === "ziekte") ? "🦠" : "🕯️";
-      items.push({
-        guid: `death-${d.id}`,
-        titel: `${emoji} ${d.naam} overleden — ${oorz} (generatie ${d.generatie})`,
-        omschrijving: `${d.naam} is overleden door ${oorz}. Leefde ${fmtLeeftijd(d.leeftijd_sec)}, ` +
-          `generatie ${d.generatie}, ${nk} ${nk === 1 ? "kind" : "kinderen"} nagelaten.`,
-        img, ts: d.ts, tsNum: d.ts ? Date.parse(d.ts) : d.id,
+      evs.push({
+        kind: "death", guid: `death-${d.id}`, naam: d.naam, generatie: d.generatie,
+        sekse, fase, img: spriteUrl(sekse, fase),
+        ts: d.ts, tsNum: d.ts ? Date.parse(d.ts) : d.id,
+        oorzaak: oorzaakTekst(d.oorzaak), leeftijd: fmtLeeftijd(d.leeftijd_sec),
+        leeftijd_sec: Number(d.leeftijd_sec) || 0, kinderen: Number(d.kinderen) || 0,
       });
     }
 
-    items.sort((a, b) => b.tsNum - a.tsNum);
-    const top = items.slice(0, MAX_ITEMS);
+    evs.sort((a, b) => b.tsNum - a.tsNum);
+    const top = evs.slice(0, MAX_ITEMS);
 
-    const itemsXml = top.map((it) => {
-      const descHtml = `<p><img src="${xml(it.img)}" alt="" width="96" height="96" ` +
-        `style="float:left;margin:0 12px 8px 0"/>${xml(it.omschrijving)}</p>`;
+    // ── JSON-uitvoer (voor de site: tweetalige teksten bouwt de client zelf) ──
+    if (wantJson) {
+      const items = top.map((e) => ({
+        kind: e.kind, guid: e.guid, naam: e.naam, generatie: e.generatie,
+        sekse: e.sekse, fase: e.fase, img: e.img, ts: e.ts,
+        ...(e.kind === "birth" ? { ouders: e.ouders } : {}),
+        ...(e.kind === "death" ? { oorzaak: e.oorzaak, leeftijd: e.leeftijd, leeftijd_sec: e.leeftijd_sec, kinderen: e.kinderen } : {}),
+      }));
+      return new Response(method === "HEAD" ? null : JSON.stringify({ items }), {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+
+    // ── RSS 2.0 (standaard) ──
+    const itemsXml = top.map((e) => {
+      const titel = e.kind === "birth"
+        ? `👶 ${e.naam} geboren — generatie ${e.generatie}`
+        : `${e.oorzaak === "ziekte" ? "🦠" : "🕯️"} ${e.naam} overleden — ${e.oorzaak} (generatie ${e.generatie})`;
+      const oms = e.kind === "birth"
+        ? `${e.naam} is geboren in generatie ${e.generatie}, kind van ${e.ouders}.`
+        : `${e.naam} is overleden door ${e.oorzaak}. Leefde ${e.leeftijd}, generatie ${e.generatie}, ` +
+          `${e.kinderen} ${e.kinderen === 1 ? "kind" : "kinderen"} nagelaten.`;
+      const descHtml = `<p><img src="${xml(e.img)}" alt="" width="96" height="96" ` +
+        `style="float:left;margin:0 12px 8px 0"/>${xml(oms)}</p>`;
       return "<item>" +
-        `<title>${xml(it.titel)}</title>` +
+        `<title>${xml(titel)}</title>` +
         `<link>${xml(PAGE)}</link>` +
-        `<guid isPermaLink="false">${xml(it.guid)}</guid>` +
-        `<pubDate>${rfc822(it.ts)}</pubDate>` +
+        `<guid isPermaLink="false">${xml(e.guid)}</guid>` +
+        `<pubDate>${rfc822(e.ts)}</pubDate>` +
         `<description>${cdata(descHtml)}</description>` +
-        `<media:thumbnail url="${xml(it.img)}"/>` +
-        `<media:content url="${xml(it.img)}" medium="image" type="image/png"/>` +
+        `<media:thumbnail url="${xml(e.img)}"/>` +
+        `<media:content url="${xml(e.img)}" medium="image" type="image/png"/>` +
         "</item>";
     }).join("");
 
