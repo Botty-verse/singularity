@@ -90,15 +90,12 @@
   <a href="https://botty.ramonmoorlag.nl/" data-nl="💊 Eigen Botty">💊 Your own Botty</a>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/botty-db.js"></script>
 <script src="assets/botty-config.js"></script>
 <script src="assets/genome.js"></script>
 <script>
 (function(){
   "use strict";
-  var SUPABASE_URL  = BottyConfig.SUPABASE_URL;
-  var SUPABASE_ANON = BottyConfig.SUPABASE_ANON;
-  var supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
   // ── Vertalingen voor dynamisch opgebouwde tekst ──────────────────────────
   var T = {
@@ -216,12 +213,9 @@
   }
 
   function laad(){
-    supabase.from("geboorten").select("id,kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_naam,genome,grootte,mutaties,van_a,van_b").order("id", { ascending:true }).limit(2000)
-      .then(function(res){
-        if(res.error){ laatsteRows = "error"; }
-        else { laatsteRows = res.data || []; }
-        render();
-      });
+    BottyDB.select("geboorten", { select:"id,kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_naam,genome,grootte,mutaties,van_a,van_b", order:"id.asc", limit:2000 })
+      .then(function(rows){ laatsteRows = rows || []; render(); })
+      .catch(function(){ laatsteRows = "error"; render(); });
   }
 
   laad();
