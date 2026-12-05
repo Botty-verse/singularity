@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var FEED = "https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss?format=json";
+  var FEED = "https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss?format=json&limit=12";
   var DOEL = "construct.html";
   var VERSCHIJN_NA = 900;   // ms voor de popup binnenschuift
   var KIES_UIT = 12;        // kies willekeurig uit de zoveel nieuwste gebeurtenissen

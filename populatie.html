@@ -350,7 +350,7 @@
 
   var laatsteRows = null;   // voor opnieuw renderen bij taalwissel
   function laad(){
-    supabase.from("geboorten").select("*").order("id",{ascending:true}).limit(5000)
+    supabase.from("geboorten").select("kind_id,kind_naam,generatie,oudera_id,oudera_naam,ouderb_id,ouderb_naam,verwantschap,immigrant").order("id",{ascending:true}).limit(5000)
       .then(function(res){ if(res.error){ console.error(res.error); return; } render(res.data||[]); });
   }
   laad();

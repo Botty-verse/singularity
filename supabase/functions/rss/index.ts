@@ -85,7 +85,10 @@ Deno.serve(async (req) => {
   };
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
-  const wantJson = new URL(req.url).searchParams.get("format") === "json";
+  const params = new URL(req.url).searchParams;
+  const wantJson = params.get("format") === "json";
+  const limNum = parseInt(params.get("limit") || "", 10);
+  const lim = Number.isFinite(limNum) ? Math.max(1, Math.min(MAX_ITEMS, limNum)) : MAX_ITEMS;
 
   try {
     const supa = createClient(SUPABASE_URL, SERVICE_ROLE);
@@ -120,7 +123,7 @@ Deno.serve(async (req) => {
     }
 
     evs.sort((a, b) => b.tsNum - a.tsNum);
-    const top = evs.slice(0, MAX_ITEMS);
+    const top = evs.slice(0, lim);
 
     // ── JSON-uitvoer (voor de site: tweetalige teksten bouwt de client zelf) ──
     if (wantJson) {
