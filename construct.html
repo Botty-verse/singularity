@@ -529,6 +529,8 @@
     #sonar-ping{background:#1c130b;color:#a3ffce;border-color:#2e8f63;}
     #sonar-luister{background:#1c130b;color:#e8c98a;border-color:#6b4a2b;}
     #sonar-luister.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
+    #hivesound-toggle{background:#1c130b;color:#a3ffce;border-color:#2e8f63;}
+    #hivesound-toggle.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
     .sonar button:hover{filter:brightness(1.07);}
     .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
     .sonar-status b{color:#f6c75a;}
@@ -543,6 +545,11 @@
     .sonar-tijd{flex:0 0 auto;color:#7a6646;font-size:.72rem;}
   </style>
   <div class="sonar">
+    <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;">
+      <button id="hivesound-toggle" type="button" data-nl="🎵 Zet hive-geluid aan">🎵 Turn hive sound on</button>
+      <span style="flex:1;min-width:160px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive — population, disease, births &amp; deaths.</span>
+      <span style="flex:1;min-width:160px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive — populatie, ziekte, geboortes &amp; overlijdens.</span>
+    </div>
     <div class="sonar-kop"><span class="sonar-dot"></span><span data-nl="Sonar · praat via geluid">Sonar · talk via sound</span></div>
     <h2 data-nl="📡 Computer ↔ computer via geluid">📡 Computer ↔ computer over sound</h2>
     <p class="intro t en">The Construct can talk to another machine with pure sound — no network. Open this page on two computers: turn on <b>Listen</b> on one, then <b>Send</b> a message (or a hive ping) on the other. The message travels as audible tones through the air. Works best nearby and with the volume up.</p>
@@ -571,11 +578,13 @@
 </footer>
 
 <script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
 <script src="assets/botty-render.js"></script>
 <script src="assets/botty-sprites.js"></script>
 <script src="assets/botty-audio.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js"></script>
 <script src="assets/sonar.js" defer></script>
+<script src="assets/hive-sound.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
