@@ -29,6 +29,16 @@ const TG_CHAT = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
 const TICK_URL = `${SUPABASE_URL}/functions/v1/hive-tick`;
 const MAX_CMDS_PER_RUN = 8;   // flood-rem: hooguit zoveel commando's per minuut-run
 
+// Welkomst-/uitlegtekst (voor /start en /help).
+const WELKOM =
+  "👋 <b>Welkom bij The Construct</b> — de levende Botty-hive.\n\n" +
+  "Hier verschijnt automatisch elke geboorte 👶 en elk overlijden 🕯️, met het personage erbij.\n\n" +
+  "<b>Commando's</b> (plaats ze in het kanaal):\n" +
+  "🐣 <code>/botty</code> — voeg nieuwe Botty's toe, bijv. <code>/botty 3</code> (max 5 per keer)\n" +
+  "💊 <code>/antibiotica</code> — genees in één keer álle zieke Botty's\n" +
+  "ℹ️ <code>/help</code> — toon dit overzicht\n\n" +
+  "🔗 Volg de hive ook via RSS: https://hive.ramonmoorlag.nl/rss";
+
 function esc(s: unknown): string {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -57,13 +67,16 @@ async function roepHive(payload: object): Promise<any> {
 }
 
 // Herkent een commando + optioneel aantal uit een berichttekst.
-function parse(text: string): { cmd: "antibiotica" | "nieuwe_botty"; aantal?: number } | null {
+function parse(text: string): { cmd: "antibiotica" | "nieuwe_botty" | "help"; aantal?: number } | null {
   const t = String(text || "").trim();
   // eerste "woord" is het commando; strip een eventuele @botmention
   const m = t.match(/^\/([a-z_]+)(?:@\w+)?(?:\s+(.*))?$/i);
   if (!m) return null;
   const cmd = m[1].toLowerCase();
   const rest = (m[2] || "").trim();
+  if (["help", "start", "commands", "menu", "info", "uitleg"].includes(cmd)) {
+    return { cmd: "help" };
+  }
   if (["antibiotica", "antibiotics", "antibiotic", "genees", "cure", "medicijn"].includes(cmd)) {
     return { cmd: "antibiotica" };
   }
@@ -122,9 +135,15 @@ Deno.serve(async (req) => {
   for (const u of updates) {
     if (uitgevoerd >= MAX_CMDS_PER_RUN) break;
     const msg = u.channel_post ?? u.message;
-    if (!msg || !uitKanaal(msg.chat)) { genegeerd++; continue; }
+    if (!msg) { genegeerd++; continue; }
     const cmd = parse(msg.text ?? msg.caption ?? "");
     if (!cmd) { genegeerd++; continue; }
+
+    // Welkom/uitleg mag overal (ook in een DM met de bot).
+    if (cmd.cmd === "help") { await tgSend(msg.chat.id, WELKOM); uitgevoerd++; continue; }
+
+    // World-level besturing: alleen vanuit het kanaal.
+    if (!uitKanaal(msg.chat)) { genegeerd++; continue; }
 
     if (cmd.cmd === "antibiotica") {
       const res = await roepHive({ actie: "antibiotica" });
