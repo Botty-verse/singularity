@@ -180,23 +180,37 @@ async function renderCard(d: Kaart): Promise<Uint8Array | null> {
   } catch (e) { console.error("card render failed", (e as Error).message); return null; }
 }
 
-async function tgSend(text: string): Promise<boolean> {
+// Verzorg-knoppen onder een geboorte-kaart. Iedereen in het kanaal kan tikken;
+// de tik wordt door telegram-command afgehandeld (callback_query → hive-tick).
+function careKnoppen(naam: string): any {
+  return {
+    inline_keyboard: [[
+      { text: "🍎 Voer", callback_data: `ia:voer:${naam}` },
+      { text: "🖐 Aai", callback_data: `ia:aai:${naam}` },
+      { text: "💊 Genees", callback_data: `ia:medicijn:${naam}` },
+    ]],
+  };
+}
+
+async function tgSend(text: string, markup?: any): Promise<boolean> {
   try {
+    const body: any = { chat_id: TG_CHAT, text, parse_mode: "HTML", disable_web_page_preview: true };
+    if (markup) body.reply_markup = markup;
     const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: TG_CHAT, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     if (!r.ok) { console.error("telegram send failed", r.status, await r.text()); return false; }
     return true;
   } catch (e) { console.error("telegram fetch error", (e as Error).message); return false; }
 }
 
-async function tgPhoto(png: Uint8Array, caption: string): Promise<boolean> {
+async function tgPhoto(png: Uint8Array, caption: string, markup?: any): Promise<boolean> {
   try {
     const form = new FormData();
     form.append("chat_id", TG_CHAT);
     form.append("caption", caption);
     form.append("parse_mode", "HTML");
+    if (markup) form.append("reply_markup", JSON.stringify(markup));
     form.append("photo", new Blob([png], { type: "image/png" }), "botty.png");
     const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendPhoto`, { method: "POST", body: form });
     if (!r.ok) { console.error("telegram photo failed", r.status, await r.text()); return false; }
@@ -321,7 +335,7 @@ Deno.serve(async (req) => {
       .gt("id", lastL).order("id", { ascending: true }).limit(300),
   ]);
 
-  type Item = { kind: "b" | "d"; id: number; naam: string; text: string; kaart: Kaart };
+  type Item = { kind: "b" | "d"; id: number; naam: string; text: string; kaart: Kaart; markup?: any };
   const items: Item[] = [];
   for (const b of births ?? []) {
     const ouderNamen = [b.oudera_naam, b.ouderb_naam].filter(Boolean) as string[];
@@ -332,6 +346,7 @@ Deno.serve(async (req) => {
       kaart: { kind: "b", naam: b.kind_naam, sekse: sekseVan(b.kind_naam), fase: "young",
         gen: b.generatie, genen: genenUit(b.genome, b.kind_naam), ouders: oudersRaw },
       text: `👶 <b>${esc(b.kind_naam)}</b> is geboren (generatie ${esc(b.generatie)}) — kind van ${oudersCaption}.`,
+      markup: careKnoppen(b.kind_naam),   // verzorg de pasgeborene met één tik
     });
   }
   for (const d of deaths ?? []) {
@@ -354,8 +369,8 @@ Deno.serve(async (req) => {
   for (const it of items.slice(0, MAX_PER_RUN)) {
     const png = it.naam ? await renderCard(it.kaart) : null;
     let ok = false;
-    if (png) { ok = await tgPhoto(png, it.text); if (ok) photos++; }
-    if (!ok) { ok = await tgSend(it.text); if (ok) texts++; }
+    if (png) { ok = await tgPhoto(png, it.text, it.markup); if (ok) photos++; }
+    if (!ok) { ok = await tgSend(it.text, it.markup); if (ok) texts++; }
     if (!ok) break; // volledige mislukking → watermerk schuift niet voorbij; volgende run opnieuw
     if (it.kind === "b") sentG = Math.max(sentG, it.id);
     else sentL = Math.max(sentL, it.id);
