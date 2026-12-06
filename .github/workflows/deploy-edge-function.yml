@@ -72,3 +72,7 @@ jobs:
       - name: rss deployen
         if: steps.guard.outputs.skip != 'true'
         run: supabase functions deploy rss --project-ref "$PROJECT_REF" --no-verify-jwt
+
+      - name: telegram-command deployen
+        if: steps.guard.outputs.skip != 'true'
+        run: supabase functions deploy telegram-command --project-ref "$PROJECT_REF" --no-verify-jwt

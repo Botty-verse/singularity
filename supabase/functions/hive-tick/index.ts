@@ -1062,6 +1062,7 @@ const OUDERDOM_START = 4000;  // leeftijd-eenheden (realSec/agingSpeed) waarop v
 const OUDERDOM_DOOD  = 8000;  // hier staat het plafond op 0 → sterven van ouderdom
 const MIN_POP = 4;            // zachte vloer: de hive sterft nooit hieronder uit
 const MAX_POP = 12;           // zachte cap: daarboven vervangt een geboorte de zwakste ouder
+const MAX_SPAWN = 5;          // max nieuwkomers per world-level commando (Telegram-besturing)
 
 // ─── v14 "Besmetting": overdraagbare ziekte (additief, guarded) ───────────────────
 // Nulmeting (docs/de-construct-stand.md §6): ziekte is nu 2% van de sterfgevallen en
@@ -2320,13 +2321,15 @@ Deno.serve(async (req) => {
       return new Response("invalid request", { status: 400, headers: CORS });
     }
     if (vraag.actie !== undefined) {
-      const acties = ["aai", "voer", "medicijn", "tik", "noem", "woord", "broed"];
+      const acties = ["aai", "voer", "medicijn", "tik", "noem", "woord", "broed", "antibiotica", "nieuwe_botty"];
       if (!acties.includes(vraag.actie)
         || (["aai", "voer", "medicijn", "tik", "noem"].includes(vraag.actie)
           && (typeof vraag.bot !== "string" || vraag.bot.length > 200))
         || (["noem", "woord"].includes(vraag.actie)
           && (typeof vraag.woord !== "string" || !vraag.woord.trim() || vraag.woord.length > 200))
-        || (vraag.actie === "broed" && (typeof vraag.ei !== "string" || vraag.ei.length > 200))) {
+        || (vraag.actie === "broed" && (typeof vraag.ei !== "string" || vraag.ei.length > 200))
+        || (vraag.actie === "nieuwe_botty" && vraag.aantal !== undefined
+          && (typeof vraag.aantal !== "number" || !isFinite(vraag.aantal)))) {
         return new Response("invalid action", { status: 400, headers: CORS });
       }
     }
@@ -2729,7 +2732,7 @@ Deno.serve(async (req) => {
     b.chem.endorfine = Math.min(100, (b.chem.endorfine ?? 0) + hoeveel);
     b.chem.stress = Math.max(0, (b.chem.stress ?? 0) - hoeveel * 0.5);
   }
-  if (vraag && vraag.actie && vraag.actie !== "broed") {
+  if (vraag && vraag.actie && !["broed", "antibiotica", "nieuwe_botty"].includes(vraag.actie)) {
     if (iaBucket.tokens < 1) {
       iaEvent = { ok: false, reden: "rustig" };   // emmer leeg: hand wacht even
     } else {
@@ -2873,6 +2876,58 @@ Deno.serve(async (req) => {
       }
     }
     if (iaEvent && iaEvent.ok && iaEvent.tekst) events.push({ soort: "interactie", tekst: iaEvent.tekst });
+  }
+
+  // ── World-level besturing (via Telegram) ────────────────────────────────────────
+  // Niet gebonden aan de bezoekers-token-bucket: dit zijn ingrepen op wereldniveau,
+  // geen losse aai/voer. Ze draaien onvoorwaardelijk binnen deze tick.
+
+  // ANTIBIOTICAKUUR — geneest in één keer álle zieke Botty's (uitbraak de kop indrukken).
+  if (vraag && vraag.actie === "antibiotica") {
+    const zieken = bottys.filter((b: any) => b.ziek && !b.bezigEi);
+    for (const b of zieken) {
+      b.ziek = false;
+      verwervImmuniteit(b);                 // genezing geeft weerstand (zoals medicijn)
+      b.chem = b.chem || {}; b.chem.gif = 0;
+      b.energie = klem((b.energie ?? 50) + 8);
+      b.fit     = klem((b.fit ?? 50) + 8);
+      b.stemming = klem((b.stemming ?? 50) + 16);
+      onthoud(b, "genezen", "een antibioticakuur maakte de hele hive beter");
+    }
+    if (zieken.length) {
+      events.push({ soort: "interactie",
+        tekst: "💊 Antibioticakuur: " + zieken.length + " Botty" + (zieken.length !== 1 ? "'s" : "") + " genezen" });
+    }
+    iaEvent = { ok: true, soort: "antibiotica", aantal: zieken.length };
+  }
+
+  // NIEUWE BOTTY'S — voeg N verse nieuwkomers toe (vers DNA, als immigrant), inclusief
+  // registratie in de geboorten-ledger zodat ze in de feed/RSS/stamboom verschijnen.
+  if (vraag && vraag.actie === "nieuwe_botty") {
+    const aantal = Math.max(1, Math.min(MAX_SPAWN, Math.floor(Number(vraag.aantal) || 1)));
+    const gen = Math.max(1, ...bottys.map((b: any) => b.generatie ?? 1)) + 1;
+    const toegevoegd: string[] = [];
+    for (let i = 0; i < aantal; i++) {
+      if (bottys.length >= MAX_POP) break;              // zachte cap (12): niet overvol maken
+      const kind = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+      onthoud(kind, "aankomst", "ik arriveerde als nieuwkomer");
+      try {
+        births.push({
+          kind_id: kind.bid, kind_naam: kind.naam, generatie: kind.generatie,
+          oudera_id: null, oudera_naam: null, ouderb_id: null, ouderb_naam: null,
+          genome: kind.genome, grootte: kind.grootte,
+          van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
+          mutaties: kind.erfenis?.mutaties ?? null,
+          verwantschap: 0, immigrant: true,
+        });
+      } catch (_) { /* stamboom is niet kritisch */ }
+      bottys.push(kind);
+      events.push({ soort: "geboren", naamKind: kind.naam, generatie: kind.generatie,
+        genome: kind.genome, grootte: kind.grootte, immigrant: true,
+        tekst: "🐣 <b>" + kind.naam + "</b> (nieuwkomer) arriveert — generatie " + kind.generatie });
+      toegevoegd.push(kind.naam);
+    }
+    iaEvent = { ok: true, soort: "nieuwe_botty", namen: toegevoegd, vol: bottys.length >= MAX_POP };
   }
 
   // (a) bezoeker broedt een rijp ei uit
