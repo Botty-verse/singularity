@@ -1,0 +1,7 @@
+# Variabele Nunito-bron: alleen lokaal gebruikt om de twee statische gewichten
+# (Nunito-Regular.ttf / Nunito-ExtraBold.ttf) te genereren. Die statics zijn wél
+# getrackt en worden door de edge-functie gebruikt; de variabele bron niet.
+assets/fonts/Nunito.ttf
+
+# OS-/editor-rommel
+.DS_Store
