@@ -531,6 +531,9 @@
     #sonar-luister.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
     #hivesound-toggle{background:#1c130b;color:#a3ffce;border-color:#2e8f63;}
     #hivesound-toggle.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
+    #hivepush-toggle{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
+    #hivepush-toggle.aan{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;border-color:#f6c75a;}
+    #hivepush-toggle:disabled{opacity:.5;cursor:not-allowed;}
     .sonar button:hover{filter:brightness(1.07);}
     .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
     .sonar-status b{color:#f6c75a;}
@@ -547,8 +550,9 @@
   <div class="sonar">
     <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;">
       <button id="hivesound-toggle" type="button" data-nl="🎵 Zet hive-geluid aan">🎵 Turn hive sound on</button>
-      <span style="flex:1;min-width:160px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive — population, disease, births &amp; deaths.</span>
-      <span style="flex:1;min-width:160px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive — populatie, ziekte, geboortes &amp; overlijdens.</span>
+      <button id="hivepush-toggle" type="button" data-nl="🔔 Hive-meldingen aan">🔔 Hive alerts on</button>
+      <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive, plus a browser alert on each birth &amp; milestone.</span>
+      <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive, plus een browsermelding bij elke geboorte &amp; mijlpaal.</span>
     </div>
     <div class="sonar-kop"><span class="sonar-dot"></span><span data-nl="Sonar · praat via geluid">Sonar · talk via sound</span></div>
     <h2 data-nl="📡 Computer ↔ computer via geluid">📡 Computer ↔ computer over sound</h2>
@@ -2221,6 +2225,50 @@
     adoptKnop.disabled = false;
     refreshAdopt(naam, adoptHuidig && adoptHuidig.bid);
   }
+
+  // ── Hive-brede meldingen: browser-push bij élke geboorte + generatie-mijlpalen ──
+  // Hergebruikt dezelfde push-infra (sw.js, VAPID, adopties) met sentinel "__hive__".
+  var hivePushKnop = document.getElementById("hivepush-toggle");
+  function hivePushAan(){ try { return localStorage.getItem("hive-push") === "aan"; } catch(e){ return false; } }
+  function hivePushRefresh(){
+    if(!hivePushKnop) return;
+    if(!pushOK){ hivePushKnop.disabled = true; hivePushKnop.textContent = adL()==="nl" ? "🔔 Meldingen niet ondersteund" : "🔔 Notifications unsupported"; return; }
+    var aan = hivePushAan();
+    hivePushKnop.classList.toggle("aan", aan);
+    hivePushKnop.textContent = aan
+      ? (adL()==="nl" ? "🔕 Hive-meldingen uit" : "🔕 Hive alerts off")
+      : (adL()==="nl" ? "🔔 Hive-meldingen aan" : "🔔 Hive alerts on");
+  }
+  async function hivePushToggle(){
+    if(!hivePushKnop) return;
+    hivePushKnop.disabled = true;
+    try{
+      if(hivePushAan()){
+        var reg0 = await navigator.serviceWorker.getRegistration();
+        var sub0 = reg0 && await reg0.pushManager.getSubscription();
+        if(sub0) await supabase.from("adopties").delete().eq("endpoint", sub0.toJSON().endpoint).eq("botty_naam", "__hive__");
+        try{ localStorage.setItem("hive-push","uit"); }catch(e){}
+      } else {
+        var perm = await Notification.requestPermission();
+        if(perm !== "granted"){ hivePushKnop.disabled=false; return; }
+        var reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: urlB64ToUint8Array(BottyConfig.VAPID_PUBLIC) });
+        var j = sub.toJSON();
+        var res = await supabase.from("adopties").upsert({
+          botty_naam: "__hive__", botty_bid: null,
+          endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, lang: adL()
+        }, { onConflict: "endpoint,botty_naam", ignoreDuplicates: true });
+        if(res.error) throw res.error;
+        try{ localStorage.setItem("hive-push","aan"); }catch(e){}
+      }
+    }catch(e){ console.error("hive-push:", e); }
+    hivePushKnop.disabled = false;
+    hivePushRefresh();
+  }
+  if(hivePushKnop){ hivePushKnop.addEventListener("click", hivePushToggle); hivePushRefresh(); }
+  if(window.SiteLang) SiteLang.onChange(hivePushRefresh);
 
 
   // ── Gebeurtenissen (naar Creatures' event-lijst) ──────────────────────────

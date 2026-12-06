@@ -63,6 +63,40 @@ Deno.serve(async (req) => {
   type Send = { a: any; payload: any; removeAfter: boolean };
   const sends: Send[] = [];
 
+  // Hive-brede abonnees (sentinel "__hive__"): krijgen élke geboorte + generatie-mijlpalen,
+  // los van welke Botty. Persistent (niet verwijderen na één event).
+  const GEN_STAP = 25;
+  const hiveSubs = byNaam.get("__hive__") ?? [];
+  let hiveMijlpaal: number = st?.last_hive_mijlpaal ?? 0;
+  for (const b of births ?? []) {
+    for (const a of hiveSubs) {
+      const nl = a.lang === "nl";
+      sends.push({
+        a, removeAfter: false,
+        payload: {
+          title: nl ? "👶 Nieuwe Botty in de hive" : "👶 New Botty in the hive",
+          body: nl ? `${b.kind_naam} is geboren (generatie ${b.generatie}).` : `${b.kind_naam} was born (generation ${b.generatie}).`,
+          url: CONSTRUCT_URL, tag: `hive-birth-${b.id}-${a.id}`,
+        },
+      });
+    }
+    const m = Math.floor((b.generatie ?? 0) / GEN_STAP) * GEN_STAP;
+    if (m > hiveMijlpaal && m >= GEN_STAP) {
+      hiveMijlpaal = m;
+      for (const a of hiveSubs) {
+        const nl = a.lang === "nl";
+        sends.push({
+          a, removeAfter: false,
+          payload: {
+            title: nl ? `🧬 Mijlpaal: generatie ${m}` : `🧬 Milestone: generation ${m}`,
+            body: nl ? "De hive bereikte een nieuwe generatie-mijlpaal." : "The hive reached a new generation milestone.",
+            url: CONSTRUCT_URL, tag: `hive-mijlpaal-${m}`,
+          },
+        });
+      }
+    }
+  }
+
   for (const b of births ?? []) {
     for (const parent of [b.oudera_naam, b.ouderb_naam]) {
       if (parent && byNaam.has(parent)) {
@@ -118,8 +152,8 @@ Deno.serve(async (req) => {
 
   const newG = births && births.length ? births[births.length - 1].id : lastG;
   const newL = deaths && deaths.length ? deaths[deaths.length - 1].id : lastL;
-  if (newG !== lastG || newL !== lastL) {
-    await supa.from("notify_state").update({ last_geboorte: newG, last_leven: newL }).eq("id", "main");
+  if (newG !== lastG || newL !== lastL || hiveMijlpaal !== (st?.last_hive_mijlpaal ?? 0)) {
+    await supa.from("notify_state").update({ last_geboorte: newG, last_leven: newL, last_hive_mijlpaal: hiveMijlpaal }).eq("id", "main");
   }
 
   return new Response(
