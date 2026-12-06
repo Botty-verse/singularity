@@ -530,8 +530,10 @@
     #sonar-luister{background:#1c130b;color:#e8c98a;border-color:#6b4a2b;}
     #sonar-luister.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
     .sonar button:hover{filter:brightness(1.07);}
-    .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.6rem;}
+    .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
     .sonar-status b{color:#f6c75a;}
+    .sonar-meter{height:9px;background:#0d0904;border:1px solid #241a10;border-radius:999px;overflow:hidden;margin:0 0 .7rem;}
+    .sonar-meter #sonar-meter{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#39ff85,#f6c75a,#ff9db0);transition:width .07s linear;}
     #sonar-log{display:flex;flex-direction:column;gap:.3rem;max-height:220px;overflow:auto;}
     .sonar-rij{display:flex;gap:.5rem;align-items:baseline;font-size:.85rem;background:#0d0904;border:1px solid #241a10;border-radius:8px;padding:.4rem .6rem;}
     .sonar-rij.in{border-color:#2e8f63;}
@@ -551,7 +553,8 @@
       <button id="sonar-ping" type="button" data-nl="🛰️ Hive-ping">🛰️ Hive ping</button>
       <button id="sonar-luister" type="button" data-nl="🎧 Luister">🎧 Listen</button>
     </div>
-    <div class="sonar-status"><span data-nl="Status:">Status:</span> <b id="sonar-status">—</b></div>
+    <div class="sonar-status"><span data-nl="Status:">Status:</span> <b id="sonar-status">—</b> <span class="t en" style="color:#7a6646">· the bar moves when sound flows</span><span class="t nl" style="color:#7a6646">· de balk beweegt als er geluid stroomt</span></div>
+    <div class="sonar-meter" aria-hidden="true"><div id="sonar-meter"></div></div>
     <div id="sonar-log"></div>
   </div>
 </section>
