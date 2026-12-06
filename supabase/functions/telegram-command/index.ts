@@ -52,6 +52,16 @@ async function tgSend(chatId: string | number, text: string): Promise<void> {
   } catch (e) { console.error("tgSend", (e as Error).message); }
 }
 
+// Antwoord op een knop-tik (stopt de laad-spinner bij de tikker + toont een toast).
+async function tgAnswer(cbId: string, text: string): Promise<void> {
+  try {
+    await fetch(`https://api.telegram.org/bot${TG_TOKEN}/answerCallbackQuery`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: cbId, text: text || "", show_alert: false }),
+    });
+  } catch (e) { console.error("tgAnswer", (e as Error).message); }
+}
+
 async function roepHive(payload: object): Promise<any> {
   // één retry bij een bezette tick (409)
   for (let poging = 0; poging < 2; poging++) {
@@ -111,7 +121,7 @@ Deno.serve(async (req) => {
   // getUpdates (long-polling uit; we pollen zelf elke minuut)
   const offset = st?.upd_offset ?? 0;
   const url = `https://api.telegram.org/bot${TG_TOKEN}/getUpdates?timeout=0&allowed_updates=` +
-    encodeURIComponent('["channel_post","message"]') + (offset ? `&offset=${offset}` : "");
+    encodeURIComponent('["channel_post","message","callback_query"]') + (offset ? `&offset=${offset}` : "");
   let updates: any[] = [];
   try {
     const r = await fetch(url);
@@ -134,6 +144,30 @@ Deno.serve(async (req) => {
   let uitgevoerd = 0, genegeerd = 0;
   for (const u of updates) {
     if (uitgevoerd >= MAX_CMDS_PER_RUN) break;
+
+    // Knop-tik onder een kaart (verzorg één Botty): ia:<actie>:<naam>
+    if (u.callback_query) {
+      const cq = u.callback_query;
+      const m = String(cq.data || "").match(/^ia:(aai|voer|medicijn):(.+)$/);
+      if (!m || !uitKanaal(cq.message && cq.message.chat)) { await tgAnswer(cq.id, ""); genegeerd++; continue; }
+      const actie = m[1], naam = m[2];
+      const res = await roepHive({ actie: actie, bot: naam });
+      const ia = res && res.interactie;
+      let toast;
+      if (!ia) {
+        toast = naam + " leeft niet meer 🕊️";
+      } else if (ia.ok === false) {
+        toast = ia.reden === "rustig" ? "🖐 even geduld — de hand is moe" : "lukte niet";
+      } else {
+        const emoji = actie === "voer" ? "🍎" : actie === "aai" ? "🖐" : "💊";
+        const woord = actie === "voer" ? "gevoerd" : actie === "aai" ? "geaaid" : "verzorgd";
+        toast = emoji + " " + naam + " " + woord;
+      }
+      await tgAnswer(cq.id, toast);
+      uitgevoerd++;
+      continue;
+    }
+
     const msg = u.channel_post ?? u.message;
     if (!msg) { genegeerd++; continue; }
     const cmd = parse(msg.text ?? msg.caption ?? "");
