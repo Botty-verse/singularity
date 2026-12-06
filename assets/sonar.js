@@ -25,7 +25,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
   var el = {};
-  ["tekst", "zend", "ping", "luister", "status", "log"].forEach(function (k) {
+  ["tekst", "zend", "ping", "luister", "status", "log", "meter"].forEach(function (k) {
     el[k] = document.getElementById("sonar-" + k);
   });
   if (!el.zend) return;   // paneel niet aanwezig
@@ -41,6 +41,23 @@
       '</span><span class="sonar-tijd">' + new Date().toLocaleTimeString() + "</span>";
     el.log.prepend(row);
     while (el.log.children.length > 40) el.log.removeChild(el.log.lastChild);
+  }
+
+  // ── Geluidsmeter: zichtbaar bewijs dat er audio stroomt (uit bij zenden, in bij luisteren) ──
+  var analyser = null, meterData = null, meterRaf = 0;
+  function startMeter() {
+    if (!analyser || meterRaf) return;
+    if (!meterData) meterData = new Uint8Array(analyser.fftSize);
+    var loop = function () {
+      analyser.getByteTimeDomainData(meterData);
+      var peak = 0;
+      for (var i = 0; i < meterData.length; i++) { var v = Math.abs(meterData[i] - 128); if (v > peak) peak = v; }
+      var pct = Math.min(100, Math.round((peak / 128) * 160));
+      if (el.meter) el.meter.style.width = pct + "%";
+      if (zendBezig || luisterActief) { meterRaf = requestAnimationFrame(loop); }
+      else { meterRaf = 0; if (el.meter) el.meter.style.width = "0%"; }
+    };
+    meterRaf = requestAnimationFrame(loop);
   }
 
   // ── ggwave + audiocontext (lui geïnitialiseerd binnen een gebruikersgebaar) ──
@@ -60,6 +77,7 @@
           if (!AC) return reject(new Error("Web Audio?"));
           ctx = new AC();
         }
+        if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 512; }
         if (ctx.state === "suspended") ctx.resume();
         ggWacht.push({ resolve: resolve, reject: reject });
         if (ggBezig) return;
@@ -106,9 +124,10 @@
       audioBuf.getChannelData(0).set(buf);
       var src = ctx.createBufferSource();
       src.buffer = audioBuf;
-      src.connect(ctx.destination);
+      src.connect(analyser); analyser.connect(ctx.destination);   // via meter → speakers
       src.onended = function () { zendBezig = false; rust(); };
       src.start(0);
+      startMeter();
       log("uit", tekst);
     }).catch(function (e) { zendBezig = false; status((nl() ? "fout: " : "error: ") + e.message); });
   }
@@ -132,7 +151,9 @@
       };
       srcNode.connect(proc);
       proc.connect(ctx.destination);   // nodig om de processor te laten draaien
+      srcNode.connect(analyser);       // tap voor de meter (niet naar speakers → geen feedback)
       luisterActief = true;
+      startMeter();
       if (el.luister) { el.luister.classList.add("aan"); el.luister.textContent = nl() ? "⏹ Stop luisteren" : "⏹ Stop listening"; }
       status(nl() ? "luistert…" : "listening…");
     }).catch(function (e) { status((nl() ? "microfoon: " : "mic: ") + e.message); });
