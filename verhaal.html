@@ -251,7 +251,7 @@
     return ta-tb;
   }); }
 
-  supabase.from("verhalen").select("*").then(function(res){
+  supabase.from("verhalen").select("*").order("id",{ascending:false}).limit(300).then(function(res){
     if(res.error){ laden.textContent = lang()==="nl"?"Kon het grootboek niet laden.":"Could not load the chronicle."; return; }
     lijst = res.data || []; sorteer(); render();
     supabase.channel("verhalen")
@@ -266,5 +266,6 @@
   if(window.SiteLang) window.SiteLang.onChange(render);
 })();
 </script>
+<script src="assets/event-popup.js" defer></script>
 </body>
 </html>

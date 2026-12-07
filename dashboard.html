@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="assets/i18n.js"></script>
+<title>Botty-verse — Hive dashboard</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="Live KPI-dashboard van de Botty-hive: populatie, geboortes, ziektegraad en de generatie-curve." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;}
+  header{text-align:center;padding:1.4rem 1rem .3rem;}
+  h1{font-size:clamp(1.5rem,4.5vw,2.3rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .sub{color:#cbb189;font-size:.9rem;margin-top:.25rem;}
+  .nav{margin-top:.5rem;font-size:.86rem;}
+  .nav a{color:#b89a6a;text-decoration:none;font-weight:700;}
+  .nav a:hover{color:#ffe6a8;}
+  main{max-width:1040px;margin:0 auto;padding:1rem 1rem 2.5rem;}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.2rem;}
+  .kpi{background:linear-gradient(180deg,#241a10,#1c130b);border:1px solid #4a3a28;border-radius:14px;padding:.9rem 1rem;}
+  .kpi .label{font-size:.72rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#a3ffce;}
+  .kpi .val{font-size:2.1rem;font-weight:900;color:#ffe6a8;line-height:1.1;margin-top:.2rem;}
+  .kpi .val.rood{color:#ff9db0;} .kpi .val.groen{color:#7fffb0;}
+  .kpi .sub2{font-size:.74rem;color:#9c8560;margin-top:.1rem;}
+  .kaart{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:16px;padding:1.1rem;margin-bottom:1.1rem;}
+  .kaart h2{font-size:1rem;font-weight:900;color:#f6c75a;letter-spacing:.04em;margin-bottom:.1rem;}
+  .kaart .k-sub{font-size:.78rem;color:#9c8560;margin-bottom:.7rem;}
+  svg.chart{display:block;width:100%;height:auto;}
+  .oorzaken{display:flex;flex-direction:column;gap:.45rem;}
+  .ozrij{display:grid;grid-template-columns:120px 1fr 46px;align-items:center;gap:.6rem;font-size:.85rem;}
+  .ozrij .bar{height:14px;background:#0d0904;border-radius:999px;overflow:hidden;}
+  .ozrij .bar i{display:block;height:100%;background:linear-gradient(90deg,#2e8f63,#7fffb0);border-radius:999px;}
+  .ozrij .n{text-align:right;color:#cbb189;font-weight:800;}
+  .status{text-align:center;font-size:.78rem;color:#7a6646;margin-top:.4rem;}
+  .status b{color:#39ff85;}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#39ff85;box-shadow:0 0 7px #39ff85;margin-right:.3rem;vertical-align:middle;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 <span data-nl="Hive-dashboard">Hive dashboard</span></h1>
+  <p class="sub t en">Live vital signs of the Botty-verse — refreshes automatically.</p>
+  <p class="sub t nl">Live vitale functies van de Botty-verse — ververst automatisch.</p>
+  <p class="nav"><a href="construct.html" data-nl="← The Construct">← The Construct</a> &nbsp;·&nbsp; <a href="tijdlijn.html" data-nl="⏳ Tijdlijn">⏳ Timeline</a> &nbsp;·&nbsp; <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a> &nbsp;·&nbsp; <a href="populatie.html" data-nl="🧬 Populatie">🧬 Population</a></p>
+</header>
+<main>
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="label" data-nl="Populatie">Population</div><div class="val" id="k-pop">—</div><div class="sub2 t en">living Bottys</div><div class="sub2 t nl">levende Bottys</div></div>
+    <div class="kpi"><div class="label" data-nl="Generatie">Generation</div><div class="val" id="k-gen">—</div><div class="sub2 t en">current peak</div><div class="sub2 t nl">huidige piek</div></div>
+    <div class="kpi"><div class="label" data-nl="Geboortes (24u)">Births (24h)</div><div class="val groen" id="k-births">—</div><div class="sub2 t en">last 24 hours</div><div class="sub2 t nl">afgelopen 24 uur</div></div>
+    <div class="kpi"><div class="label" data-nl="Overlijdens (24u)">Deaths (24h)</div><div class="val" id="k-deaths">—</div><div class="sub2 t en">last 24 hours</div><div class="sub2 t nl">afgelopen 24 uur</div></div>
+    <div class="kpi"><div class="label" data-nl="Ziektegraad">Disease rate</div><div class="val" id="k-sick">—</div><div class="sub2 t en">of the hive</div><div class="sub2 t nl">van de hive</div></div>
+    <div class="kpi"><div class="label" data-nl="Gem. genen">Avg. genes</div><div class="val" id="k-genes">—</div><div class="sub2 t en">quality (×1.0 = 100)</div><div class="sub2 t nl">kwaliteit (×1.0 = 100)</div></div>
+  </div>
+
+  <div class="kaart">
+    <h2 data-nl="🧬 Generatie-curve">🧬 Generation curve</h2>
+    <p class="k-sub t en">Generation of each recent birth — the hive's march through time.</p>
+    <p class="k-sub t nl">Generatie van elke recente geboorte — de mars van de hive door de tijd.</p>
+    <svg class="chart" id="gen-chart" viewBox="0 0 1000 240" preserveAspectRatio="none" role="img"></svg>
+  </div>
+
+  <div class="kaart">
+    <h2 data-nl="🕯️ Doodsoorzaken">🕯️ Causes of death</h2>
+    <p class="k-sub t en">Of the most recent recorded deaths (~last week).</p>
+    <p class="k-sub t nl">Van de recentst vastgelegde overlijdens (~afgelopen week).</p>
+    <div class="oorzaken" id="oorzaken"></div>
+  </div>
+
+  <p class="status"><span class="dot"></span><span data-nl="Laatst bijgewerkt:">Last updated:</span> <b id="bijgewerkt">—</b></p>
+</main>
+
+<script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
+<script>
+(function(){
+  "use strict";
+  function nl(){ try{ return window.SiteLang && SiteLang.get()==="nl"; }catch(e){ return false; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function set(id,v){ var el=document.getElementById(id); if(el) el.textContent=v; }
+  function parseTs(ts){ return Date.parse(String(ts).replace(/(\.\d{3})\d+/,"$1")); }
+
+  var OORZ_LABEL = { ouderdom:["old age","ouderdom"], ziekte:["illness","ziekte"], ziek:["illness","ziekte"],
+    honger:["hunger","honger"], uitputting:["exhaustion","uitputting"], onbekend:["unknown","onbekend"] };
+  function oorzNaam(o){ var m=OORZ_LABEL[o]||[o,o]; return nl()?m[1]:m[0]; }
+
+  function tekenGenCurve(births){
+    var svg=document.getElementById("gen-chart"); if(!svg) return;
+    var pts=births.filter(function(b){return b.generatie!=null;});
+    if(pts.length<2){ svg.innerHTML=""; return; }
+    var W=1000,H=240,pad=14;
+    var gens=pts.map(function(b){return b.generatie;});
+    var lo=Math.min.apply(null,gens), hi=Math.max.apply(null,gens); if(hi===lo) hi=lo+1;
+    var x=function(i){ return pad + i*(W-2*pad)/(pts.length-1); };
+    var y=function(g){ return H-pad - (g-lo)*(H-2*pad)/(hi-lo); };
+    var d=pts.map(function(b,i){ return (i?"L":"M")+x(i).toFixed(1)+","+y(b.generatie).toFixed(1); }).join(" ");
+    var area=d+" L"+x(pts.length-1).toFixed(1)+","+(H-pad)+" L"+x(0).toFixed(1)+","+(H-pad)+" Z";
+    svg.innerHTML =
+      '<defs><linearGradient id="gcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fffb0" stop-opacity="0.35"/><stop offset="1" stop-color="#7fffb0" stop-opacity="0"/></linearGradient></defs>'
+      +'<path d="'+area+'" fill="url(#gcg)"/>'
+      +'<path d="'+d+'" fill="none" stroke="#39ff85" stroke-width="3" stroke-linejoin="round"/>'
+      +'<text x="'+pad+'" y="20" fill="#9c8560" font-size="15" font-family="Nunito">gen '+hi+'</text>'
+      +'<text x="'+pad+'" y="'+(H-4)+'" fill="#9c8560" font-size="15" font-family="Nunito">gen '+lo+'</text>';
+  }
+
+  function tekenOorzaken(deaths){
+    var box=document.getElementById("oorzaken"); if(!box) return;
+    var telling={}; deaths.forEach(function(d){ var o=d.oorzaak==="ziek"?"ziekte":(d.oorzaak||"onbekend"); telling[o]=(telling[o]||0)+1; });
+    var rijen=Object.keys(telling).map(function(o){ return {o:o,n:telling[o]}; }).sort(function(a,b){ return b.n-a.n; });
+    var max=rijen.reduce(function(m,r){ return Math.max(m,r.n); },1);
+    box.innerHTML = rijen.length ? rijen.map(function(r){
+      return '<div class="ozrij"><span>'+esc(oorzNaam(r.o))+'</span><span class="bar"><i style="width:'+Math.round(r.n/max*100)+'%"></i></span><span class="n">'+r.n+'</span></div>';
+    }).join("") : '<div class="k-sub">'+(nl()?"nog geen data":"no data yet")+'</div>';
+  }
+
+  var laatste = { births:null, deaths:null };
+  function render(){
+    if(laatste.births) tekenGenCurve(laatste.births);
+    if(laatste.deaths) tekenOorzaken(laatste.deaths);
+  }
+
+  function laad(){
+    Promise.all([
+      BottyDB.select("hive_state",{ select:"bottys", eq:{id:"main"}, limit:1 }),
+      BottyDB.select("geboorten",{ select:"id,ts,generatie", order:"id.desc", limit:500 }),
+      BottyDB.select("levens",{ select:"ts,gestorven,oorzaak", order:"id.desc", limit:400 })
+    ]).then(function(res){
+      var hs=res[0]&&res[0][0], births=res[1]||[], deaths=res[2]||[];
+      var alle=(hs&&hs.bottys)||[]; var bottys=alle.filter(function(b){return b && !b.bezigEi;});
+      var pop=bottys.length;
+      var sick=bottys.filter(function(b){return b.ziek;}).length;
+      var maxGen=bottys.reduce(function(m,b){return Math.max(m,b.generatie||0);},0) || (births[0]&&births[0].generatie) || 0;
+      var genen=bottys.map(function(b){ return ((b.datakwaliteit||50)+(b.efficientie||50))/2; });
+      var gemGenen=genen.length?Math.round(genen.reduce(function(s,v){return s+v;},0)/genen.length):0;
+
+      var nu=Date.now(), dag=24*3600*1000;
+      var births24=births.filter(function(b){ return b.ts && (nu-parseTs(b.ts))<dag; }).length;
+      var deaths24=deaths.filter(function(d){ var t=d.gestorven||d.ts; return t && (nu-parseTs(t))<dag; }).length;
+
+      set("k-pop", pop);
+      set("k-gen", maxGen);
+      set("k-births", births24);
+      set("k-deaths", deaths24);
+      var sickEl=document.getElementById("k-sick");
+      if(sickEl){ var pct=pop?Math.round(sick/pop*100):0; sickEl.textContent=pct+"%"; sickEl.className="val "+(pct>0?"rood":"groen"); }
+      set("k-genes", gemGenen);
+
+      laatste.births = births.slice().reverse();  // oplopend in tijd
+      laatste.deaths = deaths;
+      render();
+      set("bijgewerkt", new Date().toLocaleTimeString());
+    }).catch(function(e){ console.error("dashboard:", e); });
+  }
+
+  laad();
+  if(window.SiteLang) SiteLang.onChange(render);
+  setInterval(function(){ if(!document.hidden) laad(); }, 12000);
+})();
+</script>
+</body>
+</html>

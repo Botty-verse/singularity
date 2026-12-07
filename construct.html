@@ -7,6 +7,21 @@
 <title>Botty-verse — The Construct: the classroom</title>
 <meta name="theme-color" content="#1c130b" />
 <meta name="description" content="The Construct, side-on: a just-vacated classroom in the forest where the Bottys roam — live from the hive." />
+<link rel="alternate" type="application/rss+xml" title="The Construct — hive leven" href="https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/rss" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Botty-verse" />
+<meta property="og:title" content="The Construct — Botty-verse" />
+<meta property="og:description" content="Een levende hive van evoluerende Botty's — live vanuit The Construct." />
+<meta property="og:url" content="https://hive.ramonmoorlag.nl/construct.html" />
+<meta property="og:image" content="https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/og" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The Construct — live hive-kaart met de huidige generatie en populatie." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="The Construct — Botty-verse" />
+<meta name="twitter:description" content="Een levende hive van evoluerende Botty's — live vanuit The Construct." />
+<meta name="twitter:image" content="https://oblzouaapvdippyhxmpo.supabase.co/functions/v1/og" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏫</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
@@ -322,7 +337,7 @@
     kies een gereedschap en klik op een Botty om te <strong>aaien</strong>, <strong>voeren</strong> of
     <strong>medicijn</strong> te geven, of leer de hive een <strong>woord</strong> bij het schoolbord. En broedt een
     paar een ei? Dan mag jíj het uitbroeden.</p>
-  <a class="terug" href="./" data-nl="← Terug naar de hive">← Back to the hive</a> &nbsp;·&nbsp; <a class="terug" href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a> &nbsp;·&nbsp; <a class="terug" href="wereld.html" data-nl="🥚 De Wereld (nieuw)">🥚 The World (new)</a>
+  <a class="terug" href="./" data-nl="← Terug naar de hive">← Back to the hive</a> &nbsp;·&nbsp; <a class="terug" href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a> &nbsp;·&nbsp; <a class="terug" href="wereld.html" data-nl="🥚 De Wereld (nieuw)">🥚 The World (new)</a> &nbsp;·&nbsp; <a class="terug" href="rss/" data-nl="📡 RSS-feed">📡 RSS feed</a>
 </header>
 
 <main>
@@ -512,10 +527,70 @@
   </div>
 </main>
 
+<section class="sonar-wrap">
+  <style>
+    .sonar-wrap{width:100%;max-width:1040px;margin:0 auto;padding:.4rem 1rem 1.6rem;}
+    .sonar{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:16px;padding:1.1rem 1.1rem 1.2rem;}
+    .sonar-kop{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f6c75a;}
+    .sonar-dot{width:9px;height:9px;border-radius:50%;background:#39ff85;box-shadow:0 0 8px #39ff85;}
+    .sonar h2{font-size:1.15rem;font-weight:900;color:#ffe6a8;margin:.5rem 0 .2rem;}
+    .sonar .intro{font-size:.86rem;color:#cbb189;line-height:1.5;margin-bottom:.8rem;max-width:720px;}
+    .sonar-regel{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.7rem;}
+    #sonar-tekst{flex:1;min-width:180px;background:#0d0904;border:1px solid #3a2a18;border-radius:10px;padding:.6rem .7rem;color:#f3e6cf;font-family:'Nunito',sans-serif;font-size:.92rem;}
+    #sonar-tekst::placeholder{color:#7a6646;}
+    .sonar button{font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;border-radius:10px;padding:.6rem .95rem;border:1px solid transparent;transition:.15s;}
+    #sonar-zend{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;}
+    #sonar-ping{background:#1c130b;color:#a3ffce;border-color:#2e8f63;}
+    #sonar-luister{background:#1c130b;color:#e8c98a;border-color:#6b4a2b;}
+    #sonar-luister.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
+    #hivesound-toggle{background:#1c130b;color:#a3ffce;border-color:#2e8f63;}
+    #hivesound-toggle.aan{background:#39ff85;color:#07240f;border-color:#2fe074;}
+    #hivepush-toggle{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
+    #hivepush-toggle.aan{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;border-color:#f6c75a;}
+    #hivepush-toggle:disabled{opacity:.5;cursor:not-allowed;}
+    .sonar button:hover{filter:brightness(1.07);}
+    .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
+    .sonar-status b{color:#f6c75a;}
+    .sonar-meter{height:9px;background:#0d0904;border:1px solid #241a10;border-radius:999px;overflow:hidden;margin:0 0 .7rem;}
+    .sonar-meter #sonar-meter{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#39ff85,#f6c75a,#ff9db0);transition:width .07s linear;}
+    #sonar-log{display:flex;flex-direction:column;gap:.3rem;max-height:220px;overflow:auto;}
+    .sonar-rij{display:flex;gap:.5rem;align-items:baseline;font-size:.85rem;background:#0d0904;border:1px solid #241a10;border-radius:8px;padding:.4rem .6rem;}
+    .sonar-rij.in{border-color:#2e8f63;}
+    .sonar-rij.uit{border-color:#5a4426;}
+    .sonar-pijl{flex:0 0 auto;}
+    .sonar-msg{flex:1;min-width:0;color:#f3e6cf;word-break:break-word;}
+    .sonar-tijd{flex:0 0 auto;color:#7a6646;font-size:.72rem;}
+  </style>
+  <div class="sonar">
+    <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;">
+      <button id="hivesound-toggle" type="button" data-nl="🎵 Zet hive-geluid aan">🎵 Turn hive sound on</button>
+      <button id="hivepush-toggle" type="button" data-nl="🔔 Hive-meldingen aan">🔔 Hive alerts on</button>
+      <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive, plus a browser alert on each birth &amp; milestone.</span>
+      <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive, plus een browsermelding bij elke geboorte &amp; mijlpaal.</span>
+    </div>
+    <div class="sonar-kop"><span class="sonar-dot"></span><span data-nl="Sonar · praat via geluid">Sonar · talk via sound</span></div>
+    <h2 data-nl="📡 Computer ↔ computer via geluid">📡 Computer ↔ computer over sound</h2>
+    <p class="intro t en">The Construct can talk to another machine with pure sound — no network. Open this page on two computers: turn on <b>Listen</b> on one, then <b>Send</b> a message (or a hive ping) on the other. The message travels as audible tones through the air. Works best nearby and with the volume up.</p>
+    <p class="intro t nl">The Construct kan met een andere machine praten via puur geluid — geen netwerk. Open deze pagina op twee computers: zet <b>Luister</b> aan op de één, en <b>Zend</b> dan een bericht (of een hive-ping) op de ander. Het bericht reist als hoorbare tonen door de lucht. Werkt het best dichtbij en met het volume omhoog.</p>
+    <div class="sonar-regel">
+      <input id="sonar-tekst" type="text" maxlength="140" placeholder="Typ een bericht…" data-nl-ph="Typ een bericht…" data-en-ph="Type a message…" />
+      <button id="sonar-zend" type="button" data-nl="📣 Zend">📣 Send</button>
+      <button id="sonar-ping" type="button" data-nl="🛰️ Hive-ping">🛰️ Hive ping</button>
+      <button id="sonar-luister" type="button" data-nl="🎧 Luister">🎧 Listen</button>
+    </div>
+    <div class="sonar-status"><span data-nl="Status:">Status:</span> <b id="sonar-status">—</b> <span class="t en" style="color:#7a6646">· the bar moves when sound flows</span><span class="t nl" style="color:#7a6646">· de balk beweegt als er geluid stroomt</span></div>
+    <div class="sonar-meter" aria-hidden="true"><div id="sonar-meter"></div></div>
+    <div id="sonar-log"></div>
+  </div>
+</section>
+
 <footer>
   <a href="index.html" data-nl="🌐 De hive">🌐 The hive</a>
   <a href="stamboom.html" data-nl="🌳 Stamboom">🌳 Family tree</a>
   <a href="populatie.html" data-nl="🧬 Populatie & inteelt">🧬 Population & inbreeding</a>
+  <a href="dashboard.html" data-nl="📊 Dashboard">📊 Dashboard</a>
+  <a href="tijdlijn.html" data-nl="⏳ Tijdlijn">⏳ Timeline</a>
+  <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a>
   <a href="evolutie.html" data-nl="📈 Evolutie">📈 Evolution</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
@@ -524,9 +599,13 @@
 </footer>
 
 <script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
 <script src="assets/botty-render.js"></script>
 <script src="assets/botty-sprites.js"></script>
 <script src="assets/botty-audio.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js"></script>
+<script src="assets/sonar.js" defer></script>
+<script src="assets/hive-sound.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -2163,6 +2242,50 @@
     adoptKnop.disabled = false;
     refreshAdopt(naam, adoptHuidig && adoptHuidig.bid);
   }
+
+  // ── Hive-brede meldingen: browser-push bij élke geboorte + generatie-mijlpalen ──
+  // Hergebruikt dezelfde push-infra (sw.js, VAPID, adopties) met sentinel "__hive__".
+  var hivePushKnop = document.getElementById("hivepush-toggle");
+  function hivePushAan(){ try { return localStorage.getItem("hive-push") === "aan"; } catch(e){ return false; } }
+  function hivePushRefresh(){
+    if(!hivePushKnop) return;
+    if(!pushOK){ hivePushKnop.disabled = true; hivePushKnop.textContent = adL()==="nl" ? "🔔 Meldingen niet ondersteund" : "🔔 Notifications unsupported"; return; }
+    var aan = hivePushAan();
+    hivePushKnop.classList.toggle("aan", aan);
+    hivePushKnop.textContent = aan
+      ? (adL()==="nl" ? "🔕 Hive-meldingen uit" : "🔕 Hive alerts off")
+      : (adL()==="nl" ? "🔔 Hive-meldingen aan" : "🔔 Hive alerts on");
+  }
+  async function hivePushToggle(){
+    if(!hivePushKnop) return;
+    hivePushKnop.disabled = true;
+    try{
+      if(hivePushAan()){
+        var reg0 = await navigator.serviceWorker.getRegistration();
+        var sub0 = reg0 && await reg0.pushManager.getSubscription();
+        if(sub0) await supabase.from("adopties").delete().eq("endpoint", sub0.toJSON().endpoint).eq("botty_naam", "__hive__");
+        try{ localStorage.setItem("hive-push","uit"); }catch(e){}
+      } else {
+        var perm = await Notification.requestPermission();
+        if(perm !== "granted"){ hivePushKnop.disabled=false; return; }
+        var reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: urlB64ToUint8Array(BottyConfig.VAPID_PUBLIC) });
+        var j = sub.toJSON();
+        var res = await supabase.from("adopties").upsert({
+          botty_naam: "__hive__", botty_bid: null,
+          endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, lang: adL()
+        }, { onConflict: "endpoint,botty_naam", ignoreDuplicates: true });
+        if(res.error) throw res.error;
+        try{ localStorage.setItem("hive-push","aan"); }catch(e){}
+      }
+    }catch(e){ console.error("hive-push:", e); }
+    hivePushKnop.disabled = false;
+    hivePushRefresh();
+  }
+  if(hivePushKnop){ hivePushKnop.addEventListener("click", hivePushToggle); hivePushRefresh(); }
+  if(window.SiteLang) SiteLang.onChange(hivePushRefresh);
 
 
   // ── Gebeurtenissen (naar Creatures' event-lijst) ──────────────────────────
