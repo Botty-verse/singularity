@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="assets/i18n.js"></script>
+<title>Botty-verse — Hive timeline</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="Spoel terug door de geschiedenis van de Botty-hive: elke geboorte en elk overlijden, moment voor moment." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;}
+  header{text-align:center;padding:1.4rem 1rem .3rem;}
+  h1{font-size:clamp(1.5rem,4.5vw,2.3rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .sub{color:#cbb189;font-size:.9rem;margin-top:.25rem;}
+  .nav{margin-top:.5rem;font-size:.86rem;}
+  .nav a{color:#b89a6a;text-decoration:none;font-weight:700;} .nav a:hover{color:#ffe6a8;}
+  main{max-width:760px;margin:0 auto;padding:1rem 1rem 2.5rem;}
+  .moment{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:18px;
+          padding:1.2rem;display:flex;gap:1.1rem;align-items:center;min-height:190px;}
+  .portret{flex:0 0 auto;width:150px;height:160px;border-radius:14px;border:2px solid #4a3a28;
+           background:radial-gradient(60% 55% at 50% 42%,#2b3a46,#0c1116);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .portret img{width:140px;height:150px;object-fit:contain;}
+  .m-tekst{min-width:0;flex:1;}
+  .m-ev{font-size:.78rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;}
+  .m-naam{font-size:2.2rem;font-weight:900;color:#ffe6a8;line-height:1.1;margin:.1rem 0;}
+  .m-regel{font-size:.95rem;color:#cbb189;}
+  .m-tijd{font-size:.82rem;color:#9c8560;margin-top:.5rem;}
+  .tl{margin:1.1rem 0 .4rem;}
+  svg.strip{display:block;width:100%;height:46px;}
+  input[type=range]{width:100%;accent-color:#f6c75a;margin:.3rem 0;}
+  .bediening{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;justify-content:center;margin-top:.4rem;}
+  button{font-family:'Nunito',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;border-radius:10px;padding:.55rem 1rem;border:1px solid #6b4a2b;background:#1c130b;color:#e8c98a;}
+  button.primair{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;border-color:#f6c75a;}
+  button:hover{filter:brightness(1.07);}
+  .tel{font-size:.82rem;color:#9c8560;text-align:center;margin-top:.5rem;}
+  .tel b{color:#7fffb0;} .tel .rood{color:#ff9db0;}
+</style>
+</head>
+<body>
+<header>
+  <h1>⏳ <span data-nl="Hive-tijdlijn">Hive timeline</span></h1>
+  <p class="sub t en">Scrub back through the hive's history — every birth and death, moment by moment.</p>
+  <p class="sub t nl">Spoel terug door de geschiedenis van de hive — elke geboorte en elk overlijden, moment voor moment.</p>
+  <p class="nav"><a href="construct.html" data-nl="← The Construct">← The Construct</a> &nbsp;·&nbsp; <a href="dashboard.html" data-nl="📊 Dashboard">📊 Dashboard</a> &nbsp;·&nbsp; <a href="stamboom.html" data-nl="🌳 Stamboom">🌳 Family tree</a></p>
+</header>
+<main>
+  <div class="moment" id="moment">
+    <div class="portret"><img id="m-img" alt="" /></div>
+    <div class="m-tekst">
+      <div class="m-ev" id="m-ev">—</div>
+      <div class="m-naam" id="m-naam">—</div>
+      <div class="m-regel" id="m-regel"></div>
+      <div class="m-tijd" id="m-tijd"></div>
+    </div>
+  </div>
+
+  <div class="tl">
+    <svg class="strip" id="strip" viewBox="0 0 1000 46" preserveAspectRatio="none" role="img"></svg>
+    <input type="range" id="scrub" min="0" max="0" value="0" step="1" />
+  </div>
+
+  <div class="bediening">
+    <button id="play" class="primair" type="button" data-nl="▶ Afspelen">▶ Play</button>
+    <button id="nu" type="button" data-nl="⏭ Naar nu">⏭ To now</button>
+  </div>
+  <div class="tel" id="tel"></div>
+</main>
+
+<script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
+<script>
+(function(){
+  "use strict";
+  function nl(){ try{ return window.SiteLang && SiteLang.get()==="nl"; }catch(e){ return false; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function parseTs(ts){ return Date.parse(String(ts).replace(/(\.\d{3})\d+/,"$1")); }
+  function hash(s){ var h=0; s=String(s||""); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h; }
+  function sekse(k){ return (hash(k)%2)===0 ? "m":"v"; }
+  function fmtLeeftijd(sec){ sec=Math.max(0,Math.floor(sec||0)); var u=Math.floor(sec/3600),m=Math.floor((sec%3600)/60); return u>0?(u+"u "+m+"m"):(m+"m"); }
+  var OORZ={ ouderdom:["old age","ouderdom"], ziek:["illness","ziekte"], ziekte:["illness","ziekte"], honger:["hunger","honger"], uitputting:["exhaustion","uitputting"] };
+  function oorz(o){ var m=OORZ[o]||[o,o]; return nl()?m[1]:m[0]; }
+
+  var EV=[], idx=0, speelTimer=null;
+  var mEv=document.getElementById("m-ev"), mNaam=document.getElementById("m-naam"), mRegel=document.getElementById("m-regel"),
+      mTijd=document.getElementById("m-tijd"), mImg=document.getElementById("m-img"),
+      scrub=document.getElementById("scrub"), strip=document.getElementById("strip"),
+      playBtn=document.getElementById("play"), tel=document.getElementById("tel");
+
+  function fase(e){ return e.kind==="b" ? "young" : (e.oorzaak==="ouderdom" ? "elder":"adult"); }
+  function toonMoment(){
+    if(!EV.length) return;
+    var e=EV[idx];
+    var kleur = e.kind==="b" ? "#7fffb0" : (e.oorzaak==="ziekte"||e.oorzaak==="ziek" ? "#ff9db0":"#ffc98a");
+    mEv.style.color=kleur;
+    mEv.textContent = e.kind==="b" ? (nl()?"👶 Geboren":"👶 Born") : ((e.oorzaak==="ziekte"||e.oorzaak==="ziek"?"🦠 ":"🕯️ ")+(nl()?"Overleden":"Died"));
+    mNaam.textContent = e.naam;
+    mRegel.innerHTML = e.kind==="b"
+      ? (nl()?"generatie "+e.gen+" · kind van ":"generation "+e.gen+" · child of ")+esc(e.ouders||"—")
+      : (nl()?"generatie "+e.gen+" · "+oorz(e.oorzaak)+" · leefde "+fmtLeeftijd(e.leeftijd):"generation "+e.gen+" · "+oorz(e.oorzaak)+" · lived "+fmtLeeftijd(e.leeftijd));
+    mTijd.textContent = e.t ? new Date(e.t).toLocaleString() : "";
+    mImg.src = "assets/sprites/"+sekse(e.naam)+"/"+fase(e)+"/"+fase(e)+"_idle_0.png";
+    // teller: geboortes/overlijdens t/m dit moment
+    var gb=0,sf=0; for(var i=0;i<=idx;i++){ if(EV[i].kind==="b") gb++; else sf++; }
+    tel.innerHTML = (nl()?"t/m hier: ":"up to here: ")+"<b>"+gb+" 👶</b> · <span class='rood'>"+sf+" 🕯️</span> &nbsp;·&nbsp; "+(idx+1)+" / "+EV.length;
+    // playhead op de strip
+    var ph=strip.querySelector("#ph"); var x=EV.length>1 ? (idx/(EV.length-1))*1000 : 0;
+    if(ph) ph.setAttribute("transform","translate("+x.toFixed(1)+",0)");
+  }
+  function tekenStrip(){
+    if(!EV.length){ strip.innerHTML=""; return; }
+    var n=EV.length, parts=[];
+    for(var i=0;i<n;i++){ var e=EV[i]; var x=(i/(n-1))*1000; var col=e.kind==="b"?"#39ff85":"#ff7a8f";
+      parts.push('<rect x="'+x.toFixed(1)+'" y="'+(e.kind==="b"?8:24)+'" width="1.4" height="14" fill="'+col+'" opacity="0.8"/>'); }
+    parts.push('<g id="ph"><line x1="0" y1="2" x2="0" y2="44" stroke="#f6c75a" stroke-width="2.5"/><circle cx="0" cy="2" r="4" fill="#f6c75a"/></g>');
+    strip.innerHTML=parts.join("");
+  }
+  function zet(i){ idx=Math.max(0,Math.min(EV.length-1,i)); scrub.value=idx; toonMoment(); }
+  function stopPlay(){ if(speelTimer){ clearInterval(speelTimer); speelTimer=null; } playBtn.textContent=nl()?"▶ Afspelen":"▶ Play"; }
+  function startPlay(){
+    if(speelTimer) return stopPlay();
+    if(idx>=EV.length-1) zet(0);
+    playBtn.textContent=nl()?"⏸ Pauze":"⏸ Pause";
+    speelTimer=setInterval(function(){ if(idx>=EV.length-1){ stopPlay(); return; } zet(idx+1); }, 380);
+  }
+
+  scrub.addEventListener("input", function(){ stopPlay(); zet(parseInt(scrub.value,10)||0); });
+  playBtn.addEventListener("click", startPlay);
+  document.getElementById("nu").addEventListener("click", function(){ stopPlay(); zet(EV.length-1); });
+  if(window.SiteLang) SiteLang.onChange(function(){ toonMoment(); });
+
+  Promise.all([
+    BottyDB.select("geboorten",{ select:"ts,kind_naam,generatie,oudera_naam,ouderb_naam", order:"id.desc", limit:500 }),
+    BottyDB.select("levens",{ select:"ts,gestorven,naam,oorzaak,generatie,leeftijd_sec", order:"id.desc", limit:400 })
+  ]).then(function(res){
+    var births=res[0]||[], deaths=res[1]||[];
+    births.forEach(function(b){ EV.push({ kind:"b", naam:b.kind_naam, gen:b.generatie,
+      ouders:[b.oudera_naam,b.ouderb_naam].filter(Boolean).join(" & ")||"—", t:parseTs(b.ts) }); });
+    deaths.forEach(function(d){ EV.push({ kind:"d", naam:d.naam, gen:d.generatie, oorzaak:d.oorzaak,
+      leeftijd:d.leeftijd_sec, t:parseTs(d.gestorven||d.ts) }); });
+    EV=EV.filter(function(e){ return e.t && !isNaN(e.t); }).sort(function(a,b){ return a.t-b.t; });
+    if(!EV.length) return;
+    scrub.max=EV.length-1; scrub.value=EV.length-1; idx=EV.length-1;
+    tekenStrip(); toonMoment();
+  }).catch(function(e){ console.error("tijdlijn:", e); });
+})();
+</script>
+</body>
+</html>
