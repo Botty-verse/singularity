@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="assets/i18n.js"></script>
+<title>Botty-verse — Hall of Fame</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="De legendes van de Botty-hive: langst geleefd, meeste nazaten, hoogste IQ en meeste woorden." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;}
+  header{text-align:center;padding:1.4rem 1rem .3rem;}
+  h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .sub{color:#cbb189;font-size:.9rem;margin-top:.25rem;}
+  .nav{margin-top:.5rem;font-size:.86rem;}
+  .nav a{color:#b89a6a;text-decoration:none;font-weight:700;} .nav a:hover{color:#ffe6a8;}
+  main{max-width:1000px;margin:0 auto;padding:1rem 1rem 2.5rem;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;}
+  .cat{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:16px;padding:1.1rem 1.1rem 1rem;}
+  .cat h2{font-size:1.05rem;font-weight:900;color:#f6c75a;margin-bottom:.1rem;}
+  .cat .c-sub{font-size:.76rem;color:#9c8560;margin-bottom:.7rem;}
+  ol{list-style:none;display:flex;flex-direction:column;gap:.4rem;}
+  li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:.6rem;
+     background:#0d0904;border:1px solid #241a10;border-radius:10px;padding:.5rem .7rem;}
+  li.top{border-color:#6b4a2b;}
+  .rk{font-size:1.1rem;text-align:center;}
+  .who .nm{font-weight:900;color:#ffe6a8;font-size:1rem;}
+  .who .meta{font-size:.74rem;color:#9c8560;}
+  .badge{font-size:.68rem;font-weight:800;padding:.08rem .4rem;border-radius:999px;margin-left:.3rem;}
+  .badge.leeft{background:#0e2f1e;color:#7fffb0;} .badge.dood{background:#2a1016;color:#ff9db0;}
+  .val{font-size:1.25rem;font-weight:900;color:#a3ffce;text-align:right;}
+  .status{text-align:center;font-size:.78rem;color:#7a6646;margin-top:1rem;}
+  .status b{color:#39ff85;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 <span data-nl="Eregalerij">Hall of Fame</span></h1>
+  <p class="sub t en">The legends of the hive — the living and the fallen.</p>
+  <p class="sub t nl">De legendes van de hive — de levenden en de gevallenen.</p>
+  <p class="nav"><a href="construct.html" data-nl="← The Construct">← The Construct</a> &nbsp;·&nbsp; <a href="dashboard.html" data-nl="📊 Dashboard">📊 Dashboard</a> &nbsp;·&nbsp; <a href="tijdlijn.html" data-nl="⏳ Tijdlijn">⏳ Timeline</a></p>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="status"><span data-nl="Levende Botty's + recent gevallenen (~laatste week).">Living Bottys + recently fallen (~last week).</span> <span data-nl="Bijgewerkt:">Updated:</span> <b id="bijg">—</b></p>
+</main>
+
+<script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
+<script>
+(function(){
+  "use strict";
+  function nl(){ try{ return window.SiteLang && SiteLang.get()==="nl"; }catch(e){ return false; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function fmtLeeftijd(sec){ sec=Math.max(0,Math.floor(sec||0)); var u=Math.floor(sec/3600),m=Math.floor((sec%3600)/60); return u>0?(u+"u "+m+"m"):(m+"m"); }
+  var MEDAL=["🥇","🥈","🥉","4","5"];
+
+  var CATS = [
+    { key:"leeftijd", en:"🏅 Longest-lived", nl:"🏅 Langst geleefd", subEn:"total lifespan", subNl:"totale levensduur", fmt:function(v){return fmtLeeftijd(v);} },
+    { key:"kinderen", en:"👪 Most descendants", nl:"👪 Meeste nazaten", subEn:"children fathered/mothered", subNl:"kinderen gekregen", fmt:function(v){return String(v);} },
+    { key:"iq", en:"🧠 Highest IQ", nl:"🧠 Hoogste IQ", subEn:"peak intelligence", subNl:"piek-intelligentie", fmt:function(v){return String(Math.round(v));} },
+    { key:"woorden", en:"🗣️ Most words", nl:"🗣️ Meeste woorden", subEn:"vocabulary learned", subNl:"geleerde woordenschat", fmt:function(v){return String(v);} }
+  ];
+
+  function render(kandidaten){
+    var grid=document.getElementById("grid");
+    grid.innerHTML = CATS.map(function(c){
+      var top = kandidaten.filter(function(k){ return k[c.key]!=null && k[c.key]>0; })
+        .sort(function(a,b){ return b[c.key]-a[c.key]; }).slice(0,5);
+      var rows = top.length ? top.map(function(k,i){
+        var badge = k.leeft ? '<span class="badge leeft">'+(nl()?"levend":"alive")+'</span>' : '<span class="badge dood">🕯️</span>';
+        return '<li class="'+(i<3?"top":"")+'"><span class="rk">'+MEDAL[i]+'</span>'
+          +'<span class="who"><span class="nm">'+esc(k.naam)+'</span>'+badge
+          +'<br><span class="meta">'+(nl()?"generatie ":"generation ")+esc(k.gen)+'</span></span>'
+          +'<span class="val">'+c.fmt(k[c.key])+'</span></li>';
+      }).join("") : '<li><span></span><span class="who meta">'+(nl()?"nog geen data":"no data yet")+'</span><span></span></li>';
+      return '<div class="cat"><h2>'+(nl()?c.nl:c.en)+'</h2><div class="c-sub">'+(nl()?c.subNl:c.subEn)+'</div><ol>'+rows+'</ol></div>';
+    }).join("");
+  }
+
+  var laatste = null;
+  function laad(){
+    Promise.all([
+      BottyDB.select("hive_state",{ select:"bottys", eq:{id:"main"}, limit:1 }),
+      BottyDB.select("levens",{ select:"naam,generatie,leeftijd_sec,piek_iq,kinderen,woorden", order:"id.desc", limit:400 })
+    ]).then(function(res){
+      var hs=res[0]&&res[0][0], levens=res[1]||[];
+      var nu=Date.now(); var K=[];
+      var bottys=((hs&&hs.bottys)||[]).filter(function(b){ return b && !b.bezigEi; });
+      bottys.forEach(function(b){
+        var g=b.groei||{};
+        K.push({ naam:b.naam, gen:b.generatie, leeft:true,
+          leeftijd: b.geboren? Math.floor((nu-b.geboren)/1000):0,
+          kinderen: g.kinderen||0,
+          iq: g.piekIQ||b.iq||0,
+          woorden: g.woorden!=null?g.woorden:(b.lexicon?Object.keys(b.lexicon).length:0) });
+      });
+      levens.forEach(function(d){
+        K.push({ naam:d.naam, gen:d.generatie, leeft:false,
+          leeftijd:d.leeftijd_sec||0, kinderen:d.kinderen||0, iq:d.piek_iq||0, woorden:d.woorden||0 });
+      });
+      laatste=K; render(K);
+      document.getElementById("bijg").textContent=new Date().toLocaleTimeString();
+    }).catch(function(e){ console.error("hall:", e); });
+  }
+  laad();
+  if(window.SiteLang) SiteLang.onChange(function(){ if(laatste) render(laatste); });
+  setInterval(function(){ if(!document.hidden) laad(); }, 20000);
+})();
+</script>
+</body>
+</html>
