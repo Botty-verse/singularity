@@ -67,6 +67,23 @@
   .woord input{flex:1;min-width:0;background:#0d0904;border:1px solid var(--rand);border-radius:14px;padding:.85rem .9rem;color:var(--tekst);font-family:inherit;font-size:1rem;}
   .woord .knop{padding:0 1rem;min-height:52px;font-size:.95rem;}
 
+  .verbind-rij{display:flex;gap:.55rem;align-items:stretch;}
+  .verbind-rij .knop{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.95rem;border-color:var(--mint);}
+  .kamer-in{width:5.2rem;text-align:center;text-transform:uppercase;letter-spacing:.2em;font-family:ui-monospace,monospace;font-weight:900;font-size:1.15rem;
+    background:#0d0904;border:1px solid var(--rand);border-radius:14px;color:var(--goud);}
+  .kamer-in::placeholder{letter-spacing:.05em;font-size:.8rem;color:var(--dim);font-family:inherit;font-weight:700;}
+  .kamer-tag{font-family:ui-monospace,monospace;letter-spacing:.15em;color:var(--goud);}
+  .ontkoppel{background:none;border:0;color:var(--dim);font-family:inherit;font-size:.75rem;text-decoration:underline;cursor:pointer;padding:0 0 0 .3rem;}
+  .info{display:grid;grid-template-columns:64px 1fr;gap:.7rem;margin-top:.7rem;background:#0d0904;border:1px solid var(--rand);border-radius:14px;padding:.65rem;}
+  .info img{width:64px;height:64px;image-rendering:pixelated;object-fit:contain;}
+  .info .nm{font-weight:900;color:var(--creme);}
+  .info .sub{font-size:.76rem;color:var(--zacht);margin:.1rem 0 .35rem;}
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:.18rem .4rem;align-items:center;font-size:.72rem;}
+  .bars .b{height:7px;border-radius:999px;background:#2a1f13;overflow:hidden;}
+  .bars .b i{display:block;height:100%;background:linear-gradient(90deg,#39ff85,#f6c75a);transition:width .5s;}
+  .bars .v{color:var(--dim);font-variant-numeric:tabular-nums;}
+  .info .bron{grid-column:1/-1;font-size:.68rem;color:var(--dim);text-align:right;}
+  .info .bron.live{color:var(--mint);}
   .ackrij{display:flex;gap:.55rem;align-items:flex-start;margin-top:.7rem;font-size:.85rem;color:var(--tekst);}
   .ackrij input{width:1.15rem;height:1.15rem;accent-color:#f6c75a;margin-top:.1rem;flex:none;}
   /* zend-animatie */
@@ -101,11 +118,30 @@
   <div class="golfbalk"><i id="golf"></i></div>
 
   <section class="blok">
+    <h2><span data-nl="0 · Scherm">0 · Screen</span><span class="n" id="kamer-status"></span></h2>
+    <div class="verbind-rij">
+      <button class="knop" id="k-hallo" type="button"><span class="ico">📡</span><span class="lbl" data-nl="Verbind via geluid">Connect via sound</span></button>
+      <input class="kamer-in" id="kamer-in" maxlength="2" autocomplete="off" autocapitalize="characters" placeholder="code" aria-label="pairing code" />
+    </div>
+    <p class="hint t en">Tap connect while pointing at the screen: it replies with its pairing code and its Bottys. Or type the 2-letter code shown on the screen. Paired, only that screen listens to you.</p>
+    <p class="hint t nl">Druk op verbind terwijl je naar het scherm wijst: het antwoordt met zijn koppelcode en zijn Botty’s. Of typ de code van 2 tekens die op het scherm staat. Gekoppeld luistert alleen dát scherm naar jou.</p>
+  </section>
+
+  <section class="blok">
     <h2><span data-nl="1 · Kies een Botty">1 · Pick a Botty</span><span class="n" id="aantal"></span></h2>
     <div class="chips" id="chips"></div>
     <div class="gekozen-rij">
       <span><span data-nl="Gekozen:">Selected:</span> <b id="gekozen">—</b></span>
       <button class="knop k-sel" id="k-sel" type="button" disabled data-nl="👉 Toon op scherm">👉 Show on screen</button>
+    </div>
+    <div class="info" id="info" hidden>
+      <img id="info-img" alt="" />
+      <div>
+        <div class="nm" id="info-naam"></div>
+        <div class="sub" id="info-sub"></div>
+        <div class="bars" id="info-bars"></div>
+      </div>
+      <div class="bron" id="info-bron"></div>
     </div>
   </section>
 
@@ -168,6 +204,27 @@
   var gekozen=null, modus="hoorbaar", bezig=false, botties=[], ackAan=true;
   try { modus = localStorage.getItem("remote-modus")==="ultrasoon" ? "ultrasoon" : "hoorbaar"; } catch(e){}
   try { ackAan = localStorage.getItem("remote-ack")!=="uit"; } catch(e){}
+  // koppelcode: ?k=7Q (uit de QR op het scherm) > bewaard > geen (= elk scherm)
+  var kamer="";
+  try { kamer = RG.schoonKamer(new URLSearchParams(location.search).get("k")) || RG.schoonKamer(localStorage.getItem("remote-kamer")); } catch(e){}
+  var kamerIn=document.getElementById("kamer-in");
+  function zetKamer(k){
+    kamer=RG.schoonKamer(k);
+    try { localStorage.setItem("remote-kamer", kamer); } catch(e){}
+    kamerIn.value=kamer; tekenKamer();
+  }
+  function tekenKamer(){
+    var el=document.getElementById("kamer-status");
+    el.innerHTML = kamer
+      ? (nl()?"gekoppeld ":"paired ")+'<span class="kamer-tag">'+esc(kamer)+'</span><button class="ontkoppel" type="button" id="ontkoppel">'+(nl()?"ontkoppel":"unpair")+'</button>'
+      : (nl()?"elk scherm":"any screen");
+    var o=document.getElementById("ontkoppel"); if(o) o.addEventListener("click", function(){ zetKamer(""); });
+  }
+  kamerIn.addEventListener("input", function(){
+    var k=RG.schoonKamer(kamerIn.value);
+    if(k){ zetKamer(k); kamerIn.blur(); if(navigator.vibrate) navigator.vibrate(15); }
+    else if(!kamerIn.value){ zetKamer(""); }
+  });
   var ackBox=document.getElementById("ack-aan");
   ackBox.checked=ackAan;
   ackBox.addEventListener("change", function(){
@@ -187,20 +244,39 @@
     status("🔊 "+lbl(actie)+(arg?" → "+arg:"")+"…", "zendt");
     golf.style.transition="none"; golf.style.width="0";
     var id=RG.nieuwId(), code=RG.CMDS[actie].c;
-    RG.zend(actie, arg, { modus: modus, id: id }).then(function(res){
+    var moetLuisteren = ackAan || actie==="hallo";
+    RG.zend(actie, arg, { modus: modus, id: id, kamer: kamer }).then(function(res){
       golf.style.transition="width .25s ease"; golf.style.width="100%";
-      if(!ackAan){
+      if(!moetLuisteren){
         status("✓ "+(nl()?"verzonden":"sent"), "ok");
         setTimeout(function(){ golf.style.transition="none"; golf.style.width="0"; rustStatus(); }, 1600);
         return;
       }
       // Pas NA het zenden de microfoon open (iPhone dempt de speaker zolang die open staat)
       status("⏳ "+(nl()?"wacht op scherm…":"waiting for screen…"), "zendt");
-      return RG.wachtOp(function(c){ return c.actie==="ack" && c.id===id && c.arg.charAt(0)===code; }, 6500).then(function(c){
+      // "Toon op scherm" krijgt de status terug, "Verbind" de Botty-lijst, de rest een ack
+      var wacht = actie==="hallo" ? 11000 : actie==="sel" ? 8500 : 6500;
+      return RG.wachtOp(function(c){
+        if(c.id!==id) return false;
+        if(actie==="hallo") return c.actie==="lijst";
+        if(actie==="sel" && c.actie==="info") return true;
+        return c.actie==="ack" && c.arg.charAt(0)===code;
+      }, wacht).then(function(c){
         golf.style.transition="none"; golf.style.width="0";
         if(c && c.fout){
-          ackAan=false; ackBox.checked=false;
-          status(nl()?"✓ verzonden · geen microfoon voor bevestiging":"✓ sent · no mic for confirmation", "ok");
+          if(actie!=="hallo"){ ackAan=false; ackBox.checked=false; }
+          status(nl()?"✓ verzonden · geen microfoon voor antwoord":"✓ sent · no mic for reply", "ok");
+        } else if(c && c.actie==="lijst"){
+          var n=verwerkLijst(c);
+          status("✅ "+(nl()?"verbonden":"connected")+(c.kamer?" · "+c.kamer:"")+" · "+n+(nl()?" Botty’s":" Bottys"), "ok");
+          try{ RG.speelToon("lijst"); }catch(e){}
+          if(navigator.vibrate) navigator.vibrate([20,60,20]);
+        } else if(c && c.actie==="info"){
+          var info=leesInfo(c.arg);
+          if(info) toonInfo(info, true);
+          status("✅ "+(nl()?"op scherm":"on screen")+(info?" · "+info.naam:""), "ok");
+          try{ RG.speelToon("info"); }catch(e){}
+          if(navigator.vibrate) navigator.vibrate([20,60,20]);
         } else if(c && c.arg.slice(-1)==="1"){
           status("✅ "+(nl()?"ontvangen door scherm":"received by screen"), "ok");
           try{ RG.speelToon("ack"); }catch(e){}
@@ -221,6 +297,53 @@
     requestAnimationFrame(function(){ golf.style.transition="width 1.6s linear"; golf.style.width="90%"; });
   }
 
+  // ── Antwoorden van het scherm ────────────────────────────────────────────
+  // lijst: "<rijp>/<eieren>;Spark,Core*,…"  (* = ziek)
+  function verwerkLijst(c){
+    if(c.kamer) zetKamer(c.kamer);
+    var delen=c.arg.split(";"), ei=(delen[0]||"").split("/");
+    var namen=(delen[1]||"").split(",").map(function(t){ return t.trim(); }).filter(Boolean);
+    if(ei.length===2 && +ei[1]) document.getElementById("eicount").textContent="("+(+ei[0])+"/"+(+ei[1])+")";
+    var bekend={}; botties.forEach(function(b){ bekend[b.naam]=b; });
+    // database-gegevens (sprites, waarden) behouden waar we ze hebben; de rest uit de lijst
+    botties = namen.map(function(t){
+      var naam=t.replace(/\*$/,""), ziek=/\*$/.test(t);
+      var b=bekend[naam] || { naam:naam, stage:"young", sekse:"m" };
+      b.ziek=ziek; return b;
+    });
+    if(gekozen && !botties.some(function(b){ return b.naam===gekozen; })) gekozen=null;
+    tekenChips(); kies(gekozen);
+    return botties.length;
+  }
+  // info: "naam;stage;sekse;ziek;energie,data,fit,geluk;doel"
+  function leesInfo(arg){
+    var d=String(arg||"").split(";"); if(!d[0]) return null;
+    var w=(d[4]||"").split(",").map(Number);
+    return { naam:d[0], stage:d[1]||"", sekse:d[2]||"", ziek:d[3]==="1",
+      energie:w[0], data:w[1], fit:w[2], geluk:w[3], doel:{ soort:d[5]||"" } };
+  }
+  var STAGE = { nl:{born:"pasgeboren",young:"jong",teen:"tiener",adult:"volwassen",elder:"oudere",sage:"wijze"},
+                en:{born:"newborn",young:"young",teen:"teen",adult:"adult",elder:"elder",sage:"sage"} };
+  function toonInfo(b, live){
+    if(!b || b.naam!==gekozen && live!==true) return;
+    var box=document.getElementById("info"); box.hidden=false;
+    document.getElementById("info-img").src=spriteVan(b);
+    document.getElementById("info-naam").textContent=b.naam+(b.ziek?" 🤒":"");
+    var st=(STAGE[nl()?"nl":"en"])[b.stage]||b.stage||"";
+    var sk=b.sekse==="m"?" · ♂":b.sekse==="v"?" · ♀":"";
+    var doel=b.doel&&b.doel.soort ? (nl()?" · doel: ":" · goal: ")+b.doel.soort : "";
+    document.getElementById("info-sub").textContent=st+sk+doel;
+    var rijen=[["⚡",nl()?"energie":"energy",b.energie],["📚","data",b.data],["💪","fit",b.fit],["😊",nl()?"geluk":"joy",b.geluk]];
+    document.getElementById("info-bars").innerHTML=rijen.map(function(r){
+      var v=isFinite(r[2])?Math.max(0,Math.min(100,Math.round(r[2]))):null;
+      return '<span>'+r[0]+' '+r[1]+'</span><span class="b"><i style="width:'+(v==null?0:v)+'%"></i></span><span class="v">'+(v==null?"–":v)+'</span>';
+    }).join("");
+    var bron=document.getElementById("info-bron");
+    bron.className="bron"+(live?" live":"");
+    bron.textContent = live ? (nl()?"📡 live van het scherm · ":"📡 live from the screen · ")+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})
+                            : (nl()?"📶 uit de database":"📶 from the database");
+  }
+
   // ── Botty-kiezer ──────────────────────────────────────────────────────────
   function spriteVan(b){
     var sekse = b.sekse==="v" ? "v" : "m";
@@ -234,6 +357,12 @@
     zorgKnoppen.forEach(function(k){ k.disabled = !naam; });
     [].forEach.call(chipsEl.children, function(c){ c.classList.toggle("gekozen", c.dataset.naam===naam); });
     try { localStorage.setItem("remote-gekozen", naam||""); } catch(e){}
+    var b=naam && botties.filter(function(x){ return x.naam===naam; })[0];
+    var box=document.getElementById("info");
+    if(!b){ box.hidden=true; }
+    else if(box.hidden || document.getElementById("info-naam").textContent.replace(" 🤒","")!==naam || !/live/.test(document.getElementById("info-bron").className)){
+      if(isFinite(b.energie)) toonInfo(b, false); else box.hidden=true;
+    }
   }
   function tekenChips(){
     chipsEl.innerHTML = botties.map(function(b){
@@ -274,6 +403,7 @@
   });
   document.getElementById("k-broed").addEventListener("click", function(){ zend("broed", "", this); });
   document.getElementById("k-stem").addEventListener("click", function(){ zend("stem", "", this); });
+  document.getElementById("k-hallo").addEventListener("click", function(){ zend("hallo", "", this); });
 
   // geluidsmodus
   [].forEach.call(document.querySelectorAll("#seg button"), function(b){
@@ -297,9 +427,10 @@
     });
   }
 
-  tekenGids(); rustStatus(); laad();
+  kamerIn.value=kamer; if(kamer) zetKamer(kamer);
+  tekenKamer(); tekenGids(); rustStatus(); laad();
   setInterval(function(){ if(!document.hidden) laad(); }, 10000);
-  if(window.SiteLang) SiteLang.onChange(function(){ tekenGids(); tekenChips(); rustStatus(); });
+  if(window.SiteLang) SiteLang.onChange(function(){ tekenGids(); tekenChips(); tekenKamer(); rustStatus(); });
 })();
 </script>
 </body>
