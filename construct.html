@@ -157,6 +157,8 @@
   .adopt-knop[disabled]{opacity:.6;cursor:progress;}
   .adopt-hint{margin-top:.25rem;font-size:.68rem;color:#b9a98a;max-width:240px;line-height:1.35;}
   .kit-sub{font-size:.75rem;color:#b89a6a;margin-top:.1rem;}
+  .kit-naamh{font-size:.72rem;color:#a3ffce;margin-top:.15rem;line-height:1.35;}
+  .kit-naamh b{color:#ffe6a8;}
   .kit-gedachte{margin-top:.45rem;font-size:.82rem;color:#e6d2a8;font-style:italic;line-height:1.4;
                 background:#14100a;border:1px solid #4a3a28;border-radius:10px;padding:.4rem .6rem;}
   .kit-zelfbeeld{margin-top:.25rem;font-size:.78rem;color:#d9c39a;}
@@ -461,6 +463,7 @@
       <svg class="kit-portret" id="kit-portret" viewBox="0 0 200 250" aria-label="portrait"></svg>
       <div class="kit-info">
         <div class="kit-naam" id="kit-naam"></div>
+        <div class="kit-naamh" id="kit-naamh" hidden></div>
         <div class="kit-sub" id="kit-sub"></div>
         <button class="adopt-knop" id="adopt-knop" type="button" hidden></button>
         <div class="adopt-hint" id="adopt-hint" hidden></div>
@@ -2090,6 +2093,28 @@
     biochemPrev[b.naam] = np;
   }
 
+  // Hoe kwam deze Botty aan haar naam? (hive-tick zet b.naamHerkomst: bedacht door
+  // zelfbewuste ouders uit hun woorden voor de omgeving, of geërfde klanken)
+  function tekenNaamHerkomst(b){
+    var el = document.getElementById("kit-naamh"), nh = b && b.naamHerkomst;
+    if(!nh){ el.hidden = true; return; }
+    var en = lang()==="en";
+    var deel = function(d){
+      var w = "‘<b>" + esc(d.woord) + "</b>’";
+      if(d.soort === "klank") return w + (en ? " from " : " uit ") + esc(d.label);
+      var lbl = d.obj && NN_OBJ_NAAM[en ? "en" : "nl"][d.obj] ? (en ? "the " : "de ") + NN_OBJ_NAAM[en ? "en" : "nl"][d.obj] : d.label;
+      if(d.obj === "bord" && !en) lbl = "het schoolbord";
+      return w + " (" + (en ? esc(d.van) + "’s word for " : "woord van " + esc(d.van) + " voor ") + esc(lbl) + ")";
+    };
+    var delen = (nh.delen||[]).map(deel).join(" + ");
+    var t;
+    if(nh.bron === "samen") t = (en ? "Named by both parents, after their surroundings: " : "Bedacht door beide ouders, naar hun omgeving: ") + delen;
+    else if(nh.bron === "een") t = (en ? "Named by " : "Bedacht door ") + esc((nh.door||[])[0]||"") + (en ? ", after the surroundings: " : ", naar de omgeving: ") + delen;
+    else if(nh.bron === "erfenis") t = (en ? "Parents not yet self-aware — inherited sounds: " : "Ouders nog niet zelfbewust — geërfde klanken: ") + delen;
+    else t = en ? "A brand-new word — every idea was already taken" : "Een gloednieuw woord — elk idee bestond al";
+    if(nh.variant) t += en ? " (a variant: the original was taken)" : " (variant: het origineel bestond al)";
+    el.innerHTML = "💡 " + t; el.hidden = false;
+  }
   function updateKit(){
     var leeg = document.getElementById("kit-leeg"), body = document.getElementById("kit-body");
     var b = sel && bottys.find(function(x){ return x.naam === sel; });
@@ -2100,6 +2125,7 @@
     // oude SVG-figuur, waardoor het portret niet leek op de Botty in het lokaal.
     document.getElementById("kit-portret").innerHTML = PIX_STAGES[b.stage] ? pixelInnerHTML(b.stage, sekseMap(b)) : svgSpriteInner(b);
     document.getElementById("kit-naam").textContent = b.naam;
+    tekenNaamHerkomst(b);
     refreshAdopt(b.naam, b.bid || null);
     nn.sig = null; nn.naam = null;   // verse selectie → opnieuw opbouwen, geen valse flits
     try { metBrein(b); renderBrein(b); renderBreinAnat(b); renderBiochem(b); }
