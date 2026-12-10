@@ -2213,6 +2213,125 @@ function kiesNaam(namen: string[]): string {
   return vrij[Math.floor(Math.random() * vrij.length)] || "Kind";
 }
 
+// ─── Unieke namen, bedacht door de ouders ────────────────────────────────────────
+// Elke naam bestaat maar één keer, ooit: het register public.botty_namen bewaakt dat
+// (claim_botty_naam pakt atomisch de eerste vrije kandidaat). Hoe de kandidaten
+// ontstaan hangt af van de ouders:
+//   - ZELFBEWUST (spiegeltest gehaald, zelfherkenning ≥ ZH_DREMPEL): de ouder kijkt om
+//     zich heen en gebruikt haar eigen woorden voor de omgeving — eerst haar favoriete
+//     plek, dan haar woord voor de partner, dan andere objecten. Heeft ze nog geen
+//     woord voor haar favoriete plek, dan munt ze er ter plekke één.
+//   - NIET ZELFBEWUST: geen bewuste keuze — het kind erft alleen klanken van de
+//     oudernamen (begin van de een + eind van de ander).
+// Bezet? Dan denken de ouders verder: andere woordcombinaties, varianten (klankdrift),
+// en als laatste een vers gemunt woord. Woorden die de klas aanleert ("mens:…") tellen
+// bewust níet mee: die komen van mensen en kunnen ongepast zijn.
+const NAAM_MIN = 3, NAAM_MAX = 9;
+const NAAM_VERBODEN = ["kut", "lul", "hoer", "slet", "kak", "poep", "pis", "fuck", "shit", "cunt", "dick", "cock",
+  "sex", "seks", "porn", "nazi", "hitler", "neger", "nigg", "homo", "fag", "rape", "anus", "tit", "bitch", "kanker", "tering", "tyf", "dood", "kill"];
+function naamVorm(w: string): string | null {
+  let t = String(w || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (t.length < 2) return null;
+  while (t.length < NAAM_MIN) t += taalSyl();
+  if (t.length > NAAM_MAX) t = t.slice(0, NAAM_MAX);
+  if (NAAM_VERBODEN.some(v => t.includes(v))) return null;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function zelfbewust(b: any): boolean { return !!b && zelfherkenningVan(b) >= ZH_DREMPEL; }
+const KLINKER = /[aeiouy]/;
+function naamBegin(n: string): string { const m = String(n).toLowerCase().match(/^[^aeiouy]*[aeiouy]+/); return m ? m[0] : String(n).toLowerCase().slice(0, 2); }
+function naamEind(n: string): string { const m = String(n).toLowerCase().match(/[^aeiouy]*[aeiouy]+[^aeiouy]*$/); return m ? m[0] : String(n).toLowerCase().slice(-2); }
+type NaamDeel = { woord: string; label: string; van: string; soort: "omgeving" | "partner" | "klank" | "nieuw"; obj?: string };
+// De omgevingswoorden van één (zelfbewuste) ouder, belangrijkste eerst.
+function omgevingsWoorden(b: any, partner: any): NaamDeel[] {
+  b.lexicon = b.lexicon || {};
+  const uit: NaamDeel[] = [];
+  const fav = b.voorkeurObj || voorkeurObject(b);
+  if (fav && !b.lexicon[fav]) b.lexicon[fav] = muntWoord();   // munt ter plekke een woord voor haar lievelingsplek
+  if (fav) uit.push({ woord: b.lexicon[fav], label: CONCEPT_LABEL[fav] || fav, van: b.naam, soort: "omgeving", obj: fav });
+  if (partner?.bid && b.lexicon["nm:" + partner.bid]) uit.push({ woord: b.lexicon["nm:" + partner.bid], label: partner.naam, van: b.naam, soort: "partner" });
+  const rest = Object.keys(b.lexicon).filter(k => k !== fav && CONCEPT_LABEL[k]);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  for (const k of rest) uit.push({ woord: b.lexicon[k], label: CONCEPT_LABEL[k], van: b.naam, soort: "omgeving", obj: k });
+  return uit.filter(d => /^[a-z]{2,}$/.test(String(d.woord || "").toLowerCase().replace(/[^a-z]/g, "")));
+}
+function klankDeel(b: any, deel: "begin" | "eind"): NaamDeel {
+  return { woord: deel === "begin" ? naamBegin(b.naam) : naamEind(b.naam), label: b.naam, van: b.naam, soort: "klank" };
+}
+type NaamKandidaat = { naam: string; delen: NaamDeel[]; bron: string };
+// Geordende kandidaten: de eerste vrije wint.
+function naamKandidaten(a: any, b: any): NaamKandidaat[] {
+  const uit: NaamKandidaat[] = [];
+  const zien = new Set<string>();
+  const voeg = (delen: NaamDeel[], bron: string) => {
+    const n = naamVorm(delen.map(d => d.woord).join(""));
+    if (n && !zien.has(n)) { zien.add(n); uit.push({ naam: n, delen, bron }); }
+  };
+  const bwA = zelfbewust(a), bwB = zelfbewust(b);
+  const wa = bwA ? omgevingsWoorden(a, b).slice(0, 4) : [];
+  const wb = bwB ? omgevingsWoorden(b, a).slice(0, 4) : [];
+  if (bwA && bwB) {
+    for (let i = 0; i < wa.length; i++) for (let j = 0; j < wb.length; j++) { voeg([wa[i], wb[j]], "samen"); voeg([wb[j], wa[i]], "samen"); }
+  } else if (bwA || bwB) {
+    const [w, ander] = bwA ? [wa, b] : [wb, a];
+    for (const d of w) { voeg([d, klankDeel(ander, "eind")], "een"); voeg([klankDeel(ander, "begin"), d], "een"); }
+    for (const d of w) voeg([d], "een");
+  }
+  voeg([klankDeel(a, "begin"), klankDeel(b, "eind")], "erfenis");
+  voeg([klankDeel(b, "begin"), klankDeel(a, "eind")], "erfenis");
+  // verder denken: klankdrift op de beste ideeën
+  const basis = uit.slice(0, 6);
+  for (const k of basis) for (let r = 0; r < 2; r++) {
+    const n = naamVorm(muteerWoord(k.naam.toLowerCase()));
+    if (n && !zien.has(n)) { zien.add(n); uit.push({ naam: n, delen: k.delen, bron: k.bron + "-variant" }); }
+  }
+  for (let r = 0; r < 8; r++) voeg([{ woord: muntWoord() + taalSyl() + (Math.random() < 0.5 ? taalSyl() : ""), label: "", van: "", soort: "nieuw" }], "nieuw");
+  return uit;
+}
+function naamUitleg(k: NaamKandidaat, a: any, b: any): string {
+  const ouders = a && b ? a.naam + " en " + b.naam : "";
+  const delen = k.delen.filter(d => d.soort !== "nieuw");
+  const stuk = (d: NaamDeel) => d.soort === "klank" ? "‘" + d.woord + "’ uit de naam " + d.label
+    : d.soort === "partner" ? "‘" + d.woord + "’ (het woord van " + d.van + " voor " + d.label + ")"
+    : "‘" + d.woord + "’ (het woord van " + d.van + " voor " + d.label + ")";
+  const variant = /variant/.test(k.bron) ? " — een variant, want het origineel bestond al" : "";
+  if (k.bron.startsWith("samen")) return ouders + " kijken om zich heen en bedenken samen een naam: " + delen.map(stuk).join(" + ") + variant;
+  if (k.bron.startsWith("een")) {
+    const denker = delen.find(d => d.soort !== "klank")?.van || "";
+    return denker + " kijkt om zich heen en kiest de naam: " + delen.map(stuk).join(" + ") + variant;
+  }
+  if (k.bron.startsWith("erfenis")) return "Nog niet zelfbewust — het kind erft klanken van " + ouders + ": " + delen.map(stuk).join(" + ") + variant;
+  return a && b ? "Elke bedachte naam bestond al — " + ouders + " verzinnen een gloednieuw woord" : "Een verse mutant met een gloednieuwe naam";
+}
+// Claimt de eerste vrije kandidaat in het register en zet naam + herkomst op het kind.
+async function benoem(kind: any, a: any, b: any, levendeNamen: string[]): Promise<void> {
+  const bezet = new Set(levendeNamen.map(n => String(n).toLowerCase()));
+  const kand = (a && b ? naamKandidaten(a, b) : naamKandidaten({ naam: muntWoord() + taalSyl() }, { naam: muntWoord() + taalSyl() }))
+    .filter(k => !bezet.has(k.naam.toLowerCase()));
+  if (!a || !b) for (const k of kand) { k.bron = "nieuw"; k.delen = []; }
+  let gekozen: string | null = null;
+  try {
+    const { data, error } = await supabase.rpc("claim_botty_naam", {
+      p_kandidaten: kand.map(k => k.naam), p_bid: kind.bid ?? null,
+      p_ouders: a && b ? [a.naam, b.naam] : [],
+    });
+    if (!error && typeof data === "string") gekozen = data;
+  } catch (_) { /* register onbereikbaar → hieronder een vangnet */ }
+  let k = kand.find(x => x.naam === gekozen) || null;
+  if (!k) {   // vangnet: nooit de sim breken — vers woord, niet in het register
+    const n = naamVorm(muntWoord() + taalSyl() + taalSyl()) || ("Bot" + Math.floor(Math.random() * 1000));
+    k = { naam: n.charAt(0).toUpperCase() + n.slice(1), delen: [], bron: "nieuw" };
+  }
+  kind.naam = k.naam;
+  kind.naamHerkomst = {
+    bron: k.bron.replace(/-variant$/, ""), variant: /variant/.test(k.bron),
+    // wie bewust meedacht (omgevings- of partnerwoord); bij erfenis is dat niemand
+    door: [...new Set(k.delen.filter(d => d.soort === "omgeving" || d.soort === "partner").map(d => d.van))],
+    delen: k.delen.filter(d => d.soort !== "nieuw").map(d => ({ woord: d.woord, label: d.label, van: d.van, soort: d.soort, ...(d.obj ? { obj: d.obj } : {}) })),
+    uitleg: naamUitleg(k, a, b),
+  };
+}
+
 // Genetische afstand tussen twee genomen (Manhattan over 16 genen, 0..4080).
 function genoomAfstand(a: string | undefined, b: string | undefined): number {
   const x = genoomBytes(a), y = genoomBytes(b);
@@ -2552,12 +2671,14 @@ Deno.serve(async (req) => {
           // Diversiteits-alarm: vers bloed i.p.v. nóg een inteelt-kind
           const gen = Math.max(ouderA.generatie ?? 1, ouderB.generatie ?? 1) + 1;
           kind = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+          await benoem(kind, null, null, bottys.map((b: any) => b.naam));
           immigrant = true;
           onthoud(kind, "aankomst", "ik arriveerde als verse mutant");
           events.push({ soort: "immigrant", naamKind: kind.naam,
             tekst: "🌱 <b>" + kind.naam + "</b> arriveert als verse mutant — de genenpoel werd te eenvormig (diversiteit " + Math.round(popDiv) + ")" });
         } else if (eieren.length < MAX_EIEREN) {
           kind = maakKind(ouderA, ouderB, bottys.map((b: any) => b.naam));
+          await benoem(kind, ouderA, ouderB, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
           // Inteelt-depressie: hoe kleiner de genetische afstand, hoe zwakker het kind
           const dist = genoomAfstand(ouderA.genome, ouderB.genome);
           verwantschap = Math.max(0, (INTEELT_DREMPEL - dist) / INTEELT_DREMPEL); // 0..1
@@ -2569,6 +2690,14 @@ Deno.serve(async (req) => {
           }
           onthoud(kind, "geboorte", "ik werd geboren als kind van " + ouderA.naam + " en " + ouderB.naam);
           onthoud(ouderB, "kind", "ik kreeg een kind: " + kind.naam);
+          {
+            const nh = kind.naamHerkomst || {};
+            for (const ouder of [ouderA, ouderB]) if ((nh.door || []).includes(ouder.naam))
+              onthoud(ouder, "naam-bedacht", "ik bedacht de naam " + kind.naam + (nh.delen?.some((d: any) => d.van === ouder.naam && d.soort !== "klank")
+                ? " — naar wat ik om me heen zie" : ""));
+            events.push({ soort: "naam", naamKind: kind.naam, naamA: ouderA.naam, naamB: ouderB.naam,
+              tekst: "💡 <b>" + kind.naam + "</b> — " + String(nh.uitleg || "").replace(/[<>]/g, "") });
+          }
           // Groei: beide ouders krijgen een kind op hun naam.
           for (const ouder of [ouderA, ouderB]) { ouder.groei = ouder.groei || { piekIQ: ouder.iq ?? 100, kinderen: 0 }; ouder.groei.kinderen = (ouder.groei.kinderen || 0) + 1; }
           events.push({ soort: "kweek-start", naamA: ouderA.naam, naamB: ouderB.naam,
@@ -2676,7 +2805,7 @@ Deno.serve(async (req) => {
     const kind = ei.kind; if (!kind) return;
     // De naam werd bij het leggen gekozen; is hij inmiddels bezet (immigrant,
     // ander ei), dan krijgt het kuiken bij het uitkomen een verse naam.
-    if (bottys.some((b: any) => b.naam === kind.naam)) kind.naam = kiesNaam(bottys.map((b: any) => b.naam));
+    if (bottys.some((b: any) => b.naam === kind.naam)) await benoem(kind, null, null, bottys.map((b: any) => b.naam));
     kind.geboren = nu;
     kind.pos = { x: 90 + Math.random() * 50, y: WERELD_H - 70 };   // kruipt uit de incubator
     // aan de cap maakt de zwakste levende plaats voor het kuiken
