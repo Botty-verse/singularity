@@ -81,7 +81,20 @@
   function pilTekst() { pil.querySelector(".t").textContent = nl() ? "📱 remote luistert" : "📱 remote listening"; }
 
   // ── commando uitvoeren ────────────────────────────────────────────────────
+  // Bevestiging terug naar de telefoon: B1|k|<code><1|0>|<id>. Acks na elkaar (nooit
+  // twee chirps tegelijk) en pas na een korte pauze, zodat de telefoon zijn microfoon open heeft.
+  var ackRij = Promise.resolve();
+  function bevestig(c, ok) {
+    var d = RG.CMDS[c.actie]; if (!d || !c.id) return;
+    ackRij = ackRij.then(function () {
+      return new Promise(function (r) { setTimeout(r, 650); });
+    }).then(function () {
+      return RG.zend("ack", d.c + (ok ? "1" : "0"), { id: c.id, toon: false });
+    }).catch(function (e) { console.warn("remote-ack:", e); });
+  }
+
   function voerUit(c) {
+    if (c.actie === "ack") return;          // bevestigingen (ook onze eigen echo) negeren
     var API = window.ConstructAPI; if (!API) return;
     var d = RG.CMDS[c.actie] || {};
     var label = (nl() ? d.nl : d.en) || c.actie;
@@ -102,6 +115,7 @@
         : (c.arg ? esc(c.arg) + (nl() ? " is er niet (meer)" : " isn’t here (anymore)") : (nl() ? "lukte niet" : "didn’t work"));
       toon("<small>" + (nl() ? "📱 via geluid" : "📱 via sound") + "</small>" + (d.em || "") + " " + waarom, false);
     }
+    bevestig(c, !!ok);
   }
 
   // ── ontvanger aan/uit ─────────────────────────────────────────────────────
