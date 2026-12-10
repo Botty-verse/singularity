@@ -572,7 +572,7 @@
     <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;align-items:center;">
       <span id="remote-qr" style="flex:0 0 92px;width:92px;"></span>
       <div style="flex:1;min-width:180px;">
-        <div style="font-weight:900;color:#ffe6a8;margin-bottom:.15rem;" data-nl="📱 Bedien met je telefoon">📱 Control with your phone</div>
+        <div style="font-weight:900;color:#ffe6a8;margin-bottom:.15rem;"><span data-nl="📱 Bedien met je telefoon">📱 Control with your phone</span> <span id="remote-kamer" title="koppelcode / pairing code"></span></div>
         <span class="t en" style="font-size:.82rem;color:#cbb189;">Scan the code or open <b>hive.ramonmoorlag.nl/remote</b> on a phone, then switch the receiver on here — every button travels to this screen as sound. On a big screen, use <a href="construct.html?remote" style="color:#f6c75a">kiosk mode</a>.</span>
         <span class="t nl" style="font-size:.82rem;color:#cbb189;">Scan de code of open <b>hive.ramonmoorlag.nl/remote</b> op een telefoon en zet hier de ontvanger aan — elke knop reist als geluid naar dit scherm. Op een groot scherm: gebruik de <a href="construct.html?remote" style="color:#f6c75a">kiosk-modus</a>.</span>
       </div>
@@ -1596,6 +1596,25 @@
       var ei = eieren.filter(function(e){ return Date.now() >= (e.rijpOp||0); })[0];
       if(!ei){ zegBijIncubator(ct().patience); return false; }
       broedUit(ei); return true;
+    },
+    // Status van één Botty, compact voor een geluidschirp: naam;stage;sekse;ziek;energie,data,fit,geluk;doel
+    info: function(naam){
+      var b = bottys.find(function(x){ return x && x.naam === naam; }); if(!b) return null;
+      function n(v){ return Math.max(0, Math.min(100, Math.round(+v || 0))); }
+      return [b.naam, b.stage || "", b.sekse || "", b.ziek ? 1 : 0,
+        [n(b.energie), n(b.data), n(b.fit), n(b.geluk)].join(","),
+        String((b.doel && b.doel.soort) || "").slice(0, 14)].join(";").replace(/\|/g, "");
+    },
+    // Botty-lijst voor de telefoon: <rijpe eieren>/<eieren>;naam,naam*  (* = ziek)
+    lijst: function(){
+      var nu = Date.now();
+      var rijp = eieren.filter(function(e){ return nu >= (e.rijpOp||0); }).length;
+      var namen = bottys.filter(function(b){ return b && !b.bezigEi; }).map(function(b){
+        return String(b.naam).replace(/[|;,*]/g, "") + (b.ziek ? "*" : "");
+      });
+      var t = rijp + "/" + eieren.length + ";", i = 0;
+      while(i < namen.length && (t + namen[i]).length <= 128){ t += (i ? "," : "") + namen[i]; i++; }
+      return t;
     },
     stem: function(){
       if(!window.BottyAudio) return null;

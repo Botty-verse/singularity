@@ -18,6 +18,13 @@
   if (!RG) return;
   var REMOTE_URL = "https://hive.ramonmoorlag.nl/remote/";
 
+  // Koppelcode van dít scherm (blijft bewaard): telefoons die via de QR binnenkomen of
+  // "Verbind" drukken sturen hem mee, zodat twee Constructs in één ruimte niet allebei reageren.
+  var KAMER = "";
+  try { KAMER = RG.schoonKamer(localStorage.getItem("remote-kamer")); } catch (_) {}
+  if (!KAMER) { KAMER = RG.nieuweKamer(); try { localStorage.setItem("remote-kamer", KAMER); } catch (_) {} }
+  var KOPPEL_URL = REMOTE_URL + "?k=" + KAMER;
+
   function nl() { try { return window.SiteLang && SiteLang.get() === "nl"; } catch (_) { return false; } }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -53,18 +60,24 @@
     "#remote-kiosk .remote-qr-box{width:min(260px,60vw);margin:.8rem 0;}",
     "#remote-kiosk .start{display:inline-block;margin-top:.6rem;background:linear-gradient(135deg,#f6c75a,#ffe6a8);",
     "color:#1a1206;font-weight:900;border-radius:12px;padding:.7rem 1.4rem;font-size:1.1rem;}",
-    "#remote-aan.aan{background:#39ff85!important;color:#07240f!important;border-color:#2fe074!important;}"
+    "#remote-aan.aan{background:#39ff85!important;color:#07240f!important;border-color:#2fe074!important;}",
+    ".remote-kamer{display:inline-block;font-family:ui-monospace,monospace;font-weight:900;letter-spacing:.18em;",
+    "background:#0d0904;color:#f6c75a;border:1px solid #6b4a2b;border-radius:8px;padding:.05rem .4rem;}",
+    "#remote-hoek .remote-kamer{font-size:1.15rem;margin-top:.25rem;}",
+    "#remote-kiosk .remote-kamer{font-size:1.6rem;}"
   ].join("");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   // ── QR ────────────────────────────────────────────────────────────────────
   function qrSvg() {
     if (typeof window.qrcode !== "function") return "";
-    try { var q = window.qrcode(0, "M"); q.addData(REMOTE_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    try { var q = window.qrcode(0, "M"); q.addData(KOPPEL_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
     catch (_) { return ""; }
   }
   function vulQr(el) { if (el) el.innerHTML = '<span class="remote-qr-box">' + qrSvg() + "</span>"; }
   vulQr(document.getElementById("remote-qr"));
+  var kamerEl = document.getElementById("remote-kamer");
+  if (kamerEl) kamerEl.innerHTML = '<span class="remote-kamer">' + KAMER + "</span>";
 
   // ── toast + statuspil ─────────────────────────────────────────────────────
   var toast = document.createElement("div"); toast.id = "remote-toast"; document.body.appendChild(toast);
@@ -78,24 +91,35 @@
   var pil = document.createElement("div"); pil.id = "remote-pil"; pil.hidden = true;
   pil.innerHTML = '<span class="d"></span><span class="t"></span><span class="m"><i></i></span>';
   document.body.appendChild(pil);
-  function pilTekst() { pil.querySelector(".t").textContent = nl() ? "📱 remote luistert" : "📱 remote listening"; }
+  function pilTekst() { pil.querySelector(".t").textContent = (nl() ? "📱 remote luistert · code " : "📱 remote listening · code ") + KAMER; }
 
   // ── commando uitvoeren ────────────────────────────────────────────────────
-  // Bevestiging terug naar de telefoon: B1|k|<code><1|0>|<id>. Acks na elkaar (nooit
-  // twee chirps tegelijk) en pas na een korte pauze, zodat de telefoon zijn microfoon open heeft.
-  var ackRij = Promise.resolve();
-  function bevestig(c, ok) {
-    var d = RG.CMDS[c.actie]; if (!d || !c.id) return;
-    ackRij = ackRij.then(function () {
+  // Antwoord terug naar de telefoon (ack / info / lijst), met hetzelfde id en onze kamer.
+  // Na elkaar (nooit twee chirps tegelijk) en pas na een korte pauze, zodat de telefoon
+  // zijn microfoon open heeft.
+  var antwoordRij = Promise.resolve();
+  function antwoord(actie, arg, id) {
+    if (!id) return;
+    antwoordRij = antwoordRij.then(function () {
       return new Promise(function (r) { setTimeout(r, 650); });
     }).then(function () {
-      return RG.zend("ack", d.c + (ok ? "1" : "0"), { id: c.id, toon: false });
-    }).catch(function (e) { console.warn("remote-ack:", e); });
+      return RG.zend(actie, arg, { id: id, kamer: KAMER, toon: false });
+    }).catch(function (e) { console.warn("remote-antwoord:", e); });
+  }
+  function bevestig(c, ok) {
+    var d = RG.CMDS[c.actie]; if (d) antwoord("ack", d.c + (ok ? "1" : "0"), c.id);
   }
 
   function voerUit(c) {
-    if (c.actie === "ack") return;          // bevestigingen (ook onze eigen echo) negeren
+    // antwoorden (ook onze eigen echo) negeren
+    if (c.actie === "ack" || c.actie === "info" || c.actie === "lijst") return;
+    if (c.kamer && c.kamer !== KAMER) return;   // gekoppeld aan een ander scherm
     var API = window.ConstructAPI; if (!API) return;
+    if (c.actie === "hallo") {
+      toon("<small>" + (nl() ? "📱 via geluid" : "📱 via sound") + "</small>📡 " + (nl() ? "Telefoon verbonden · code " : "Phone connected · code ") + KAMER, true);
+      antwoord("lijst", API.lijst(), c.id);
+      return;
+    }
     var d = RG.CMDS[c.actie] || {};
     var label = (nl() ? d.nl : d.en) || c.actie;
     var ok = false, extra = "";
@@ -115,7 +139,8 @@
         : (c.arg ? esc(c.arg) + (nl() ? " is er niet (meer)" : " isn’t here (anymore)") : (nl() ? "lukte niet" : "didn’t work"));
       toon("<small>" + (nl() ? "📱 via geluid" : "📱 via sound") + "</small>" + (d.em || "") + " " + waarom, false);
     }
-    bevestig(c, !!ok);
+    if (c.actie === "sel" && ok && API.info) antwoord("info", API.info(c.arg), c.id);
+    else bevestig(c, !!ok);
   }
 
   // ── ontvanger aan/uit ─────────────────────────────────────────────────────
@@ -153,17 +178,19 @@
   // ── kiosk-modus: construct.html?remote ─────────────────────────────────────
   if (/[?&]remote\b/.test(location.search)) {
     var hoek = document.createElement("div"); hoek.id = "remote-hoek";
-    hoek.innerHTML = (nl() ? "📱 Bedien mij!" : "📱 Control me!") + '<div class="q"></div><small>' + REMOTE_URL.replace("https://", "") + "</small>";
+    hoek.innerHTML = (nl() ? "📱 Bedien mij!" : "📱 Control me!") + '<div class="q"></div><small>' + REMOTE_URL.replace("https://", "") + "</small>"
+      + '<div><span class="remote-kamer">' + KAMER + "</span></div>";
     document.body.appendChild(hoek); vulQr(hoek.querySelector(".q"));
 
     var ov = document.createElement("div"); ov.id = "remote-kiosk";
     ov.innerHTML = '<div class="kaart"><h2>' + (nl() ? "📱 Bedien The Construct met je telefoon" : "📱 Control The Construct with your phone") + "</h2>"
       + "<p>" + (nl() ? "Scan de code, kies een Botty en druk op een knop — je telefoon praat via geluid met dit scherm."
                       : "Scan the code, pick a Botty and press a button — your phone talks to this screen through sound.") + "</p>"
-      + '<div class="q"></div><div><span class="start">' + (nl() ? "▶ Tik om de ontvanger te starten" : "▶ Tap to start the receiver") + "</span></div></div>";
+      + '<div class="q"></div><p>' + (nl() ? "Koppelcode: " : "Pairing code: ") + '<span class="remote-kamer">' + KAMER + "</span></p>"
+      + '<div><span class="start">' + (nl() ? "▶ Tik om de ontvanger te starten" : "▶ Tap to start the receiver") + "</span></div></div>";
     document.body.appendChild(ov); vulQr(ov.querySelector(".q"));
     ov.addEventListener("click", function () { start().then(function () { if (stopper) ov.remove(); }); });
   }
 
-  window.RemoteOntvanger = { start: start, stop: stop, voerUit: voerUit };
+  window.RemoteOntvanger = { start: start, stop: stop, voerUit: voerUit, kamer: KAMER };
 })();

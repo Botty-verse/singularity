@@ -10,7 +10,7 @@
  *      De telefoon speelt het vóór de data; de Construct speelt het terug als
  *      bevestiging zodra het commando is uitgevoerd.
  *   2. een DATACHIRP: het eigenlijke commando, als ggwave-geluid (data-over-sound,
- *      met foutcorrectie). Compact formaat:  B1|<code>|<argument>
+ *      met foutcorrectie). Compact formaat:  B1|<code>|<argument>[|<id>[|<kamer>]]
  *         B1|a|Zap  → aai Zap        B1|w|hallo → roep "hallo"
  *      "B1" = protocolversie; alles wat daar niet mee begint wordt genegeerd
  *      (zo botst het niet met gewone sonar-berichten).
@@ -40,17 +40,41 @@
                 toon: [["square", 880, .05], [null, 0, .03], ["square", 660, .07]] },
     // Bevestiging terug (scherm → telefoon): arg = <code van het commando><1|0>
     ack:      { c: "k", em: "✅", nl: "Bevestiging (scherm → telefoon)", en: "Confirmation (screen → phone)",
-                toon: [["sine", 1175, .07], ["sine", 1568, .14]] }
+                toon: [["sine", 1175, .07], ["sine", 1568, .14]] },
+    // Verbinden: telefoon vraagt "wie ben jij?", scherm antwoordt met lijst (rijp/totaal eieren;namen, * = ziek)
+    hallo:    { c: "h", em: "📡", nl: "Verbind met scherm", en: "Connect to screen",
+                toon: [["triangle", 784, .06], ["triangle", 1175, .06], ["triangle", 1568, .1]] },
+    lijst:    { c: "l", em: "📋", nl: "Botty-lijst (scherm → telefoon)", en: "Botty list (screen → phone)", max: 130,
+                toon: [["sine", 1568, .06], ["sine", 1175, .06], ["sine", 1568, .12]] },
+    // Status van één Botty (antwoord op "Toon op scherm"): naam;stage;sekse;ziek;energie,data,fit,geluk;doel
+    info:     { c: "i", em: "📊", nl: "Botty-status (scherm → telefoon)", en: "Botty status (screen → phone)", max: 70,
+                toon: [["sine", 1319, .07], ["sine", 1760, .12]] }
   };
   var PER_CODE = {};
   Object.keys(CMDS).forEach(function (k) { PER_CODE[CMDS[k].c] = k; });
 
-  // Optioneel ID (2 hex) koppelt een commando aan zijn bevestiging: B1|a|Spark|3c
-  function encode(actie, arg, id) {
+  // Volledig formaat: B1|<code>|<arg>|<id>|<kamer>
+  //   id    = 2 hex, koppelt een commando aan zijn antwoord (B1|a|Spark|3c → B1|k|a1|3c)
+  //   kamer = 2 tekens, de koppelcode van één scherm (B1|a|Spark|3c|7Q); zonder kamer
+  //           luistert elk scherm, met kamer alleen het scherm met die code.
+  var KAMER_TEKENS = "ACDEFHJKMNPRTUVWXY34679";
+  function schoonKamer(k) {
+    k = String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 2);
+    return k.length === 2 ? k : "";
+  }
+  function nieuweKamer() {
+    var t = ""; for (var i = 0; i < 2; i++) t += KAMER_TEKENS.charAt(Math.floor(Math.random() * KAMER_TEKENS.length));
+    return t;
+  }
+  function encode(actie, arg, id, kamer) {
     var d = CMDS[actie];
     if (!d) throw new Error("onbekend commando: " + actie);
-    var t = PREFIX + "|" + d.c + "|" + String(arg == null ? "" : arg).replace(/\|/g, "").trim().slice(0, 24);
-    return id ? t + "|" + String(id).replace(/[^0-9a-f]/gi, "").slice(0, 4) : t;
+    var t = PREFIX + "|" + d.c + "|" + String(arg == null ? "" : arg).replace(/\|/g, "").trim().slice(0, d.max || 24);
+    id = String(id || "").replace(/[^0-9a-f]/gi, "").slice(0, 4);
+    kamer = schoonKamer(kamer);
+    if (id || kamer) t += "|" + id;
+    if (kamer) t += "|" + kamer;
+    return t;
   }
   function nieuwId() { return ("0" + Math.floor(Math.random() * 256).toString(16)).slice(-2); }
   function parse(tekst) {
@@ -58,7 +82,7 @@
     if (p.length < 2 || p[0] !== PREFIX) return null;
     var actie = PER_CODE[p[1]];
     if (!actie) return null;
-    return { actie: actie, arg: (p[2] || "").trim(), id: (p[3] || "").trim() || null };
+    return { actie: actie, arg: (p[2] || "").trim(), id: (p[3] || "").trim() || null, kamer: schoonKamer(p[4]) || null };
   }
 
   // ── Audio ──────────────────────────────────────────────────────────────────
@@ -142,7 +166,7 @@
     var c;
     try { c = audioCtx(); } catch (e) { return Promise.reject(e); }   // binnen het klik-gebaar
     return klaar().then(function () {
-      var tekst = encode(actie, arg, opties.id);
+      var tekst = encode(actie, arg, opties.id, opties.kamer);
       var voorloop = opties.toon === false ? 0 : speelToon(actie, { volume: 0.2 }) + 0.15;
       var buf = conv(golfvorm(tekst, opties.modus, opties.volume), Float32Array);
       var ab = c.createBuffer(1, buf.length, c.sampleRate);
@@ -219,13 +243,14 @@
   }
 
   // Alleen voor tests/tools: de ruwe golfvorm van een commando als Float32Array.
-  function golfvormVan(actie, arg, modus, id) {
-    return klaar().then(function () { return conv(golfvorm(encode(actie, arg, id), modus), Float32Array); });
+  function golfvormVan(actie, arg, modus, id, kamer) {
+    return klaar().then(function () { return conv(golfvorm(encode(actie, arg, id, kamer), modus), Float32Array); });
   }
 
   global.RemoteGeluid = {
     CMDS: CMDS, encode: encode, parse: parse,
     audioCtx: audioCtx, klaar: klaar, speelToon: speelToon,
-    zend: zend, luister: luister, wachtOp: wachtOp, nieuwId: nieuwId, golfvormVan: golfvormVan
+    zend: zend, luister: luister, wachtOp: wachtOp, nieuwId: nieuwId, golfvormVan: golfvormVan,
+    schoonKamer: schoonKamer, nieuweKamer: nieuweKamer
   };
 })(window);
