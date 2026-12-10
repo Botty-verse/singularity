@@ -548,6 +548,7 @@
     #hivepush-toggle{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
     #hivepush-toggle.aan{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;border-color:#f6c75a;}
     #hivepush-toggle:disabled{opacity:.5;cursor:not-allowed;}
+    #remote-aan{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
     .sonar button:hover{filter:brightness(1.07);}
     .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
     .sonar-status b{color:#f6c75a;}
@@ -567,6 +568,15 @@
       <button id="hivepush-toggle" type="button" data-nl="🔔 Hive-meldingen aan">🔔 Hive alerts on</button>
       <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive, plus a browser alert on each birth &amp; milestone.</span>
       <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive, plus een browsermelding bij elke geboorte &amp; mijlpaal.</span>
+    </div>
+    <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;align-items:center;">
+      <span id="remote-qr" style="flex:0 0 92px;width:92px;"></span>
+      <div style="flex:1;min-width:180px;">
+        <div style="font-weight:900;color:#ffe6a8;margin-bottom:.15rem;" data-nl="📱 Bedien met je telefoon">📱 Control with your phone</div>
+        <span class="t en" style="font-size:.82rem;color:#cbb189;">Scan the code or open <b>hive.ramonmoorlag.nl/remote</b> on a phone, then switch the receiver on here — every button travels to this screen as sound. On a big screen, use <a href="construct.html?remote" style="color:#f6c75a">kiosk mode</a>.</span>
+        <span class="t nl" style="font-size:.82rem;color:#cbb189;">Scan de code of open <b>hive.ramonmoorlag.nl/remote</b> op een telefoon en zet hier de ontvanger aan — elke knop reist als geluid naar dit scherm. Op een groot scherm: gebruik de <a href="construct.html?remote" style="color:#f6c75a">kiosk-modus</a>.</span>
+      </div>
+      <button id="remote-aan" type="button">📡 Receiver on</button>
     </div>
     <div class="sonar-kop"><span class="sonar-dot"></span><span data-nl="Sonar · praat via geluid">Sonar · talk via sound</span></div>
     <h2 data-nl="📡 Computer ↔ computer via geluid">📡 Computer ↔ computer over sound</h2>
@@ -606,6 +616,9 @@
 <script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js"></script>
 <script src="assets/sonar.js" defer></script>
 <script src="assets/hive-sound.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<script src="assets/remote-geluid.js" defer></script>
+<script src="assets/remote-ontvanger.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -1562,6 +1575,34 @@
       })
       .catch(function(){ iaBezig = false; });
   });
+
+  // ── ConstructAPI: dezelfde acties als de knoppen, voor de geluids-afstandsbediening ──
+  // (assets/remote-ontvanger.js roept dit aan zodra een commando via de microfoon binnenkomt)
+  window.ConstructAPI = {
+    namen: function(){ return bottys.filter(function(b){ return b && !b.bezigEi; }).map(function(b){ return b.naam; }); },
+    selecteer: function(naam){ if(!nodes[naam]) return false; sel = naam; updateKit(); return true; },
+    interactie: function(naam, actie){
+      if(!nodes[naam] || ["aai","voer","medicijn"].indexOf(actie) < 0) return false;
+      sel = naam; updateKit(); doeInteractie(naam, actie); return true;
+    },
+    woord: function(w){
+      var inp = document.getElementById("woordinput"), vorm = document.getElementById("woordvorm");
+      w = String(w||"").trim().slice(0,16); if(!w) return false;
+      inp.value = w;
+      if(vorm.requestSubmit) vorm.requestSubmit(); else vorm.dispatchEvent(new Event("submit", { cancelable:true }));
+      return true;
+    },
+    broed: function(){
+      var ei = eieren.filter(function(e){ return Date.now() >= (e.rijpOp||0); })[0];
+      if(!ei){ zegBijIncubator(ct().patience); return false; }
+      broedUit(ei); return true;
+    },
+    stem: function(){
+      if(!window.BottyAudio) return null;
+      BottyAudio.setDemping(!BottyAudio.isGedempt()); tekenGeluidKnop();
+      return !BottyAudio.isGedempt();
+    }
+  };
 
   // ── Aaien: hartjes + gegiechel (de hand-animatie zit in doeInteractie) ────
   var GIECHEL_L = {
