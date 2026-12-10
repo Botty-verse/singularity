@@ -37,22 +37,28 @@
     broed:    { c: "e", em: "🥚", nl: "Broed uit",     en: "Hatch",
                 toon: [["sine", 262, .07], ["sine", 1047, .18]] },
     stem:     { c: "g", em: "🔊", nl: "Stemmen aan/uit", en: "Voices on/off",
-                toon: [["square", 880, .05], [null, 0, .03], ["square", 660, .07]] }
+                toon: [["square", 880, .05], [null, 0, .03], ["square", 660, .07]] },
+    // Bevestiging terug (scherm → telefoon): arg = <code van het commando><1|0>
+    ack:      { c: "k", em: "✅", nl: "Bevestiging (scherm → telefoon)", en: "Confirmation (screen → phone)",
+                toon: [["sine", 1175, .07], ["sine", 1568, .14]] }
   };
   var PER_CODE = {};
   Object.keys(CMDS).forEach(function (k) { PER_CODE[CMDS[k].c] = k; });
 
-  function encode(actie, arg) {
+  // Optioneel ID (2 hex) koppelt een commando aan zijn bevestiging: B1|a|Spark|3c
+  function encode(actie, arg, id) {
     var d = CMDS[actie];
     if (!d) throw new Error("onbekend commando: " + actie);
-    return PREFIX + "|" + d.c + "|" + String(arg == null ? "" : arg).replace(/\|/g, "").trim().slice(0, 24);
+    var t = PREFIX + "|" + d.c + "|" + String(arg == null ? "" : arg).replace(/\|/g, "").trim().slice(0, 24);
+    return id ? t + "|" + String(id).replace(/[^0-9a-f]/gi, "").slice(0, 4) : t;
   }
+  function nieuwId() { return ("0" + Math.floor(Math.random() * 256).toString(16)).slice(-2); }
   function parse(tekst) {
     var p = String(tekst || "").trim().split("|");
     if (p.length < 2 || p[0] !== PREFIX) return null;
     var actie = PER_CODE[p[1]];
     if (!actie) return null;
-    return { actie: actie, arg: (p[2] || "").trim() };
+    return { actie: actie, arg: (p[2] || "").trim(), id: (p[3] || "").trim() || null };
   }
 
   // ── Audio ──────────────────────────────────────────────────────────────────
@@ -136,7 +142,7 @@
     var c;
     try { c = audioCtx(); } catch (e) { return Promise.reject(e); }   // binnen het klik-gebaar
     return klaar().then(function () {
-      var tekst = encode(actie, arg);
+      var tekst = encode(actie, arg, opties.id);
       var voorloop = opties.toon === false ? 0 : speelToon(actie, { volume: 0.2 }) + 0.15;
       var buf = conv(golfvorm(tekst, opties.modus, opties.volume), Float32Array);
       var ab = c.createBuffer(1, buf.length, c.sampleRate);
@@ -194,14 +200,32 @@
     });
   }
 
+  // Eenmalig luisteren: opent de microfoon, resolvet met het eerste commando waarvoor
+  // filter(cmd) true is, of met null na ms milliseconden. Sluit de microfoon altijd weer
+  // (op iPhones gaat het speakervolume omlaag zolang de microfoon open staat).
+  function wachtOp(filter, ms) {
+    return new Promise(function (res) {
+      var klaarMet = false, stopper = null, timer = null;
+      function einde(waarde) {
+        if (klaarMet) return; klaarMet = true;
+        clearTimeout(timer); if (stopper) stopper();
+        res(waarde);
+      }
+      timer = setTimeout(function () { einde(null); }, ms || 6000);
+      luister(function (cmd) { if (filter(cmd)) einde(cmd); })
+        .then(function (h) { stopper = h; if (klaarMet) h(); })
+        .catch(function (e) { einde({ fout: e }); });
+    });
+  }
+
   // Alleen voor tests/tools: de ruwe golfvorm van een commando als Float32Array.
-  function golfvormVan(actie, arg, modus) {
-    return klaar().then(function () { return conv(golfvorm(encode(actie, arg), modus), Float32Array); });
+  function golfvormVan(actie, arg, modus, id) {
+    return klaar().then(function () { return conv(golfvorm(encode(actie, arg, id), modus), Float32Array); });
   }
 
   global.RemoteGeluid = {
     CMDS: CMDS, encode: encode, parse: parse,
     audioCtx: audioCtx, klaar: klaar, speelToon: speelToon,
-    zend: zend, luister: luister, golfvormVan: golfvormVan
+    zend: zend, luister: luister, wachtOp: wachtOp, nieuwId: nieuwId, golfvormVan: golfvormVan
   };
 })(window);
