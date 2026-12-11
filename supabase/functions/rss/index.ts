@@ -61,6 +61,7 @@ function rfc822(ts: string | null): string {
 
 type Ev = {
   kind: "birth" | "death";
+  naamUitleg?: string;
   guid: string;
   naam: string;
   generatie: number | null;
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
   try {
     const supa = createClient(SUPABASE_URL, SERVICE_ROLE);
     const [{ data: births }, { data: deaths }] = await Promise.all([
-      supa.from("geboorten").select("id,ts,kind_id,kind_naam,generatie,oudera_naam,ouderb_naam")
+      supa.from("geboorten").select("id,ts,kind_id,kind_naam,generatie,oudera_naam,ouderb_naam,naam_herkomst")
         .order("id", { ascending: false }).limit(PER_TABEL),
       supa.from("levens").select("id,ts,bid,naam,generatie,oorzaak,leeftijd_sec,kinderen")
         .order("id", { ascending: false }).limit(PER_TABEL),
@@ -108,6 +109,7 @@ Deno.serve(async (req) => {
         kind: "birth", guid: `birth-${b.id}`, naam: b.kind_naam, generatie: b.generatie,
         sekse, fase: "young", img: spriteUrl(sekse, "young"),
         ts: b.ts, tsNum: b.ts ? Date.parse(b.ts) : b.id, ouders,
+        ...(b.naam_herkomst?.uitleg ? { naamUitleg: String(b.naam_herkomst.uitleg) } : {}),
       });
     }
     for (const d of deaths ?? []) {
@@ -130,7 +132,7 @@ Deno.serve(async (req) => {
       const items = top.map((e) => ({
         kind: e.kind, guid: e.guid, naam: e.naam, generatie: e.generatie,
         sekse: e.sekse, fase: e.fase, img: e.img, ts: e.ts,
-        ...(e.kind === "birth" ? { ouders: e.ouders } : {}),
+        ...(e.kind === "birth" ? { ouders: e.ouders, ...(e.naamUitleg ? { naamUitleg: e.naamUitleg } : {}) } : {}),
         ...(e.kind === "death" ? { oorzaak: e.oorzaak, leeftijd: e.leeftijd, leeftijd_sec: e.leeftijd_sec, kinderen: e.kinderen } : {}),
       }));
       return new Response(method === "HEAD" ? null : JSON.stringify({ items }), {
@@ -149,7 +151,8 @@ Deno.serve(async (req) => {
         ? `👶 ${e.naam} geboren — generatie ${e.generatie}`
         : `${e.oorzaak === "ziekte" ? "🦠" : "🕯️"} ${e.naam} overleden — ${e.oorzaak} (generatie ${e.generatie})`;
       const oms = e.kind === "birth"
-        ? `${e.naam} is geboren in generatie ${e.generatie}, kind van ${e.ouders}.`
+        ? `${e.naam} is geboren in generatie ${e.generatie}, kind van ${e.ouders}.` +
+          (e.naamUitleg ? ` 💡 Naam: ${e.naamUitleg}.` : "")
         : `${e.naam} is overleden door ${e.oorzaak}. Leefde ${e.leeftijd}, generatie ${e.generatie}, ` +
           `${e.kinderen} ${e.kinderen === 1 ? "kind" : "kinderen"} nagelaten.`;
       const descHtml = `<p><img src="${xml(e.img)}" alt="" width="96" height="96" ` +

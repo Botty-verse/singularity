@@ -2723,6 +2723,7 @@ Deno.serve(async (req) => {
               van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
               mutaties: kind.erfenis?.mutaties ?? null,
               verwantschap: verwR, immigrant,
+              naam_herkomst: kind.naamHerkomst ?? null,
             });
           } catch (_) { /* stamboom is niet kritisch */ }
           if (bottys.length < MAX_POP) bottys.push(kind);
@@ -2829,6 +2830,7 @@ Deno.serve(async (req) => {
         van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
         mutaties: kind.erfenis?.mutaties ?? null,
         verwantschap: ei.verwantschap ?? 0, immigrant: false,
+        naam_herkomst: kind.naamHerkomst ?? null,
       });
     } catch (_) { /* stamboom is niet kritisch */ }
     lastKweek = {
@@ -3039,6 +3041,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < aantal; i++) {
       if (bottys.length >= MAX_POP) break;              // zachte cap (12): niet overvol maken
       const kind = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+      await benoem(kind, null, null, bottys.map((b: any) => b.naam));
       onthoud(kind, "aankomst", "ik arriveerde als nieuwkomer");
       try {
         births.push({
@@ -3048,6 +3051,7 @@ Deno.serve(async (req) => {
           van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
           mutaties: kind.erfenis?.mutaties ?? null,
           verwantschap: 0, immigrant: true,
+          naam_herkomst: kind.naamHerkomst ?? null,
         });
       } catch (_) { /* stamboom is niet kritisch */ }
       bottys.push(kind);
