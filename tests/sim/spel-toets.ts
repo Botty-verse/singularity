@@ -20,7 +20,7 @@
 import { maakSim } from "./harness.ts";
 
 const seed = Number(Deno.args[0] ?? 1);
-const arm = Deno.env.get("SPEL_MOTOR") === "aan" ? "spel" : "geen-spel";
+const arm = (Deno.env.get("SPEL_MOTOR") ?? "aan") !== "uit" ? "spel" : "geen-spel";
 const DRIVES = ["energie", "data", "fit", "geluk"];
 const COMFORT = 60, STAP = 5, TOETS_TIKKEN = 120;
 
