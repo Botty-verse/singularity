@@ -302,12 +302,15 @@ function competentieVan(b: any, drive: string): number {
 //        energie. Competentie (metacognitie) telt alleen échte zelfzorg mee, zodat de
 //        kalibratie van §7b zuiver blijft (bewuste afwijking van v14.md, zie naschrift);
 //   §2.3 een spelend ontdekte koppeling laat een herinnering en een event achter.
-// Standaard UIT (oude spel) zolang de toets van v14 §3 niet geslaagd is; SPEL_MOTOR=aan zet hem aan.
-const SPEL_MOTOR      = (Deno.env.get("SPEL_MOTOR") ?? "uit") === "aan";   // standaard UIT tot de toets slaagt (v14 §3)
+// Standaard AAN sinds de toets van v14 §3 slaagde (seeds 11–30, zie v14.md §5);
+// SPEL_MOTOR=uit zet het oude spel terug (ablatie).
+const SPEL_MOTOR      = (Deno.env.get("SPEL_MOTOR") ?? "aan") !== "uit";
 const SPEL_GAT_K      = 0.6;    // gewicht van het competentiegat in de trekking
 const SPEL_KOST       = 0.6;    // energie die één speel-proefje kost
 const SPEL_ENDORFINE  = 3;      // kleine, vlakke plasticiteits-meevaller (nooit 0: §2.2)
 const SPEL_RUIS_FOUT  = 0.4;    // trage fout hierboven én geen leerwinst = ruis-paar
+const SPEL_SESSIE     = 3;      // v14-vervolg: een speelsessie = 3 proefjes bij hetzelfde object
+                                //  (vooraf vastgelegd vóór de herhaalde toets op seeds 11–30)
 function spelGewicht(b: any, drive: string, objId: string): number {
   const traag = b.leerfoutTraag?.[drive]?.[objId];
   const snel  = b.leerfoutSnel?.[drive]?.[objId];
@@ -1878,7 +1881,17 @@ function speelProefje(b: any, obj: any, events: object[] | null) {
     if (events && (nieuw || Math.random() < 0.3)) events.push({ soort: "spel", naam: b.naam, label: "🪁", kleur: "#a3ffce", animeer: true,
       tekst: "🪁 <b>" + b.naam + "</b> ontdekt al spelend dat " + obj.kort + " helpt tegen " + (DRIVE_LABEL[drive] || drive) });
   }
-  b.doel = null;   // één proefje, daarna vrij om opnieuw te kiezen
+  // Speelsessie: blijf bij dit object en probeer een andere drive, tot SPEL_SESSIE
+  // proefjes — "het object uitproberen". Daarna (of als er niets meer te leren valt) vrij.
+  b.doel.geprobeerd = [...(b.doel.geprobeerd || []), drive];
+  if (b.doel.geprobeerd.length >= SPEL_SESSIE) { b.doel = null; return; }
+  const rest = DRIVE_STATS.filter(d => !b.doel.geprobeerd.includes(d))
+    .map(d => ({ d, w: spelGewicht(b, d, obj.id) })).filter(x => x.w > 0.01);
+  if (!rest.length) { b.doel = null; return; }
+  let r = Math.random() * rest.reduce((t, x) => t + x.w, 0);
+  let volgende = rest[rest.length - 1].d;
+  for (const x of rest) { r -= x.w; if (r <= 0) { volgende = x.d; break; } }
+  b.doel.stat = volgende;
 }
 
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
