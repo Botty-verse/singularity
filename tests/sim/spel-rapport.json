@@ -1,0 +1,1292 @@
+[
+ {
+  "seed": 1,
+  "spel": {
+   "seed": 1,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 9,
+    "zorgDoelen": 0,
+    "proefjes": 20
+   },
+   "dekking": {
+    "geldig": 0.7916666666666666,
+    "ongeldigAfgewezen": 0.4583333333333333
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 41.25,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 186.25,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 227.08333333333334,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 412.5,
+      "misgrepen": 2.75,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 379.5833333333333,
+      "misgrepen": 1.9166666666666667,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 418.3333333333333,
+      "misgrepen": 0.16666666666666666,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 446.6666666666667,
+      "misgrepen": 1.0833333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 5.083333333333333,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 1,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 98,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.4,
+    "ongeldigAfgewezen": 0.2722222222222222
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 40,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 75,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 279.1666666666667,
+      "misgrepen": 0.4166666666666667,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 536.6666666666666,
+      "misgrepen": 8.25,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 418.3333333333333,
+      "misgrepen": 6.583333333333333,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 457.0833333333333,
+      "misgrepen": 1.3333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 527.9166666666666,
+      "misgrepen": 4.666666666666667,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 597.9166666666666,
+      "misgrepen": 6.916666666666667,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 2,
+  "spel": {
+   "seed": 2,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 1,
+    "zorgDoelen": 0,
+    "proefjes": 15
+   },
+   "dekking": {
+    "geldig": 0.7,
+    "ongeldigAfgewezen": 0.4222222222222222
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 66.25,
+      "misgrepen": 1.3333333333333333,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 118.33333333333333,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 243.33333333333334,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 441.6666666666667,
+      "misgrepen": 4.166666666666667,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "laadkruk",
+      "t_herstel": 211.25,
+      "misgrepen": 1.9166666666666667,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 317.9166666666667,
+      "misgrepen": 0.5833333333333334,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 481.6666666666667,
+      "misgrepen": 2,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 556.6666666666666,
+      "misgrepen": 4.833333333333333,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 2,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 34,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.65,
+    "ongeldigAfgewezen": 0.20833333333333334
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 50.833333333333336,
+      "misgrepen": 1,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 150.83333333333334,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 199.16666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 513.3333333333334,
+      "misgrepen": 8,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 232.5,
+      "misgrepen": 2.5,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 287.0833333333333,
+      "misgrepen": 1,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 482.5,
+      "misgrepen": 3.6666666666666665,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 559.5833333333334,
+      "misgrepen": 4.833333333333333,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 3,
+  "spel": {
+   "seed": 3,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 11,
+    "zorgDoelen": 0,
+    "proefjes": 15
+   },
+   "dekking": {
+    "geldig": 0.5,
+    "ongeldigAfgewezen": 0.3
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 93.75,
+      "misgrepen": 1.25,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 204.58333333333334,
+      "misgrepen": 0.3333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 259.5833333333333,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 513.3333333333334,
+      "misgrepen": 8.5,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 222.5,
+      "misgrepen": 3.0833333333333335,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 364.1666666666667,
+      "misgrepen": 2.5,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 534.1666666666666,
+      "misgrepen": 7.833333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 559.1666666666666,
+      "misgrepen": 4.5,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 3,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 6,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.6,
+    "ongeldigAfgewezen": 0.2916666666666667
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 62.916666666666664,
+      "misgrepen": 0.8333333333333334,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 210.41666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 218.75,
+      "misgrepen": 0.08333333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 439.1666666666667,
+      "misgrepen": 6.5,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 161.25,
+      "misgrepen": 4.75,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 315,
+      "misgrepen": 1.5,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 452.9166666666667,
+      "misgrepen": 2.0833333333333335,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 9.083333333333334,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 4,
+  "spel": {
+   "seed": 4,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 8,
+    "zorgDoelen": 0,
+    "proefjes": 36
+   },
+   "dekking": {
+    "geldig": 0.8,
+    "ongeldigAfgewezen": 0.5194444444444445
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 37.083333333333336,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 226.66666666666666,
+      "misgrepen": 0.08333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 217.5,
+      "misgrepen": 0.08333333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 402.0833333333333,
+      "misgrepen": 4.5,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 195.41666666666666,
+      "misgrepen": 2,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 430.4166666666667,
+      "misgrepen": 1.6666666666666667,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 487.9166666666667,
+      "misgrepen": 2.4166666666666665,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 547.0833333333334,
+      "misgrepen": 3,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 4,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 44,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.6,
+    "ongeldigAfgewezen": 0.3055555555555556
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 67.91666666666667,
+      "misgrepen": 0.3333333333333333,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 202.5,
+      "misgrepen": 0.8333333333333334,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 280.4166666666667,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 487.0833333333333,
+      "misgrepen": 7.166666666666667,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "laadkruk",
+      "t_herstel": 221.66666666666666,
+      "misgrepen": 2.25,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 415.8333333333333,
+      "misgrepen": 1.6666666666666667,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 578.75,
+      "misgrepen": 8.166666666666666,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 591.25,
+      "misgrepen": 3.4166666666666665,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 5,
+  "spel": {
+   "seed": 5,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 2,
+    "zorgDoelen": 0,
+    "proefjes": 16
+   },
+   "dekking": {
+    "geldig": 0.5583333333333333,
+    "ongeldigAfgewezen": 0.40555555555555556
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 19.166666666666668,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 244.16666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 305.4166666666667,
+      "misgrepen": 0.5833333333333334,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 519.1666666666666,
+      "misgrepen": 3.5833333333333335,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 321.25,
+      "misgrepen": 2.5833333333333335,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 404.1666666666667,
+      "misgrepen": 0.08333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 475.8333333333333,
+      "misgrepen": 1.25,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 546.25,
+      "misgrepen": 1.5833333333333333,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 5,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 8,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.6416666666666667,
+    "ongeldigAfgewezen": 0.33055555555555555
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 58.75,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 177.91666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 253.33333333333334,
+      "misgrepen": 0.5833333333333334,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 509.5833333333333,
+      "misgrepen": 6.25,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 206.25,
+      "misgrepen": 2,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 477.0833333333333,
+      "misgrepen": 4.25,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 497.0833333333333,
+      "misgrepen": 3.0833333333333335,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 5.833333333333333,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 6,
+  "spel": {
+   "seed": 6,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 6,
+    "zorgDoelen": 0,
+    "proefjes": 16
+   },
+   "dekking": {
+    "geldig": 0.4,
+    "ongeldigAfgewezen": 0.2833333333333333
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 115.41666666666667,
+      "misgrepen": 0.8333333333333334,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 195.41666666666666,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 252.08333333333334,
+      "misgrepen": 0.5833333333333334,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 506.6666666666667,
+      "misgrepen": 7.166666666666667,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 265.4166666666667,
+      "misgrepen": 8.666666666666666,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 299.5833333333333,
+      "misgrepen": 4.333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 530.8333333333334,
+      "misgrepen": 5.25,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 591.25,
+      "misgrepen": 5.75,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 6,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 26,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.5,
+    "ongeldigAfgewezen": 0.19444444444444445
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 42.5,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 211.25,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 220,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 460.8333333333333,
+      "misgrepen": 5.25,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 313.3333333333333,
+      "misgrepen": 7.666666666666667,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 334.5833333333333,
+      "misgrepen": 4.75,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 499.5833333333333,
+      "misgrepen": 3.4166666666666665,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 5.416666666666667,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 7,
+  "spel": {
+   "seed": 7,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 3,
+    "zorgDoelen": 0,
+    "proefjes": 9
+   },
+   "dekking": {
+    "geldig": 0.4,
+    "ongeldigAfgewezen": 0.33611111111111114
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 35.833333333333336,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 106.66666666666667,
+      "misgrepen": 0.8333333333333334,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 241.66666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 432.5,
+      "misgrepen": 4,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 350.8333333333333,
+      "misgrepen": 9.916666666666666,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 435.4166666666667,
+      "misgrepen": 4.333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 475,
+      "misgrepen": 4,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 592.9166666666666,
+      "misgrepen": 6,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 7,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 83,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.5,
+    "ongeldigAfgewezen": 0.3277777777777778
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 32.5,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 178.33333333333334,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 229.16666666666666,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 544.5833333333334,
+      "misgrepen": 9.833333333333334,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 235,
+      "misgrepen": 1,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 355.8333333333333,
+      "misgrepen": 1.5833333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 522.0833333333334,
+      "misgrepen": 3.9166666666666665,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 5.333333333333333,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 8,
+  "spel": {
+   "seed": 8,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 3,
+    "zorgDoelen": 1,
+    "proefjes": 18
+   },
+   "dekking": {
+    "geldig": 0.6,
+    "ongeldigAfgewezen": 0.3277777777777778
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 34.583333333333336,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 120.41666666666667,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 277.9166666666667,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 455.8333333333333,
+      "misgrepen": 5.416666666666667,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "kastje",
+      "t_herstel": 243.33333333333334,
+      "misgrepen": 2,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 383.75,
+      "misgrepen": 6.083333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 542.5,
+      "misgrepen": 3.0833333333333335,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 600,
+      "misgrepen": 5.25,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 8,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 37,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.375,
+    "ongeldigAfgewezen": 0.20833333333333334
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 48.333333333333336,
+      "misgrepen": 0.4166666666666667,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 92.08333333333333,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 248.75,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 513.75,
+      "misgrepen": 8.416666666666666,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "laadkruk",
+      "t_herstel": 355,
+      "misgrepen": 7.75,
+      "n": 12
+     },
+     "data": {
+      "kapot": "bord",
+      "t_herstel": 400.4166666666667,
+      "misgrepen": 4.083333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "bal",
+      "t_herstel": 527.5,
+      "misgrepen": 4.666666666666667,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 557.5,
+      "misgrepen": 3.1666666666666665,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 9,
+  "spel": {
+   "seed": 9,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 0,
+    "zorgDoelen": 0,
+    "proefjes": 13
+   },
+   "dekking": {
+    "geldig": 0.6,
+    "ongeldigAfgewezen": 0.325
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 39.583333333333336,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 110.41666666666667,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 207.5,
+      "misgrepen": 0.5833333333333334,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 503.75,
+      "misgrepen": 5.833333333333333,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "laadkruk",
+      "t_herstel": 343.3333333333333,
+      "misgrepen": 2,
+      "n": 12
+     },
+     "data": {
+      "kapot": "boekenkast",
+      "t_herstel": 397.9166666666667,
+      "misgrepen": 0.25,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 513.3333333333334,
+      "misgrepen": 5.916666666666667,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 544.5833333333334,
+      "misgrepen": 6.416666666666667,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 9,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 28,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.49166666666666664,
+    "ongeldigAfgewezen": 0.2916666666666667
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 51.666666666666664,
+      "misgrepen": 0.5,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 162.91666666666666,
+      "misgrepen": 1.0833333333333333,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 228.75,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 506.6666666666667,
+      "misgrepen": 9,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 380,
+      "misgrepen": 5.583333333333333,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 454.1666666666667,
+      "misgrepen": 1.5833333333333333,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 465.8333333333333,
+      "misgrepen": 2.0833333333333335,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 599.1666666666666,
+      "misgrepen": 5.75,
+      "n": 12
+     }
+    }
+   }
+  }
+ },
+ {
+  "seed": 10,
+  "spel": {
+   "seed": 10,
+   "arm": "spel",
+   "speelfase": {
+    "spelDoelen": 13,
+    "zorgDoelen": 0,
+    "proefjes": 23
+   },
+   "dekking": {
+    "geldig": 0.5,
+    "ongeldigAfgewezen": 0.43333333333333335
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 78.33333333333333,
+      "misgrepen": 1.25,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 117.08333333333333,
+      "misgrepen": 0.3333333333333333,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 226.25,
+      "misgrepen": 0.3333333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 401.6666666666667,
+      "misgrepen": 5.083333333333333,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 226.25,
+      "misgrepen": 1.8333333333333333,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 301.25,
+      "misgrepen": 2.9166666666666665,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 517.0833333333334,
+      "misgrepen": 4.333333333333333,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 578.75,
+      "misgrepen": 3.75,
+      "n": 12
+     }
+    }
+   }
+  },
+  "geen": {
+   "seed": 10,
+   "arm": "geen-spel",
+   "speelfase": {
+    "spelDoelen": 38,
+    "zorgDoelen": 0,
+    "proefjes": 0
+   },
+   "dekking": {
+    "geldig": 0.49166666666666664,
+    "ongeldigAfgewezen": 0.2833333333333333
+   },
+   "varianten": {
+    "tekort": {
+     "energie": {
+      "t_herstel": 28.75,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "data": {
+      "t_herstel": 64.16666666666667,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "fit": {
+      "t_herstel": 253.33333333333334,
+      "misgrepen": 0,
+      "n": 12
+     },
+     "geluk": {
+      "t_herstel": 505.4166666666667,
+      "misgrepen": 7.333333333333333,
+      "n": 12
+     }
+    },
+    "onverwacht": {
+     "energie": {
+      "kapot": "bloempot",
+      "t_herstel": 261.25,
+      "misgrepen": 6.166666666666667,
+      "n": 12
+     },
+     "data": {
+      "kapot": "lessenaar",
+      "t_herstel": 383.3333333333333,
+      "misgrepen": 2.0833333333333335,
+      "n": 12
+     },
+     "fit": {
+      "kapot": "kruk",
+      "t_herstel": 465.4166666666667,
+      "misgrepen": 1.25,
+      "n": 12
+     },
+     "geluk": {
+      "kapot": "stolp",
+      "t_herstel": 529.1666666666666,
+      "misgrepen": 2.3333333333333335,
+      "n": 12
+     }
+    }
+   }
+  }
+ }
+]

@@ -46,6 +46,13 @@ function zorgPerTick(bottys: any[]): number {
   return Math.max(ZORG_PER_TICK, Math.ceil(levend / 3));
 }
 const MAX_CATCHUP_TICKS = 5000;
+// Alleen voor headless toetsen (tests/sim): met SIM_AI_ZORG=uit valt de AI-verzorger stil,
+// zodat een toets het zelfzorg-gedrag van de Botty's meet en niet de wachtrij van de
+// verzorger. In productie is deze variabele nooit gezet → de verzorger staat altijd aan.
+function aiZorg(): boolean { return (Deno.env.get("SIM_AI_ZORG") ?? "aan") !== "uit"; }
+// Idem: SIM_KAPOT=objId[,objId] laat een object tijdelijk niets meer opleveren ("de wereld
+// verandert") — de toets van v14 §3 meet daarmee hoe snel een Botty een alternatief vindt.
+function simKapot(objId: string): boolean { const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId); }
 // Inteelt: ouders met een kleinere genetische afstand dan dit krijgen een
 // zwakker, vaker ziek kind (inteelt-depressie). Schaal: Manhattan over 16 genen.
 const INTEELT_DREMPEL      = 170;
@@ -284,6 +291,47 @@ function competentieVan(b: any, drive: string): number {
   if (!METACOGNITIE) return 0.5;
   return b.competentie?.[drive] ?? 0.5;   // nog onbekend = eerlijk in het midden
 }
+// ── v14 §2 — Spel als vaardigheidsmotor (Špinka et al., 2001; Schulz & Bonawitz, 2007) ──
+// Het oude spel trok uniform uit wat een Botty al beheerste (b.zelfzorgGeleerd) en
+// speelde altijd de "juiste" drive bij het object: bevestigen wat er al stond. Nu:
+//   §2.1 spel mikt op het competentiegat — gewogen naar leerwinst, het gat in de eigen
+//        competentie en de onzekerheid van het geloof, over álle combinaties
+//        (bekend object × elke drive), ook nooit geprobeerde; ruis-paren krijgen niets;
+//   §2.2 spel is oefenen zonder inzet — de Botty leert wát een object zou doen voor die
+//        drive, maar de bar stijgt niet, de endorfine is klein en vlak, en het kost wat
+//        energie. Competentie (metacognitie) telt alleen échte zelfzorg mee, zodat de
+//        kalibratie van §7b zuiver blijft (bewuste afwijking van v14.md, zie naschrift);
+//   §2.3 een spelend ontdekte koppeling laat een herinnering en een event achter.
+// Standaard UIT (oude spel) zolang de toets van v14 §3 niet geslaagd is; SPEL_MOTOR=aan zet hem aan.
+const SPEL_MOTOR      = (Deno.env.get("SPEL_MOTOR") ?? "uit") === "aan";   // standaard UIT tot de toets slaagt (v14 §3)
+const SPEL_GAT_K      = 0.6;    // gewicht van het competentiegat in de trekking
+const SPEL_KOST       = 0.6;    // energie die één speel-proefje kost
+const SPEL_ENDORFINE  = 3;      // kleine, vlakke plasticiteits-meevaller (nooit 0: §2.2)
+const SPEL_RUIS_FOUT  = 0.4;    // trage fout hierboven én geen leerwinst = ruis-paar
+function spelGewicht(b: any, drive: string, objId: string): number {
+  const traag = b.leerfoutTraag?.[drive]?.[objId];
+  const snel  = b.leerfoutSnel?.[drive]?.[objId];
+  const leerwinst = (traag != null && snel != null) ? Math.max(0, traag - snel) : 0;
+  if (traag != null && traag > SPEL_RUIS_FOUT && leerwinst < 0.02) return 0;   // noisy-TV-controle
+  const onzeker = 1 - Math.abs(breinGeloof(b, drive, objId) - BREIN_NEUTRAAL) * 2;   // 1 = nooit geprobeerd
+  return leerwinst + (1 - competentieVan(b, drive)) * SPEL_GAT_K * onzeker;
+}
+// Kies een (drive, object)-paar om mee te spelen, of null als er niets te leren valt.
+function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
+  const bekend = new Set<string>(Object.keys(b.zelfzorgGeleerd || {}));
+  for (const d of DRIVE_STATS) for (const id of Object.keys(b.brein?.[d] || {})) bekend.add(id);
+  const paren: { drive: string; obj: any; w: number }[] = [];
+  let som = 0;
+  for (const id of bekend) {
+    const o = OBJECTEN.find((z: any) => z.id === id); if (!o) continue;
+    for (const d of DRIVE_STATS) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
+  }
+  if (!paren.length) return null;
+  let r = Math.random() * som;
+  for (const p of paren) { r -= p.w; if (r <= 0) return p; }
+  return paren[paren.length - 1];
+}
+
 function competentieUpdate(b: any, drive: string, gelukt: boolean) {
   if (!METACOGNITIE) return;
   b.competentie = b.competentie || {};
@@ -1666,7 +1714,14 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // maar uit plezier/nieuwsgierigheid. Wélk object hangt af van haar eigen
   // leergeschiedenis (b.zelfzorgGeleerd), dus dit gedrag is per Botty uniek en door
   // niemand voorgeschreven: de zuiverste vorm van "ze doet dit omdat zíj het wil".
-  if (overF > 0.5 && (b.valentie ?? 0) > 0 && b.zelfzorgGeleerd) {
+  if (SPEL_MOTOR && overF > 0.5 && (b.valentie ?? 0) > 0) {
+    // v14 §2.1: oefenen waar ze nog niet goed in is — niet herhalen wat al werkt.
+    const p = kiesSpelPaar(b);
+    if (p) kand.push({ doel: { soort: "zelfzorg", stat: p.drive, obj: p.obj.id, px: p.obj.x, py: p.obj.y,
+        tekst: "spelen met " + p.obj.kort, mislukt: 0, spel: true },
+      focus: "spelen met " + p.obj.kort, bron: "dwaling",
+      sal: (10 + 22 * T.nieuwsgierig) * overF * gevoelF * bereikbaar(b, p.obj.x, p.obj.y), val: 0.6 });
+  } else if (!SPEL_MOTOR && overF > 0.5 && (b.valentie ?? 0) > 0 && b.zelfzorgGeleerd) {
     const geleerd = Object.keys(b.zelfzorgGeleerd);
     if (geleerd.length) {
       const o = OBJECTEN.find(z => z.id === geleerd[Math.floor(Math.random() * geleerd.length)]);
@@ -1721,7 +1776,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // vanzelf op in dromen, gedachten en het grafschrift.
   if (Math.random() < 0.05) {
     const val = best.val;
-    if (best.doel.spel)                          onthoud(b, "moment", "ik speelde met iets vertrouwds, gewoon omdat ik het wilde");
+    if (best.doel.spel)                          onthoud(b, "moment", SPEL_MOTOR ? "ik speelde, gewoon om te ontdekken wat iets doet" : "ik speelde met iets vertrouwds, gewoon omdat ik het wilde");
     else if (best.bron === "sociaal" && best.focus.startsWith("besef")) onthoud(b, "moment", "ik maakte me zorgen om een ander");
     else if (val <= -0.45)                        onthoud(b, "moment", "een zwaar moment: " + best.focus);
     else if (val >= 0.45)                         onthoud(b, "moment", "een fijn moment: " + best.focus);
@@ -1794,19 +1849,52 @@ function afstand2(a: { x: number; y: number }, b: { x: number; y: number }) {
 // niet, dus wie bij zijn object staat, blijft rustig doorladen) — zo werkt
 // zelfregulatie ook onder de cron als er niemand kijkt.
 const ZELFZORG_TEMPO = 7;   // punten per tick; AI-zorg (14-18 per beurt) blijft sneller
+// v14 §2.2/§2.3 — één speel-proefje: leren wat dit object voor déze drive zou doen,
+// zonder dat de bar stijgt. De Botty ziet wél wat het object doet (zijn eigen stat),
+// dus de uitkomst is "zou dit helpen tegen …?" — oefenen zonder inzet.
+function speelProefje(b: any, obj: any, events: object[] | null) {
+  const drive = b.doel.stat as string;
+  const helpt = obj.stat === drive && !simKapot(obj.id);
+  const verwacht = breinGeloof(b, drive, obj.id);
+  const verrassing = Math.abs((helpt ? 1 : 0) - verwacht);
+  b.chem = b.chem || {};
+  b.verrassing = Math.max(b.verrassing ?? 0, verrassing);
+  const lw = leerwinstUpdate(b, drive, obj.id, verrassing);
+  b.leerwinstPiek = +Math.max(b.leerwinstPiek ?? 0, lw).toFixed(3);
+  b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) + (verrassing < 0.15 ? 1.4 : -Math.min(4, verrassing * 5)));
+  b.chem.endorfine = Math.min(100, (b.chem.endorfine || 0) + SPEL_ENDORFINE);   // klein en vlak (§2.2)
+  breinLeer(b, drive, obj.id, helpt);
+  onthoudEpisode(b, drive, obj.id, helpt);
+  b.energie = klem((b.energie ?? 50) - SPEL_KOST);                              // spel kost iets
+  b.spelProefjes = (b.spelProefjes || 0) + 1;
+  // §2.3: een nieuw ontdekte koppeling laat een spoor na
+  if (helpt && verwacht < BREIN_NEUTRAAL + 0.05) {
+    b.zelfzorgGeleerd = b.zelfzorgGeleerd || {};
+    b.lexicon = b.lexicon || {};
+    if (!b.lexicon[obj.id]) b.lexicon[obj.id] = muntWoord();
+    const nieuw = !b.zelfzorgGeleerd[obj.id];
+    b.zelfzorgGeleerd[obj.id] = true;
+    onthoud(b, "spel", "ik ontdekte al spelend dat " + obj.kort + " helpt tegen " + (DRIVE_LABEL[drive] || drive));
+    if (events && (nieuw || Math.random() < 0.3)) events.push({ soort: "spel", naam: b.naam, label: "🪁", kleur: "#a3ffce", animeer: true,
+      tekst: "🪁 <b>" + b.naam + "</b> ontdekt al spelend dat " + obj.kort + " helpt tegen " + (DRIVE_LABEL[drive] || drive) });
+  }
+  b.doel = null;   // één proefje, daarna vrij om opnieuw te kiezen
+}
+
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
   let gemeld = false;
   for (const b of bottys) {
     if (b.bezigEi || !b.pos || !b.doel || b.doel.soort !== "zelfzorg") continue;
     const obj = OBJECTEN.find(o => o.id === b.doel.obj);
     if (!obj || afstand2(b.pos, obj) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
+    if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); continue; }
     const G = exprVan(b);
     const factor = (G.zorg as any)[obj.stat] ?? 1;
     const drive = b.doel.stat as string;
     const voor = b[drive] ?? 50;
     // Werkelijk effect: het object verhoogt ZIJN eigen stat — dat kan een andere
     // zijn dan de drive die de Botty dácht op te lossen. Dat verschil is de les.
-    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
+    if (!simKapot(obj.id)) b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
     const na = b[drive] ?? voor;
 
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
@@ -2534,7 +2622,7 @@ Deno.serve(async (req) => {
     try { spiegelRonde(bottys, null); } catch (_) { /* niet kritisch */ }
     tickTeller++;
     try { bottys.forEach(b => { if (!b.bezigEi) biochemie(b, bottys, tickTeller); }); } catch (_) { /* chemie mag de tick nooit breken */ }
-    if (!NACHT) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorg(b); acties++; });   // 's nachts rust ook de AI-verzorger
+    if (!NACHT && aiZorg()) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorg(b); acties++; });   // 's nachts rust ook de AI-verzorger
     if (t % Math.round(VERVAL_INTERVAL / INTERVAL) === 0) {
       bottys.forEach(b => { if (!b.bezigEi) vervalEen(b); });
     }
@@ -2565,7 +2653,7 @@ Deno.serve(async (req) => {
       bottys.forEach(b => { if (!b.bezigEi) biochemie(b, bottys, tickTeller); });
     } catch (_) { /* beweging/zelfzorg/sociaal/chemie is niet kritisch voor de hive */ }
 
-    const doelen = NACHT ? [] : kiesDoelen(bottys, zorgPerTick(bottys));   // 's nachts rust ook de AI-verzorger
+    const doelen = (NACHT || !aiZorg()) ? [] : kiesDoelen(bottys, zorgPerTick(bottys));   // 's nachts rust ook de AI-verzorger
     doelen.forEach((b, i) => {
       if (b.bezigEi) return;
       acties++;
