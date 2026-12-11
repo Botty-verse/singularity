@@ -46,6 +46,7 @@ for (let i = 0; i < 360; i++) {
   }
 }
 const momentopname = structuredClone(sim.state);
+const startKlok = sim.nu();   // elke toetsfase begint op dit moment (anders verouderen/sterven Botty's tijdens latere fasen)
 const deelnemers: string[] = momentopname.bottys.filter((b: any) => !b.bezigEi).map((b: any) => b.bid);
 const deelnemend = (b: any) => deelnemers.includes(b.bid);
 
@@ -77,7 +78,7 @@ type Uitkomst = { t_herstel: number; misgrepen: number; n: number; kapot?: strin
 const varianten: Record<string, Record<string, Uitkomst>> = { tekort: {}, onverwacht: {} };
 Deno.env.set("SIM_AI_ZORG", "uit");
 for (const variant of ["tekort", "onverwacht"]) for (const D of DRIVES) {
-  sim.state = structuredClone(momentopname);
+  sim.state = structuredClone(momentopname); sim.zetKlok(startKlok);
   const kapot = variant === "onverwacht" ? vertrouwdObject(D) : "";
   if (kapot) Deno.env.set("SIM_KAPOT", kapot); else Deno.env.delete("SIM_KAPOT");
   for (const b of sim.state.bottys) if (deelnemend(b)) b[D] = 15;

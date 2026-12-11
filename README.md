@@ -15,7 +15,7 @@ efficiency. Diversity dies out. Welcome to the Singularity. 🧬
 
 The simulation runs day and night in the cloud, even when nobody is watching.
 
-## 🌍 The Construct — v13 "The Apprentice"
+## 🌍 The Construct — v15 "Soliloquium"
 
 The centrepiece is **[`construct.html`](construct.html)**: a side view of the
 classroom in the forest where the Bottys roam live. What lives under the hood:
@@ -39,6 +39,12 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   decides from a single concrete memory when experience is scarce, and estimates its own
   ability in a **calibrated** way. Each layer has a control condition that can refute it.
   Click a Botty and you see its **thought stream** — and what it learned about itself.
+  **v14** *(see [`v14.md`](v14.md))* makes illness contagious and turns play into
+  practice: in times of plenty a Botty tries out what it does not know yet.
+  **v15 "Soliloquium"** *(see [`v15.md`](v15.md))* adds an **inner voice** that puts into
+  the Botty's own coined words exactly how it just chose — faithful by construction. A
+  voice that *makes* the decision was tested too, and slowed the Bottys down; it stays off.
+  All tests run in a headless simulation of the real tick (`tests/sim/`).
 - **Sex sprites & gait** — male and female Bottys through all five life stages, with a
   real walk animation and a lying-down sleep pose.
 - **You are the hand** — stroke, feed, give medicine, or teach a word at the
@@ -73,6 +79,9 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
 Reachable at **[hive.ramonmoorlag.nl](https://hive.ramonmoorlag.nl)**
 
 ## 📚 Scientific basis
+
+> 🔎 All of it in one browsable overview: **[`onderzoek.html`](onderzoek.html)** (on the site:
+> *Research behind the Bottys*).
 
 The simulation is not arbitrary — every mechanism is inspired by real, published
 research. Below are the sources per layer (all citations verified; always check exact
@@ -232,6 +241,26 @@ mark test is not a measurement of subjective self-awareness.
 > agents; we follow them as inspiration, not as an exact model.
 - Picard, R. W. (1997). *Affective Computing.* MIT Press.
 - Ortony, A., Clore, G. L., & Collins, A. (1988). *The Cognitive Structure of Emotions.* Cambridge University Press.
+
+### Inner speech — the inner voice *(v15 "Soliloquium")* — ⚙️ simplified implemented (narration) · 🧭 (decision)
+> The Botty verbalises, in its own lexicon, the route its choice actually took; the
+> developmental forms (out loud → expanded → condensed) follow Vygotsky/Fernyhough.
+> A voice that *makes* the choice (self-cueing at task switches, Emerson & Miyake) was
+> implemented and tested against two controls and **did not** improve behaviour — it is
+> kept off. Turpin et al. is why the voice is faithful by construction.
+- Alderson-Day, B., & Fernyhough, C. (2015). Inner speech: development, cognitive functions, phenomenology, and neurobiology. *Psychological Bulletin*, 141(5), 931–965.
+- Fernyhough, C. (2004). Alien voices and inner dialogue. *New Ideas in Psychology*, 22, 49–68.
+- Winsler, A. (2009). Still talking to ourselves after all these years. In *Private Speech, Executive Functioning, and the Development of Verbal Self-Regulation.* Cambridge University Press.
+- Emerson, M. J., & Miyake, A. (2003). The role of inner speech in task switching. *Journal of Memory and Language*, 48, 148–168.
+- Lupyan, G. (2012). Linguistically modulated perception and cognition: the label-feedback hypothesis. *Frontiers in Psychology*, 3, 54.
+- Morin, A. (2005). Possible links between self-awareness and inner speech. *Journal of Consciousness Studies*, 12(4–5), 115–134.
+- Hurlburt, R. T., Heavey, C. L., & Kelsey, J. M. (2013). Toward a phenomenology of inner speaking. *Consciousness and Cognition*, 22(4), 1477–1494.
+- Nedergaard, J. S. K., & Lupyan, G. (2024). Not everybody has an inner voice. *Psychological Science*.
+- Pipitone, A., & Chella, A. (2021). What robots want? Hearing the inner voice of a robot. *iScience*, 24(4), 102371.
+- Clowes, R., & Morse, A. F. (2005). Scaffolding cognition with words. *Proc. 5th Int. Workshop on Epigenetic Robotics*, 101–105.
+- Wei, J., et al. (2022). Chain-of-thought prompting elicits reasoning in large language models. *NeurIPS*.
+- Huang, W., et al. (2022). Inner Monologue: embodied reasoning through planning with language models. *CoRL*.
+- Turpin, M., et al. (2023). Language models don't always say what they think. *NeurIPS*.
 
 ### Philosophical framing — the "hard problem", kept honestly open — 🧭 design inspiration
 > These works frame the question; they are not implemented. They keep us honest:

@@ -26,6 +26,8 @@ function mulberry32(a: number) {
 export type Sim = {
   state: any;
   nu: () => number;
+  /** Zet de gesimuleerde klok terug/vooruit (bv. elke toetsfase vanaf hetzelfde moment). */
+  zetKlok: (ms: number) => void;
   verzoek: (seconden: number, body?: unknown) => Promise<any>;
   geboorten: any[];
   sterften: any[];
@@ -95,6 +97,7 @@ export async function maakSim(opties: { seed: number; start: number }): Promise<
     get state() { return db.state; },
     set state(s: any) { db.state = s; },
     nu: () => klok,
+    zetKlok: (ms: number) => { klok = ms; },
     geboorten, sterften,
     async verzoek(seconden: number, body?: unknown) {
       klok += Math.round(seconden * 1000);

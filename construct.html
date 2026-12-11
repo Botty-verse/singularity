@@ -161,6 +161,14 @@
   .kit-naamh b{color:#ffe6a8;}
   .kit-gedachte{margin-top:.45rem;font-size:.82rem;color:#e6d2a8;font-style:italic;line-height:1.4;
                 background:#14100a;border:1px solid #4a3a28;border-radius:10px;padding:.4rem .6rem;}
+  .kit-stem{margin-top:.4rem;background:#0f1410;border:1px solid #2e5a40;border-radius:10px;padding:.4rem .6rem;}
+  .kit-stem .stem-kop{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7fd4a4;display:flex;justify-content:space-between;gap:.4rem;}
+  .kit-stem .stem-vorm{font-weight:700;letter-spacing:0;text-transform:none;color:#9fbfae;}
+  .kit-stem .stem-keten{margin-top:.2rem;font-size:.82rem;color:#d8f3e3;line-height:1.45;}
+  .kit-stem .stem-keten span{display:inline-block;margin-right:.35rem;}
+  .kit-stem .stem-keten .besluit{color:#ffe6a8;font-weight:800;}
+  .kit-stem .stem-keten.verdicht{font-style:italic;}
+  .kit-stem .stem-route{margin-top:.2rem;font-size:.66rem;color:#7d9a8a;}
   .kit-zelfbeeld{margin-top:.25rem;font-size:.78rem;color:#d9c39a;}
   .kit-zelfbeeld b{color:#ffe6a8;font-weight:800;}
   .kit-stroom .sd.observed{color:#9fd6ff;font-style:italic;}
@@ -324,7 +332,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 13 — The Apprentice: self-recognition, body awareness and curiosity are no longer scripted but learned — and visible in the kit"><span class="t en">⬡ v13 · The Apprentice</span><span class="t nl">⬡ v13 · De Leerling</span></span></h1>
+  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 15 — Soliloquium: an inner voice that puts into the Botty's own words how she just chose — faithfully, never a story after the fact" data-nl-title="Versie 15 — Soliloquium: een innerlijke stem die in de eigen woorden van de Botty verwoordt hoe ze net koos — trouw, nooit een verhaal achteraf"><span class="t en">⬡ v15 · Soliloquium</span><span class="t nl">⬡ v15 · Soliloquium</span></span></h1>
   <p class="ondertitel t en">The pupils have just left; the forest looks in through the windows. The Bottys
     have the classroom to themselves. They <strong>fend for themselves</strong>: curiously they <strong>scout</strong> (🔎)
     for an object, they <strong>smell</strong> (👃) and <strong>see</strong> (👁️) it, and by doing they learn what relieves their
@@ -488,6 +496,12 @@
           </div>
         </div>
         <div class="kit-gedachte" id="kit-gedachte">…</div>
+        <!-- v15 "Soliloquium": de innerlijke stem — trouw verwoord hoe ze net koos -->
+        <div class="kit-stem" id="kit-stem" hidden>
+          <div class="stem-kop"><span>🗣️ Soliloquium</span> <span class="stem-vorm" id="stem-vorm"></span></div>
+          <div class="stem-keten" id="stem-keten"></div>
+          <div class="stem-route" id="stem-route"></div>
+        </div>
         <div class="kit-podium" id="kit-podium" hidden>
           <span class="pd-ico" id="pd-ico">💭</span>
           <span><span class="pd-label" data-nl="op het podium">on the stage</span><br><span class="pd-focus" id="pd-focus"></span></span>
@@ -605,6 +619,7 @@
   <a href="tijdlijn.html" data-nl="⏳ Tijdlijn">⏳ Timeline</a>
   <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a>
   <a href="evolutie.html" data-nl="📈 Evolutie">📈 Evolution</a>
+  <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
   <a href="verhaal.html" data-nl="📖 Verhalen uit de hive">📖 Tales of the Hive</a>
@@ -856,6 +871,7 @@
     if(nieuweEieren){ eieren = nieuweEieren; }
     renderEieren();
     if(nieuweBottys) logVergelijk(bottys, eieren);
+    if(nieuweBottys) { try { hardopStemmen(); } catch(e){ console.warn("hardop-stem:", e); } }
     var en = lang()==="en";
     document.getElementById("st-links").textContent = (nacht ? (en?"🌙 The hive sleeps · ":"🌙 De hive slaapt · ") : "🏫 ")
       + bottys.length + (en?" Bottys in the classroom":" Botty's in het klaslokaal")
@@ -2093,6 +2109,47 @@
     biochemPrev[b.naam] = np;
   }
 
+  // v15 "Soliloquium" — de innerlijke stem: de laatste keten waarmee ze een object koos,
+  // in haar eigen woorden. Vorm groeit mee: jong = hardop, tiener = uitgebreid, volwassen
+  // = verdicht. Trouw: de server verwoordt exact de route waarlangs de keuze viel.
+  var STEM_VORM = { nl:{ hardop:"hardop (zoals een kind)", uitgebreid:"uitgebreid", verdicht:"verdicht" },
+                    en:{ hardop:"out loud (like a child)", uitgebreid:"expanded", verdicht:"condensed" } };
+  var STEM_ROUTE = {
+    nl:{ instinct:"route: instinct — een vastgelegde gewoonte", herinnering:"route: herinnering — één ervaring beslist",
+         verkennen:"route: verkennen — ze weet het niet en probeert iets", afweging:"route: afweging — twee opties tegen elkaar",
+         wissel:"de stem breekt een taak af", twijfel:"de stem beslist bij twijfel", schrik:"de stem beslist na een schrik" },
+    en:{ instinct:"route: instinct — a consolidated habit", herinnering:"route: memory — one experience decides",
+         verkennen:"route: exploring — unsure, she tries something", afweging:"route: weighing — two options compared",
+         wissel:"the voice breaks off a task", twijfel:"the voice decides when in doubt", schrik:"the voice decides after a fright" } };
+  var stemGetekend = null;
+  function tekenStem(b){
+    var el = document.getElementById("kit-stem"), st = b && b.binnenstem;
+    if(!st || !st.stappen || !st.stappen.length){ el.hidden = true; stemGetekend = null; return; }
+    var sleutel = b.naam + ":" + st.t + ":" + lang();
+    if(stemGetekend === sleutel){ el.hidden = false; return; }
+    stemGetekend = sleutel;
+    var t = lang()==="en" ? "en" : "nl";
+    document.getElementById("stem-vorm").textContent = (STEM_VORM[t][st.vorm] || st.vorm) + " · " + Math.max(0, Math.round((Date.now() - st.t)/1000)) + "s";
+    var keten = document.getElementById("stem-keten");
+    keten.className = "stem-keten" + (st.vorm === "verdicht" ? " verdicht" : "");
+    keten.innerHTML = st.stappen.map(function(x){ return '<span class="'+esc(x.soort)+'">'+esc(x.tekst)+'</span>'; }).join("");
+    document.getElementById("stem-route").textContent = STEM_ROUTE[t][st.aanleiding] || "";
+    el.hidden = false;
+  }
+  // Jonge Botty's denken nog hardop: hun keten verschijnt als tekstballon in de wereld.
+  var stemGezien = {};
+  function hardopStemmen(){
+    bottys.forEach(function(b){
+      var st = b.binnenstem; if(!st || st.vorm !== "hardop" || !nodes[b.naam]) return;
+      if(stemGezien[b.naam] === st.t) return;
+      var nieuw = stemGezien[b.naam] !== undefined;
+      stemGezien[b.naam] = st.t;
+      if(!nieuw || Date.now() - st.t > 20000) return;   // niet bij eerste laad of oude ketens
+      var tekst = st.stappen.map(function(x){ return x.tekst; }).join(" ");
+      zeg(nodes[b.naam], tekst.length > 46 ? tekst.slice(0, 44) + "…" : tekst, "praat");
+    });
+  }
+
   // Hoe kwam deze Botty aan haar naam? (hive-tick zet b.naamHerkomst: bedacht door
   // zelfbewuste ouders uit hun woorden voor de omgeving, of geërfde klanken)
   function tekenNaamHerkomst(b){
@@ -2224,6 +2281,7 @@
       + (kar ? " · " + kar : "")
       + (b.ziek ? (en?" · 🤒 ill":" · 🤒 ziek") : "") + rijpTxt + (en?" · goal: ":" · doel: ") + (b.doel && b.doel.soort || (en?"wandering":"dwalen"));
     document.getElementById("kit-gedachte").textContent = "“" + (b.gedachte || "…") + "”";
+    tekenStem(b);
     updateStroom(b);   // stap 5: podium + gedachtenstroom bijwerken
     DRIVES.forEach(function(d){
       var v = Math.max(0, Math.min(100, 100 - (b[d.bron]||0)));
