@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="assets/i18n.js"></script>
+<title>Botty-verse — Research</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="Al het onderzoek waarop de Botty's rusten: per laag de bronnen, wat we ermee doen en hoe het getoetst is." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;}
+  header{text-align:center;padding:1.4rem 1rem .3rem;}
+  h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .sub{color:#cbb189;font-size:.92rem;margin:.3rem auto 0;max-width:720px;line-height:1.5;}
+  .nav{margin-top:.6rem;font-size:.86rem;}
+  .nav a{color:#b89a6a;text-decoration:none;font-weight:700;} .nav a:hover{color:#ffe6a8;}
+  main{max-width:980px;margin:0 auto;padding:1rem 1rem 2.5rem;}
+  .legenda{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:.6rem 0 1rem;font-size:.78rem;}
+  .legenda span{background:#0d0904;border:1px solid #4a3a28;border-radius:999px;padding:.25rem .65rem;color:#d9c39a;}
+  .filter{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin-bottom:1rem;}
+  .filter input{background:#0d0904;border:1px solid #6b4a2b;border-radius:12px;color:#f3e6cf;padding:.55rem .8rem;font-family:inherit;font-size:.92rem;min-width:min(420px,100%);}
+  .teller{text-align:center;font-size:.78rem;color:#9c8560;margin-bottom:.8rem;}
+  .laag{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:16px;padding:1rem 1.1rem;margin-bottom:.9rem;}
+  .laag h2{font-size:1.05rem;font-weight:900;color:#f6c75a;display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline;}
+  .laag .ver{font-size:.7rem;font-weight:800;background:#0e2f1e;color:#7fffb0;border-radius:999px;padding:.08rem .5rem;}
+  .laag .st{font-size:.72rem;font-weight:800;color:#cbb189;}
+  .laag p.wat{font-size:.86rem;color:#e6d2a8;margin:.35rem 0 .55rem;line-height:1.5;}
+  .laag p.toets{font-size:.8rem;color:#a3ffce;margin:-.25rem 0 .55rem;line-height:1.45;}
+  .laag ul{list-style:none;display:flex;flex-direction:column;gap:.3rem;}
+  .laag li{font-size:.8rem;color:#d9c39a;line-height:1.45;padding-left:.9rem;position:relative;}
+  .laag li::before{content:"›";position:absolute;left:0;color:#6b4a2b;font-weight:900;}
+  .laag li a{color:#f6c75a;}
+  .docs{text-align:center;font-size:.82rem;color:#9c8560;margin-top:1.4rem;line-height:1.7;}
+  .docs a{color:#f6c75a;font-weight:700;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 <span data-nl="Het onderzoek achter de Botty's">The research behind the Bottys</span></h1>
+  <p class="sub t en">Every mechanism in the hive is inspired by published research. Per layer: what we do with it, how it was tested, and the sources. The Bottys are a heavily simplified imitation: we reproduce behaviour, never a claim of consciousness.</p>
+  <p class="sub t nl">Elk mechanisme in de hive is geïnspireerd op gepubliceerd onderzoek. Per laag: wat we ermee doen, hoe het getoetst is, en de bronnen. De Botty's zijn een sterk vereenvoudigde nabootsing: we bootsen gedrag na, nooit een claim van bewustzijn.</p>
+  <p class="nav"><a href="construct.html" data-nl="← De Construct">← The Construct</a> &nbsp;·&nbsp; <a href="evolutie.html" data-nl="🧠 Brein & versies">🧠 Brain & versions</a></p>
+</header>
+<main>
+  <div class="legenda">
+    <span>🧭 <span data-nl="ontwerpinspiratie">design inspiration</span></span>
+    <span>⚙️ <span data-nl="vereenvoudigd geïmplementeerd">simplified implemented</span></span>
+    <span>📊 <span data-nl="getoetst in onze simulatie">tested in our simulation</span></span>
+    <span>🔬 <span data-nl="getoetst resultaat in de literatuur">tested result in the literature</span></span>
+  </div>
+  <div class="filter"><input id="zoek" type="search" placeholder="search an author, year or topic…" data-nl-ph="zoek een auteur, jaar of onderwerp…" aria-label="search" /></div>
+  <p class="teller" id="teller"></p>
+  <div id="lagen"></div>
+  <p class="docs t en">Design documents with the full reasoning: <a href="https://github.com/Botty-verse/singularity/blob/main/bewustzijn.md">bewustzijn.md</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v13.md">v13</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v14.md">v14</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v15.md">v15</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/papers.md">papers.md</a> (reading list) · tests in <a href="https://github.com/Botty-verse/singularity/tree/main/tests/sim">tests/sim</a></p>
+  <p class="docs t nl">Ontwerpdocumenten met de volledige redenering: <a href="https://github.com/Botty-verse/singularity/blob/main/bewustzijn.md">bewustzijn.md</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v13.md">v13</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v14.md">v14</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/v15.md">v15</a> · <a href="https://github.com/Botty-verse/singularity/blob/main/papers.md">papers.md</a> (leeslijst) · toetsen in <a href="https://github.com/Botty-verse/singularity/tree/main/tests/sim">tests/sim</a></p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  function nl(){ try{ return window.SiteLang && SiteLang.get()==="nl"; }catch(e){ return false; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function doi(d){ return d ? ' <a href="https://doi.org/'+esc(d)+'" target="_blank" rel="noopener">doi</a>' : ""; }
+  function arx(a){ return a ? ' <a href="https://arxiv.org/abs/'+esc(a)+'" target="_blank" rel="noopener">arXiv</a>' : ""; }
+
+  // Eén lijst, gebundeld uit README (Scientific basis), papers.md, v13 §10, v14 §4 en v15 §1.
+  var LAGEN = [
+    { t:["Artificial life — the foundation","Kunstmatig leven — het fundament"], v:"v1–v8", s:"⚙️",
+      w:["Genome → biochemistry → learning brain: the architecture of Grand & Cliff's Creatures, in simplified form. The most concretely connected source.",
+         "Genoom → biochemie → lerend brein: de architectuur van Creatures van Grand & Cliff, vereenvoudigd. De meest concreet verbonden bron."],
+      b:[["Grand, S., & Cliff, D. (1998). Creatures: entertainment software agents with artificial life. Autonomous Agents and Multi-Agent Systems, 1(1), 39–57.","10.1023/A:1010042522104"],
+         ["Grand, S., Cliff, D., & Malhotra, A. (1997). Creatures: artificial life autonomous software agents for home entertainment. Proc. 1st Int. Conf. on Autonomous Agents, 22–29."],
+         ["Langton, C. G. (ed.) (1989). Artificial Life. Addison-Wesley."],
+         ["Braitenberg, V. (1984). Vehicles: Experiments in Synthetic Psychology. MIT Press."],
+         ["Sims, K. (1994). Evolving virtual creatures. Proc. SIGGRAPH '94, 15–22."],
+         ["Ackley, D., & Littman, M. (1991). Interactions between learning and evolution. In Artificial Life II, 487–509."],
+         ["Domburg, J. (Sprite_tm) (2015). The Infinite Matrix of Tamagotchis — the original inspiration for a hive of Tamagotchis."],
+         ["Munroe, R. xkcd 1546: Tamagotchi Hive."]] },
+    { t:["Learning — reward, punishment & prediction error","Leren — beloning, straf & voorspelfout"], v:"v5–v7", s:"⚙️",
+      w:["Associative learning, chemically gated by endorphin, in the spirit of Rescorla–Wagner and the dopamine reward-prediction error.",
+         "Associatief leren, chemisch gepoort door endorfine, in de geest van Rescorla–Wagner en de dopamine-beloningsvoorspelfout."],
+      b:[["Rescorla, R. A., & Wagner, A. R. (1972). A theory of Pavlovian conditioning. In Classical Conditioning II, 64–99."],
+         ["Schultz, W., Dayan, P., & Montague, P. R. (1997). A neural substrate of prediction and reward. Science, 275(5306), 1593–1599.","10.1126/science.275.5306.1593"],
+         ["Sutton, R. S., & Barto, A. G. (2018). Reinforcement Learning: An Introduction (2nd ed.). MIT Press."]] },
+    { t:["Homeostatic reward","Homeostatische beloning"], v:"v13 §1", s:"⚙️ 📊",
+      w:["What an outcome is worth depends on how great the need was: relieving a deep deficit counts more than topping up a nearly full bar.",
+         "Wat een uitkomst waard is hangt af van hoe groot de nood was: een diep tekort lenigen telt zwaarder dan een bijna volle bar aanvullen."],
+      b:[["Keramati, M., & Gutkin, B. (2014). Homeostatic reinforcement learning for integrating reward collection and physiological stability. eLife, 3, e04811.","10.7554/eLife.04811"]] },
+    { t:["Curiosity & learning progress","Nieuwsgierigheid & leerwinst"], v:"v10 · v13 §2", s:"⚙️ 📊",
+      w:["Curiosity follows learning progress (is my error going down?) rather than raw surprise, so a noise object does not keep attracting attention.",
+         "Nieuwsgierigheid volgt leerwinst (daalt mijn fout?) in plaats van kale verrassing, zodat een ruis-object niet eeuwig de aandacht trekt."],
+      b:[["Oudeyer, P.-Y., Kaplan, F., & Hafner, V. V. (2007). Intrinsic motivation systems for autonomous mental development. IEEE Trans. Evolutionary Computation, 11(2), 265–286."],
+         ["Schmidhuber, J. (2010). Formal theory of creativity, fun, and intrinsic motivation (1990–2010). IEEE Trans. Autonomous Mental Development, 2(3), 230–247."],
+         ["Gottlieb, J., Oudeyer, P.-Y., Lopes, M., & Baranes, A. (2013). Information-seeking, curiosity, and attention. Trends in Cognitive Sciences, 17(11), 585–593."],
+         ["Kidd, C., Piantadosi, S. T., & Aslin, R. N. (2012). The Goldilocks effect. PLoS ONE, 7(5), e36399."],
+         ["Berlyne, D. E. (1960). Conflict, Arousal, and Curiosity. McGraw-Hill."],
+         ["Graves, A., et al. (2017). Automated curriculum learning for neural networks. ICML, PMLR 70, 1311–1320."],
+         ["Burda, Y., et al. (2019). Large-scale study of curiosity-driven learning. ICLR."],
+         ["Pathak, D., et al. (2017). Curiosity-driven exploration by self-supervised prediction. ICML, PMLR 70, 2778–2787."],
+         ["Houthooft, R., et al. (2016). VIME: variational information maximizing exploration. NeurIPS 29, 1109–1117."]] },
+    { t:["The stage — global workspace","Het podium — global workspace"], v:"v10", s:"🧭",
+      w:["One locus of attention on which stimuli compete. Used as a metaphor; no claim of consciousness.",
+         "Eén aandachtsplek waarop prikkels strijden. Gebruikt als metafoor; geen claim van bewustzijn."],
+      b:[["Baars, B. J. (1988). A Cognitive Theory of Consciousness. Cambridge University Press."],
+         ["Baars, B. J. (2005). Global workspace theory of consciousness. Progress in Brain Research, 150, 45–53."],
+         ["Dehaene, S., & Naccache, L. (2001). Towards a cognitive neuroscience of consciousness. Cognition, 79(1–2), 1–37."],
+         ["Dehaene, S., & Changeux, J.-P. (2011). Experimental and theoretical approaches to conscious processing. Neuron, 70(2), 200–227."],
+         ["Mashour, G. A., Roelfsema, P., Changeux, J.-P., & Dehaene, S. (2020). Conscious processing and the global neuronal workspace hypothesis. Neuron, 105(5), 776–798."],
+         ["Goyal, A., et al. (2022). Coordination among neural modules through a shared global workspace. ICLR. (deliberately not implemented: no refutable test)"]] },
+    { t:["Expectation & surprise — predictive processing","Verwachting & verrassing — predictive processing"], v:"v10", s:"⚙️",
+      w:["Surprise = |outcome − expectation| with decay: a toy version of prediction error.",
+         "Verrassing = |uitkomst − verwachting| met verval: een speelgoedversie van de voorspelfout."],
+      b:[["Rao, R. P. N., & Ballard, D. H. (1999). Predictive coding in the visual cortex. Nature Neuroscience, 2(1), 79–87."],
+         ["Friston, K. (2010). The free-energy principle: a unified brain theory? Nature Reviews Neuroscience, 11(2), 127–138."],
+         ["Clark, A. (2013). Whatever next? Predictive brains, situated agents, and the future of cognitive science. Behavioral and Brain Sciences, 36(3), 181–204."],
+         ["Hohwy, J. (2013). The Predictive Mind. Oxford University Press."]] },
+    { t:["Feeling as colours — valence & arousal","Voelen als kleuren — valentie & arousal"], v:"v10", s:"⚙️",
+      w:["Russell's circumplex as two numbers that colour perception and choice.",
+         "Russells circumplex als twee getallen die waarneming en keuze kleuren."],
+      b:[["Russell, J. A. (1980). A circumplex model of affect. J. Personality and Social Psychology, 39(6), 1161–1178."],
+         ["Russell, J. A. (2003). Core affect and the psychological construction of emotion. Psychological Review, 110(1), 145–172."],
+         ["Craig, A. D. (2002). How do you feel? Interoception. Nature Reviews Neuroscience, 3(8), 655–666."],
+         ["Damasio, A. R. (1996). The somatic marker hypothesis. Phil. Trans. R. Soc. Lond. B, 351(1346), 1413–1420."],
+         ["Barrett, L. F. (2017). The theory of constructed emotion. Social Cognitive and Affective Neuroscience, 12(1), 1–23."],
+         ["Seth, A. K. (2013). Interoceptive inference, emotion, and the embodied self. Trends in Cognitive Sciences, 17(11), 565–573."],
+         ["Picard, R. W. (1997). Affective Computing. MIT Press."],
+         ["Ortony, A., Clore, G. L., & Collins, A. (1988). The Cognitive Structure of Emotions. Cambridge University Press."]] },
+    { t:["Needs & motivation","Behoeften & motivatie"], v:"v10", s:"⚙️",
+      w:["A needs hierarchy: acute need grabs attention, spontaneity lives in the surplus.",
+         "Een behoeftehiërarchie: acute nood grijpt de aandacht, spontaniteit leeft in het overschot."],
+      b:[["Maslow, A. H. (1943). A theory of human motivation. Psychological Review, 50(4), 370–396."],
+         ["Hull, C. L. (1943). Principles of Behavior. Appleton-Century."],
+         ["Berridge, K. C. (2004). Motivation concepts in behavioral neuroscience. Physiology & Behavior, 81(2), 179–209."],
+         ["Cañamero, D. (1997). Modeling motivations and emotions as a basis for intelligent behavior. Proc. 1st Int. Conf. on Autonomous Agents, 148–155."]] },
+    { t:["Play — training for the unexpected","Spel — training voor het onverwachte"], v:"v10 · v14", s:"⚙️ 📊",
+      w:["In plenty a Botty tries out what she does not yet know, without it filling a bar.",
+         "In overvloed probeert een Botty uit wat ze nog niet weet, zonder dat het een bar vult."],
+      x:["Tested (20 seeds, play on/off): Bottys who played know more valid combinations and find an alternative faster when the world unexpectedly changes.",
+         "Getoetst (20 seeds, spel aan/uit): Botty's die speelden kennen meer geldige combinaties en vinden sneller een alternatief als de wereld onverwacht verandert."],
+      b:[["Špinka, M., Newberry, R. C., & Bekoff, M. (2001). Mammalian play: training for the unexpected. Quarterly Review of Biology, 76(2), 141–168.","10.1086/393866"],
+         ["Schulz, L. E., & Bonawitz, E. B. (2007). Serious fun: preschoolers engage in more exploratory play when evidence is confounded. Developmental Psychology, 43(4), 1045–1050.","10.1037/0012-1649.43.4.1045"],
+         ["Bell, H. C., et al. (2009). The role of the medial prefrontal cortex in the play fighting of rats. Behavioral Neuroscience, 123(6), 1158–1168.","10.1037/a0017617"],
+         ["Burghardt, G. M. (2005). The Genesis of Animal Play. MIT Press."],
+         ["Panksepp, J. (1998). Affective Neuroscience. Oxford University Press."],
+         ["Fredrickson, B. L. (2001). The broaden-and-build theory of positive emotions. American Psychologist, 56(3), 218–226."]] },
+    { t:["The wandering mind","De dwalende geest"], v:"v10", s:"🧭",
+      w:["Wandering as the default when nothing urgent wins.","Dwalen als standaard wanneer niets dringends wint."],
+      b:[["Raichle, M. E., et al. (2001). A default mode of brain function. PNAS, 98(2), 676–682."],
+         ["Raichle, M. E. (2015). The brain's default mode network. Annual Review of Neuroscience, 38, 433–447."],
+         ["Christoff, K., et al. (2016). Mind-wandering as spontaneous thought. Nature Reviews Neuroscience, 17(11), 718–731."],
+         ["Smallwood, J., & Schooler, J. W. (2015). The science of mind wandering. Annual Review of Psychology, 66, 487–518."]] },
+    { t:["Habituation","Habituatie"], v:"v10", s:"⚙️",
+      w:["A long-held focus loses salience, so attention shifts.","Een lang vastgehouden focus verliest saillantie, zodat de aandacht verschuift."],
+      b:[["Thompson, R. F., & Spencer, W. A. (1966). Habituation: a model phenomenon. Psychological Review, 73(1), 16–43."],
+         ["Rankin, C. H., et al. (2009). Habituation revisited. Neurobiology of Learning and Memory, 92(2), 135–138."]] },
+    { t:["A learned body model","Een geleerd lichaamsmodel"], v:"v13 §3", s:"⚙️ 📊",
+      w:["A Botty learns how far one step takes her, and notices when her body changes.","Een Botty leert hoe ver ze met één pas komt, en merkt het als haar lijf verandert."],
+      b:[["Bongard, J., Zykov, V., & Lipson, H. (2006). Resilient machines through continuous self-modeling. Science, 314(5802), 1118–1121.","10.1126/science.1133687"]] },
+    { t:["The mirror & the mark test","De spiegel & de merkproef"], v:"v11–v13 §4", s:"⚙️ 📊 🔬",
+      w:["Self-recognition is learned at the mirror from contingency; a mark steers behaviour only if she could perceive it. Passing it is not a measure of subjective self-awareness.",
+         "Zelfherkenning wordt aan de spiegel geleerd uit contingentie; een merk stuurt gedrag alleen als ze het kon waarnemen. Slagen is geen meting van subjectief zelfbesef."],
+      b:[["Gallup, G. G. (1970). Chimpanzees: self-recognition. Science, 167(3914), 86–87."],
+         ["Gallup, G. G. (1982). Self-awareness and the emergence of mind in primates. American Journal of Primatology, 2(3), 237–248."],
+         ["Amsterdam, B. (1972). Mirror self-image reactions before age two. Developmental Psychobiology, 5(4), 297–305."],
+         ["Reiss, D., & Marino, L. (2001). Mirror self-recognition in the bottlenose dolphin. PNAS, 98(10), 5937–5942."],
+         ["Plotnik, J. M., de Waal, F. B. M., & Reiss, D. (2006). Self-recognition in an Asian elephant. PNAS, 103(45), 17053–17057."],
+         ["Prior, H., Schwarz, A., & Güntürkün, O. (2008). Mirror-induced behavior in the magpie: evidence of self-recognition. PLoS Biology, 6(8), e202."],
+         ["Hoffmann, M., et al. (2021). Robot in the mirror: toward an embodied computational model of mirror self-recognition. KI – Künstliche Intelligenz, 35, 37–51."]] },
+    { t:["Theory of mind & helping","Theory of mind & helpen"], v:"v10 · v13 §5", s:"⚙️ 📊",
+      w:["A Botty tracks what a neighbour believes, purely from observed behaviour, and helps someone who believes wrongly. Belief tracking, not mentalising.",
+         "Een Botty houdt bij wat een buur gelooft, puur uit waargenomen gedrag, en helpt wie het mis heeft. Overtuigingen volgen, geen mentaliseren."],
+      b:[["Premack, D., & Woodruff, G. (1978). Does the chimpanzee have a theory of mind? Behavioral and Brain Sciences, 1(4), 515–526."],
+         ["Baron-Cohen, S., Leslie, A. M., & Frith, U. (1985). Does the autistic child have a \"theory of mind\"? Cognition, 21(1), 37–46."],
+         ["Rabinowitz, N., et al. (2018). Machine theory of mind. ICML, PMLR 80, 4218–4227."],
+         ["Warneken, F., & Tomasello, M. (2006). Altruistic helping in human infants and young chimpanzees. Science, 311(5765), 1301–1303."],
+         ["Preston, S. D., & de Waal, F. B. M. (2002). Empathy: its ultimate and proximate bases. Behavioral and Brain Sciences, 25(1), 1–20."],
+         ["de Waal, F. B. M. (2008). Putting the altruism back into altruism. Annual Review of Psychology, 59, 279–300."],
+         ["Hatfield, E., Cacioppo, J. T., & Rapson, R. L. (1993). Emotional contagion. Current Directions in Psychological Science, 2(3), 96–99."]] },
+    { t:["Episodic memory that steers choices","Episodisch geheugen dat keuzes stuurt"], v:"v13 §6", s:"⚙️ 📊",
+      w:["With little experience, one concrete successful memory decides; later the statistics take over.",
+         "Bij weinig ervaring beslist één concrete geslaagde herinnering; later neemt de statistiek het over."],
+      b:[["Lengyel, M., & Dayan, P. (2008). Hippocampal contributions to control: the third way. NeurIPS 20, 889–896."]] },
+    { t:["Metacognition — knowing what you can do","Metacognitie — weten wat je kunt"], v:"v13 §7b", s:"⚙️ 📊",
+      w:["A calibrated estimate of her own ability per need; who rates herself low, seeks out another.",
+         "Een gekalibreerde schatting van het eigen kunnen per behoefte; wie zichzelf laag inschat, zoekt een ander op."],
+      b:[["Gaven, L., et al. (2025). MAGELLAN: metacognitive predictions of learning progress guide autotelic LLM agents in large goal spaces. ICML, PMLR 267, 18920–18953."]] },
+    { t:["Language — words that emerge and spread","Taal — woorden die ontstaan en zich verspreiden"], v:"v5 · v8 · v9", s:"⚙️",
+      w:["Bottys coin their own words for objects, deeds, feelings and each other, and pass them on with drift. Since v15 parents name their children from these words.",
+         "Botty's munten eigen woorden voor objecten, daden, gevoelens en elkaar, en geven ze door met drift. Sinds v15 noemen ouders hun kinderen naar die woorden."],
+      b:[["Steels, L. (2001). Language games for autonomous robots. IEEE Intelligent Systems, 16(5), 16–22."],
+         ["Steels, L. (2011). Modeling the cultural evolution of language. Physics of Life Reviews, 8(4), 339–356."],
+         ["Kirby, S., Cornish, H., & Smith, K. (2008). Cumulative cultural evolution in the laboratory. PNAS, 105(31), 10681–10686."],
+         ["Colas, C., et al. (2022). Language and culture internalization for human-like autotelic AI. Nature Machine Intelligence, 4, 1068–1076."]] },
+    { t:["The inner voice — Soliloquium","De innerlijke stem — Soliloquium"], v:"v15", s:"⚙️ 📊",
+      w:["A Botty puts into her own words exactly how she just chose (habit, memory, exploring or weighing): faithful by construction. Young Bottys think out loud, adults in condensed fragments.",
+         "Een Botty verwoordt in haar eigen woorden precies hoe ze net koos (gewoonte, herinnering, verkennen of afwegen): trouw per constructie. Jonge Botty's denken hardop, volwassenen in verdichte flarden."],
+      x:["Tested (20 fresh seeds, three arms): a voice that makes the decision (self-cueing at task switches) did not help and slowed recovery by 40–60%. So the voice only narrates.",
+         "Getoetst (20 nieuwe seeds, drie armen): een stem die de keuze máákt (zelf-aanwijzing bij taakwissels) hielp niet en vertraagde het herstel met 40–60%. Daarom verwoordt de stem alleen."],
+      b:[["Alderson-Day, B., & Fernyhough, C. (2015). Inner speech: development, cognitive functions, phenomenology, and neurobiology. Psychological Bulletin, 141(5), 931–965.","10.1037/bul0000021"],
+         ["Fernyhough, C. (2004). Alien voices and inner dialogue: towards a developmental account of auditory verbal hallucinations. New Ideas in Psychology, 22, 49–68."],
+         ["Winsler, A. (2009). Still talking to ourselves after all these years. In Private Speech, Executive Functioning, and the Development of Verbal Self-Regulation. Cambridge University Press."],
+         ["Emerson, M. J., & Miyake, A. (2003). The role of inner speech in task switching: a dual-task investigation. Journal of Memory and Language, 48, 148–168."],
+         ["Lupyan, G. (2012). Linguistically modulated perception and cognition: the label-feedback hypothesis. Frontiers in Psychology, 3, 54.","10.3389/fpsyg.2012.00054"],
+         ["Morin, A. (2005). Possible links between self-awareness and inner speech. Journal of Consciousness Studies, 12(4–5), 115–134."],
+         ["Hurlburt, R. T., Heavey, C. L., & Kelsey, J. M. (2013). Toward a phenomenology of inner speaking. Consciousness and Cognition, 22(4), 1477–1494."],
+         ["Nedergaard, J. S. K., & Lupyan, G. (2024). Not everybody has an inner voice: behavioral consequences of anendophasia. Psychological Science.","10.1177/09567976241243004"],
+         ["Pipitone, A., & Chella, A. (2021). What robots want? Hearing the inner voice of a robot. iScience, 24(4), 102371.","10.1016/j.isci.2021.102371"],
+         ["Clowes, R., & Morse, A. F. (2005). Scaffolding cognition with words. Proc. 5th Int. Workshop on Epigenetic Robotics, 101–105."],
+         ["Wei, J., et al. (2022). Chain-of-thought prompting elicits reasoning in large language models. NeurIPS.",null,"2201.11903"],
+         ["Huang, W., et al. (2022). Inner Monologue: embodied reasoning through planning with language models. CoRL.",null,"2207.05608"],
+         ["Turpin, M., et al. (2023). Language models don't always say what they think. NeurIPS.",null,"2305.04388"]] },
+    { t:["The narrative self","Het narratieve zelf"], v:"v10", s:"🧭",
+      w:["Remembered moments colour later choices and the epitaph. It suggests a life story; it is not a narrative self.",
+         "Herinnerde momenten kleuren latere keuzes en het grafschrift. Het suggereert een levensverhaal; het is geen narratief zelf."],
+      b:[["Conway, M. A., & Pleydell-Pearce, C. W. (2000). The construction of autobiographical memories in the self-memory system. Psychological Review, 107(2), 261–288."],
+         ["Gazzaniga, M. S. (2000). Cerebral specialization and interhemispheric communication. Brain, 123(7), 1293–1326."],
+         ["Schacter, D. L., & Addis, D. R. (2007). The cognitive neuroscience of constructive memory. Phil. Trans. R. Soc. B, 362(1481), 773–786."],
+         ["Dennett, D. C. (1992). The self as a center of narrative gravity. In Self and Consciousness: Multiple Perspectives. Erlbaum."]] },
+    { t:["Philosophy — the hard problem, honestly open","Filosofie — het harde probleem, eerlijk open"], v:"—", s:"🧭",
+      w:["These works frame the question and keep us honest: we build something that behaves as if someone is home; whether that is so, stays open.",
+         "Deze werken kaderen de vraag en houden ons eerlijk: we bouwen iets dat zich gedraagt alsof er iemand thuis is; of dat zo is, blijft open."],
+      b:[["Nagel, T. (1974). What is it like to be a bat? The Philosophical Review, 83(4), 435–450."],
+         ["Chalmers, D. J. (1995). Facing up to the problem of consciousness. Journal of Consciousness Studies, 2(3), 200–219."],
+         ["Tononi, G. (2004). An information integration theory of consciousness. BMC Neuroscience, 5, 42."],
+         ["Tononi, G., Boly, M., Massimini, M., & Koch, C. (2016). Integrated information theory. Nature Reviews Neuroscience, 17(7), 450–461."],
+         ["Graziano, M. S. A., & Kastner, S. (2011). Human consciousness and its relationship to social neuroscience. Cognitive Neuroscience, 2(2), 98–113."],
+         ["Metzinger, T. (2003). Being No One: The Self-Model Theory of Subjectivity. MIT Press."]] }
+  ];
+
+  function teken(){
+    var q = (document.getElementById("zoek").value || "").toLowerCase().trim();
+    var i = nl() ? 1 : 0, lagen = 0, bronnen = 0;
+    var html = LAGEN.map(function(L){
+      var bs = L.b.filter(function(b){ return !q || (b[0] + " " + L.t[0] + " " + L.t[1] + " " + L.w[i]).toLowerCase().indexOf(q) >= 0; });
+      if(!bs.length) return "";
+      lagen++; bronnen += bs.length;
+      return '<section class="laag"><h2>'+esc(L.t[i])+' <span class="ver">'+esc(L.v)+'</span> <span class="st">'+esc(L.s)+'</span></h2>'
+        + '<p class="wat">'+esc(L.w[i])+'</p>'
+        + (L.x ? '<p class="toets">📊 '+esc(L.x[i])+'</p>' : '')
+        + '<ul>'+bs.map(function(b){ return '<li>'+esc(b[0])+doi(b[1])+arx(b[2])+'</li>'; }).join("")+'</ul></section>';
+    }).join("");
+    document.getElementById("lagen").innerHTML = html;
+    document.getElementById("teller").textContent = bronnen + (nl() ? " bronnen in " : " sources in ") + lagen + (nl() ? " lagen" : " layers");
+  }
+  document.getElementById("zoek").addEventListener("input", teken);
+  if(window.SiteLang && SiteLang.onChange) SiteLang.onChange(teken);
+  teken();
+})();
+</script>
+</body>
+</html>

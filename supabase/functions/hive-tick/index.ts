@@ -335,6 +335,138 @@ function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
   return paren[paren.length - 1];
 }
 
+// ── v15 "Soliloquium" — de innerlijke stem (zie v15.md) ────────────────────────────
+// Augustinus' woord voor het spreken met jezelf. Geen verteller achteraf (dat is
+// b.gedachte), maar een korte keten in de EIGEN woorden van de Botty die de keuze
+// werkelijk maakt — trouw per constructie (Turpin et al., 2023: uitgeschreven redeneren
+// is anders niet gegarandeerd de echte oorzaak). De stem spreekt alleen bij conflict:
+//   - WISSEL: ze is bezig met zelfzorg voor X terwijl Y veel erger werd. Met een eigen
+//     woord voor iets dat Y helpt, roept de stem dat doel op en breekt ze de vastgehouden
+//     taak af (zelf-aanwijzing bij taakwisselen; Emerson & Miyake, 2003);
+//   - TWIJFEL: twee opties liggen dicht bij elkaar, of ze heeft er weinig ervaring mee;
+//   - SCHRIK: iets werkte net onverwacht niet.
+// Keten: benoemen (een woord haalt de laatste geslaagde plek op; Lupyan, 2012) →
+// twee opties afwegen (een woord haalt de laatste ervaring mét dat object op) → besluiten.
+// Denken kost iets (Pipitone & Chella, 2021): één stap blijft ze staan.
+// Vorm groeit mee (Vygotsky, Fernyhough 2004): jong = hardop, tiener = uitgebreid,
+// volwassen = verdicht (bij stress of schrik weer uitgebreid).
+// Standaard UIT tot de toets van v15 §3 slaagt; BINNENSTEM=aan zet hem aan.
+const BINNENSTEM      = (Deno.env.get("BINNENSTEM") ?? "uit") === "aan";
+const WISSEL_DREMPEL  = 30;     // een andere drive hieronder …
+const WISSEL_GAT      = 15;     // … én zoveel lager dan de huidige taak → wissel-conflict
+const TWIJFEL_MARGE   = 0.12;   // twee beste opties dichter bij elkaar dan dit = twijfel
+const TWIJFEL_PLAUSIBEL = 0.55; // beide opties moeten ergens op rusten (boven neutraal)
+const STEM_RUST       = 30000;  // niet opnieuw over dezelfde drive nadenken binnen 30 s
+// Toets-arm "woordenloos" (v15 §3, arm C): de stem werkt, maar zonder eigen woorden.
+function stemWoordenloos(): boolean { return Deno.env.get("SIM_WOORDENLOOS") === "aan"; }
+const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber" };
+function stemVorm(b: any): "hardop" | "uitgebreid" | "verdicht" {
+  const s = huidigeStage(b);
+  if (s === "born" || s === "young") return "hardop";
+  if (s === "teen") return "uitgebreid";
+  return ((b.chem?.stress ?? 0) > 55 || (b.verrassing ?? 0) > 0.5) ? "uitgebreid" : "verdicht";
+}
+function stemWoord(b: any, objId: string): string | null {
+  if (stemWoordenloos()) return null;
+  const w = b.lexicon?.[objId];
+  return typeof w === "string" && w ? w : null;
+}
+// Wat gebeurde er de laatste keer bij dit object voor deze drive? Alleen bereikbaar via
+// een eigen woord ervoor (het woord is de sleutel tot de herinnering).
+function stemHerinner(b: any, drive: string, objId: string): number | null {
+  if (!stemWoord(b, objId) || !Array.isArray(b.episodes)) return null;
+  for (let i = b.episodes.length - 1; i >= 0; i--) {
+    const e = b.episodes[i];
+    if (e.d === drive && e.o === objId) return e.g ? 1 : 0;
+  }
+  return null;
+}
+// Kan de stem een wissel naar deze drive aanwijzen? Ja, als ze een eigen woord heeft
+// voor een object waarvan ze gelooft dat het deze drive helpt.
+function stemKanAanwijzen(b: any, drive: string): boolean {
+  if (stemWoordenloos()) return false;
+  return OBJECTEN.some((o: any) => stemWoord(b, o.id) && breinGeloof(b, drive, o.id) > 0.6);
+}
+// Twijfel = twee PLAUSIBELE opties die concurreren. Zonder kennis valt er niets af te wegen
+// (dan verkent het gewone brein), en een vastgelegd instinct beslist zelf al.
+// (Run 1 van de toets liet zien dat twijfelen-zonder-kennis de verkenning smoort.)
+function stemTwijfelt(b: any, drive: string): boolean {
+  if (b.instinct?.[drive]) return false;
+  const ws = OBJECTEN.map((o: any) => breinGeloof(b, drive, o.id)).sort((x: number, y: number) => y - x);
+  return ws.length > 1 && ws[1] > TWIJFEL_PLAUSIBEL && ws[0] - ws[1] < TWIJFEL_MARGE;
+}
+// De keten zelf. Levert het gekozen object; b.binnenstem bewaart exact hoe dat ging.
+function soliloquium(b: any, drive: string, aanleiding: "wissel" | "twijfel" | "schrik"): any {
+  const vorm = stemVorm(b);
+  const lbl = (o: any) => stemWoord(b, o.id) || o.kort;
+  const stappen: { soort: string; tekst: string; obj?: string; waarde?: number }[] = [];
+  // 1. benoemen — met een woord haalt de stem de laatst geslaagde plek voor deze drive op
+  let opgehaald: any = null;
+  if (Array.isArray(b.episodes)) for (let i = b.episodes.length - 1; i >= 0; i--) {
+    const e = b.episodes[i];
+    if (e.d === drive && e.g && stemWoord(b, e.o)) { opgehaald = OBJECTEN.find((o: any) => o.id === e.o) ?? null; break; }
+  }
+  const nood = DRIVE_LABEL[drive] || drive;
+  const voor = aanleiding === "wissel" ? (vorm === "verdicht" ? "Wacht. " : "Wacht eens… ") : aanleiding === "schrik" ? "Huh. " : "";
+  stappen.push({ soort: "benoem", tekst: vorm === "verdicht"
+    ? voor + (DRIVE_KORT[drive] || drive) + "…" + (opgehaald ? " " + lbl(opgehaald) + "?" : "")
+    : voor + "Ik heb " + nood + "." + (opgehaald ? " " + lbl(opgehaald) + " hielp toen." : " Waar moet ik heen?") });
+  // 2. afwegen — de twee beste kandidaten (plus het opgehaalde object)
+  // De stem weegt op KENNIS (geloof + herinnering), niet op erfelijke voorkeur — zo zegt
+  // de tekst precies waarop de keuze rust.
+  const kand = OBJECTEN.map((o: any) => ({ o, w: breinGeloof(b, drive, o.id), r: Math.random() }))
+    .sort((x: any, y: any) => (y.w - x.w) || (y.r - x.r));   // gelijke stand: willekeurig, niet lijstvolgorde
+  const rij: any[] = [];
+  if (opgehaald) rij.push(kand.find((k: any) => k.o.id === opgehaald.id));
+  for (const k of kand) { if (rij.length >= 2) break; if (!rij.includes(k)) rij.push(k); }
+  let best = rij[0].o, bw = -Infinity;
+  for (const k of rij) {
+    const her = stemHerinner(b, drive, k.o.id);
+    const v = her === null ? k.w : 0.5 * k.w + 0.5 * her;
+    const oordeel = v > 0.6 ? (vorm === "verdicht" ? "ja." : "die helpt.") : v < 0.4 ? (vorm === "verdicht" ? "nee." : "die hielp niet.") : (vorm === "verdicht" ? "hm." : "weet ik niet.");
+    stappen.push({ soort: "weeg", obj: k.o.id, waarde: +v.toFixed(2), tekst: lbl(k.o) + "? " + oordeel });
+    if (v > bw) { bw = v; best = k.o; }
+  }
+  // 3. besluiten
+  stappen.push({ soort: "besluit", obj: best.id, tekst: vorm === "verdicht" ? lbl(best) + "!" : "Dan " + lbl(best) + "!" });
+  b.binnenstem = { t: Date.now(), aanleiding, drive, vorm, stappen, beslissend: true };
+  b.soliloquia = (b.soliloquia || 0) + 1;
+  b.denkt = true;   // kost: één stap blijft ze staan (beweeg slaat haar over)
+  return best;
+}
+
+// v15 — de TROUWE stem (standaard): verwoordt in eigen woorden precies hoe het gewone
+// brein net koos (b._overweging uit kiesObjectVoor). Verandert niets aan het gedrag en
+// kost niets; de toets van v15 §3 liet zien dat de stem als béslisser (BINNENSTEM) het
+// gedrag juist vertraagde. Zo blijft de stem eerlijk: wat je leest is wat er gebeurde.
+function verwoordKeuze(b: any) {
+  const ow = b._overweging; if (!ow || !ow.keuze) return;
+  const vorm = stemVorm(b);
+  const obj = (id: string) => OBJECTEN.find((o: any) => o.id === id);
+  const lbl = (id: string) => stemWoord(b, id) || obj(id)?.kort || id;
+  const nood = DRIVE_LABEL[ow.drive] || ow.drive, kort = DRIVE_KORT[ow.drive] || ow.drive;
+  const v = vorm === "verdicht";
+  const stappen: { soort: string; tekst: string; obj?: string; waarde?: number }[] = [];
+  stappen.push({ soort: "benoem", tekst: v ? kort + "…" : "Ik heb " + nood + "." });
+  if (ow.route === "instinct") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? lbl(ow.keuze) + ". Zoals altijd." : "Gewoon naar " + lbl(ow.keuze) + ", dat doe ik altijd." });
+  } else if (ow.route === "herinnering") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? lbl(ow.keuze) + ", vorige keer." : lbl(ow.keuze) + " hielp de vorige keer. Daarheen!" });
+  } else if (ow.route === "verkennen") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? "eens " + lbl(ow.keuze) + "?" : "Ik weet het niet zeker… ik probeer " + lbl(ow.keuze) + "!" });
+  } else {
+    for (const k of (ow.kand || [])) {
+      const oordeel = k.geloof > 0.6 ? (v ? "ja." : "die helpt.") : k.geloof < 0.4 ? (v ? "nee." : "die hielp niet.") : (v ? "hm." : "weet ik niet.");
+      stappen.push({ soort: "weeg", obj: k.obj, waarde: +k.geloof.toFixed(2), tekst: lbl(k.obj) + "? " + oordeel });
+    }
+    const top = (ow.kand || [])[0];
+    const voorkeur = top && (ow.kand || [])[1] && top.geloof < (ow.kand[1].geloof - 0.02);   // gekozen ondanks lager geloof → voorkeur
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: (v ? lbl(ow.keuze) + "!" : "Dan " + lbl(ow.keuze) + "!") + (voorkeur ? (v ? " (fijn daar)" : " Daar ben ik graag.") : "") });
+  }
+  b.binnenstem = { t: Date.now(), aanleiding: ow.route, drive: ow.drive, vorm, stappen, beslissend: false };
+  b.soliloquia = (b.soliloquia || 0) + 1;
+}
+
 function competentieUpdate(b: any, drive: string, gelukt: boolean) {
   if (!METACOGNITIE) return;
   b.competentie = b.competentie || {};
@@ -499,25 +631,36 @@ function kiesObjectVoor(b: any, drive: string) {
   // Instinct: een in de slaap vastgelegde reflex kort de afweging af. Werkt hij niet
   // meer (wereld veranderd, geloof weggezakt), dan breekt de reflex en leert de Botty
   // opnieuw; anders volgt hij hem bijna altijd — met een kiertje om te blijven bijstellen.
+  // v15: leg vast langs welke route de keuze écht viel — de trouwe innerlijke stem
+  // verwoordt precies dit (verwoordKeuze), zonder er iets aan te veranderen.
+  b._overweging = { drive, route: "afweging", kand: [] as any[] };
   const inst = b.instinct?.[drive];
   if (inst) {
     if (breinGeloof(b, drive, inst) < INSTINCT_VERVAL) { delete b.instinct[drive]; }
     else if (Math.random() < INSTINCT_VOLG) {
       const o = OBJECTEN.find((x: any) => x.id === inst);
-      if (o) return o;
+      if (o) { b._overweging = { drive, route: "instinct", keuze: o.id }; return o; }
     }
   }
   // v13 §6: bij schaarse ervaring beslist één geslaagde herinnering, vóór de
   // exploratie-loterij hieronder. Met genoeg ervaring neemt de statistiek het over.
-  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep) return ep; }
+  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep) { b._overweging = { drive, route: "herinnering", keuze: ep.id }; return ep; } }
   const eps = Math.max(BREIN_EPS_MIN, BREIN_EPS_MAX - n * 0.03);
-  if (Math.random() < eps) return OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)]; // exploratie
+  if (Math.random() < eps) {                                                             // exploratie
+    const o = OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)];
+    b._overweging = { drive, route: "verkennen", keuze: o.id };
+    return o;
+  }
   let best = OBJECTEN[0], bestW = -Infinity;                                             // exploitatie
+  const kand: { obj: string; geloof: number; w: number }[] = [];
   for (const o of OBJECTEN) {
     // geleerd geloof + eigen voorkeur + kleine ruis tegen vastlopen
     const w = breinGeloof(b, drive, o.id) + voorkeurBias(b, o.id) + Math.random() * 0.03;
+    kand.push({ obj: o.id, geloof: breinGeloof(b, drive, o.id), w });
     if (w > bestW) { bestW = w; best = o; }
   }
+  kand.sort((x, y) => y.w - x.w);
+  b._overweging = { drive, route: "afweging", keuze: best.id, kand: kand.slice(0, 2) };
   return best;
 }
 // Erfelijke gewoontes (stap 2): een kind erft het gemengde geloof van beide
@@ -1610,9 +1753,22 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // Hysterese, maar BEGRENSD: wie bij een object bezig is blijft tot de drive is
   // opgelost — behalve als het al te lang (~50s) op hetzelfde podium staat. Dan
   // kiezen we opnieuw (habituatie), zodat niemand eindeloos op één item vastzit.
+  let stemWissel = false;
   if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && (b[b.doel.stat] ?? 100) < ZELFZORG_KLAAR && dwell < 50000) {
-    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst || "zelfzorg", "drive", 40, -0.3);
-    return;
+    // v15: de innerlijke stem kan een vastgehouden taak afbreken als een andere nood
+    // veel erger werd — maar alleen als ze een eigen woord heeft voor wat die nood helpt.
+    const huidig = b[b.doel.stat] ?? 100;
+    const erger = BINNENSTEM && !b.doel.spel ? DRIVE_STATS.filter(d => d !== b.doel.stat)
+      .map(d => ({ d, v: b[d] ?? 100 })).sort((p, q) => p.v - q.v)[0] : null;
+    // Na een wissel beschermt ze de nieuwe taak (STEM_RUST, of tot die nood weer op orde is):
+    // anders springt ze van nood naar nood zonder er één af te maken (run 2 van de toets).
+    const beschermd = b.doel.doorStem && Date.now() - b.doel.doorStem < STEM_RUST && huidig < COMFORT;
+    if (!beschermd && erger && erger.v < WISSEL_DREMPEL && erger.v < huidig - WISSEL_GAT && stemKanAanwijzen(b, erger.d)) {
+      stemWissel = true;   // doorvallen naar een verse keuze; de stem kiest het object
+    } else {
+      if (!b.podium) podiumZet(b, b.doel, b.doel.tekst || "zelfzorg", "drive", 40, -0.3);
+      return;
+    }
   }
   // v11: onderweg naar de spiegel blijven tot ze er is (of ~35s), zodat de test afgaat.
   if (b.doel && b.doel.soort === "spiegelen" && b.pos && afstand2(b.pos, SPIEGEL_POS) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND && dwell < 35000) {
@@ -1630,7 +1786,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // trekt zich terug. ~0.6..1.3, vermenigvuldigt de overschot-kandidaten.
   const gevoelF = Math.max(0.6, Math.min(1.3, 1 + (b.valentie ?? 0) * 0.3));
 
-  type Kand = { doel: any; focus: string; bron: string; sal: number; val: number };
+  type Kand = { doel: any; focus: string; bron: string; sal: number; val: number; stem?: "wissel" | "twijfel" | "schrik" | null };
   const kand: Kand[] = [];
 
   // NOOD — zelfzorg: salience bouwt vloeiend op zodra een bar onder COMFORT zakt.
@@ -1638,9 +1794,15 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   if (drive) {
     const tekort = Math.max(0, COMFORT - drive.v);
     if (tekort > 0) {
+      // v15: bij een conflict kiest de innerlijke stem; anders het gewone brein.
+      //     Ze spreekt pas als deze zelfzorg het podium ook wint (zie onder), en niet
+      //     opnieuw over dezelfde drive binnen STEM_RUST — anders staat ze eindeloos te denken.
+      const recent = b.binnenstem && b.binnenstem.drive === drive.s && Date.now() - b.binnenstem.t < STEM_RUST;
+      const aanl = !BINNENSTEM || (recent && !stemWissel) ? null
+        : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
-        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150 });
+        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
       // verstandiger dan alleen doormodderen — daar vangt het helpen uit §5 haar op.
       const kunnen = competentieVan(b, drive.s);
@@ -1771,6 +1933,15 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   const habit = Math.min(0.55, dwell / 40000 * 0.55);
   if (habit > 0 && b.podium) for (const k of kand) if (k.focus === b.podium.focus) k.sal *= (1 - habit);
   const best = kand.sort((a, c) => c.sal - a.sal)[0];
+  // v15: wint een zelfzorgkeuze mét een conflict, dan beslist de innerlijke stem over het object.
+  if (best.stem && best.doel.soort === "zelfzorg") {
+    const o = soliloquium(b, best.doel.stat, best.stem);
+    Object.assign(best.doel, { obj: o.id, px: o.x, py: o.y, tekst: o.doe }, best.stem === "wissel" ? { doorStem: Date.now() } : {});
+    best.focus = o.doe;
+  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && b._overweging?.drive === best.doel.stat) {
+    verwoordKeuze(b);   // v15 standaard: trouw verwoorden hoe het brein net koos
+  }
+  delete b._overweging;
   podiumZet(b, best.doel, best.focus, best.bron, best.sal, best.val);
 
   // NARRATIEF ZELF (bewustzijn.md stap 7): sterk gevoelde of zelfgekozen momenten
@@ -1800,6 +1971,7 @@ function plekVan(b: any) {
 function beweeg(bottys: any[]) {
   for (const b of bottys) {
     if (b.bezigEi) continue;
+    if (b.denkt) { b.denkt = false; continue; }   // v15: wie nadenkt, staat even stil
     const p = plekVan(b);
     let doelwit: { x: number; y: number } | null = null;
     const soort = b.doel?.soort;
