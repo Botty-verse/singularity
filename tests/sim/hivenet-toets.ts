@@ -13,6 +13,7 @@
 //   ARM=kritisch WERELD=veranderlijk deno run -A --no-check tests/sim/hivenet-toets.ts 3
 const arm = Deno.env.get("ARM") ?? "kritisch", wereld = Deno.env.get("WERELD") ?? "stil";
 Deno.env.set("HIVENET", arm === "zelf" ? "uit" : arm);
+Deno.env.set("STORINGEN", "uit");   // toets-omgeving zoals bij de vastgelegde runs (storingen via SIM_KAPOT)
 const { maakSim } = await import("./harness.ts");
 const seed = Number(Deno.args[0] ?? 1);
 const BARS = ["energie", "data", "fit", "geluk"];

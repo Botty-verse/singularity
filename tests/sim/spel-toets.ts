@@ -17,6 +17,7 @@
 //                de toetsfase (plus: aandeel ongeldige paren met geloof < 0,4).
 //
 //   SPEL_MOTOR=aan deno run -A --no-check tests/sim/spel-toets.ts 3
+Deno.env.set("STORINGEN", "uit"); Deno.env.set("HIVENET", "uit");   // toets-omgeving zoals bij de vastgelegde runs
 import { maakSim } from "./harness.ts";
 
 const seed = Number(Deno.args[0] ?? 1);

@@ -11,6 +11,7 @@ const arm = Deno.env.get("ARM") ?? "met";
 const GEVOEL_OBJ = ["slaapbank", "tuintafel", "puzzel", "prieel"];
 if (arm === "met") Deno.env.set("GEVOEL_DRIVES", "aan"); else Deno.env.set("GEVOEL_DRIVES", "uit");
 if (arm === "zonder") Deno.env.set("SIM_ZONDER_OBJ", GEVOEL_OBJ.join(","));
+Deno.env.set("STORINGEN", "uit"); Deno.env.set("HIVENET", "uit");   // toets-omgeving zoals bij de vastgelegde runs
 const { maakSim } = await import("./harness.ts");
 
 const seed = Number(Deno.args[0] ?? 1);

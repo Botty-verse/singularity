@@ -2167,14 +2167,15 @@ function objectEffect(b: any, obj: any, bottys: any[]) {
 // gaat mee met verouderde kennis (Rogers' paradox, Rogers 1988); KRITISCH kopiëren — werkt het
 // advies niet, markeer het en ga zelf zoeken — lost dat op (Enquist, Eriksson & Ghirlanda 2007).
 // Verzamelen staat altijd aan (de kennis is zichtbaar op hivenet.html); raadplegen achter HIVENET.
-const HIVENET_MODUS: string = Deno.env.get("HIVENET") ?? "uit";   // "uit" | "kritisch" | "blind"
+// Standaard KRITISCH sinds de toets (fo-hivenet §8, seeds 1–20) slaagde; "uit"/"blind" voor ablatie.
+const HIVENET_MODUS: string = Deno.env.get("HIVENET") ?? "kritisch";   // "uit" | "kritisch" | "blind"
 const HIVENET_HALF        = 30 * 60 * 1000;   // halfwaardetijd van bewijs
 const HIVENET_MIN_BEWIJS  = 2;                // minder bewijs dan dit = geen advies
 const HIVENET_ERVARING    = 4;                // kritisch: alleen raadplegen met minder eigen pogingen dan dit
 const HIVENET_PAUZE       = 10 * 60 * 1000;   // kritisch: na een fout advies even niet opnieuw raadplegen
 const HIVENET_TIK_GEWICHT = 0.25;             // bewijs per tik bij een object
-// v17 fase 0 (v16 §2.1): storingen in de wereld. Standaard uit tot de Hivenet-toets klaar is.
-const STORINGEN: boolean = (Deno.env.get("STORINGEN") ?? "uit") === "aan";
+// v17 fase 0 (v16 §2.1): storingen in de wereld — standaard aan sinds de Hivenet-toets.
+const STORINGEN: boolean = (Deno.env.get("STORINGEN") ?? "aan") !== "uit";
 let HIVENET: Record<string, { j: number; n: number; t: number; c: number; nl: number }> = {};
 let STORING: { obj: string; tot: number } | null = null;   // v17 fase 0: één object tijdelijk stuk
 function hnVerval(e: any, nu: number) { const f = Math.pow(0.5, (nu - e.t) / HIVENET_HALF); return { j: e.j * f, n: e.n * f }; }

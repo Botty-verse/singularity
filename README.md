@@ -15,7 +15,7 @@ efficiency. Diversity dies out. Welcome to the Singularity. 🧬
 
 The simulation runs day and night in the cloud, even when nobody is watching.
 
-## 🌍 The Construct — v15 "Soliloquium"
+## 🌍 The Construct — v17 "Hivenet"
 
 The centrepiece is **[`construct.html`](construct.html)**: a side view of the
 classroom in the forest where the Bottys roam live. What lives under the hood:
@@ -44,6 +44,12 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   **v15 "Soliloquium"** *(see [`v15.md`](v15.md))* adds an **inner voice** that puts into
   the Botty's own coined words exactly how it just chose — faithful by construction. A
   voice that *makes* the decision was tested too, and slowed the Bottys down; it stays off.
+  **v16 "Habitat"** *(see [`v16.md`](v16.md))* adds five objects (day bed, garden table,
+  puzzle machine, arbour, climbing stair); learning to use them for feelings is built but off.
+  **v17 "Hivenet"** *(see [`docs/fo-hivenet.md`](docs/fo-hivenet.md))* gives the hive a shared,
+  fading knowledge base on a notice board, plus occasional breakdowns of objects; young Bottys
+  read it and copy *critically* (Rogers' paradox / Enquist et al.). Live at
+  [`hivenet.html`](hivenet.html).
   All tests run in a headless simulation of the real tick (`tests/sim/`).
 - **Sex sprites & gait** — male and female Bottys through all five life stages, with a
   real walk animation and a lying-down sleep pose.

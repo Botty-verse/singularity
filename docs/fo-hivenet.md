@@ -1,6 +1,6 @@
 # Functioneel ontwerp — het Hivenet
 
-> Status: **functioneel ontwerp**, nog geen code. Werktitel van de versie: **v17 "Hivenet"**.
+> Status: **fase 0–2 gebouwd, getoetst en uitgerold — zie §11.** Fase 3–4 (weer, woord) volgen. Werktitel van de versie: **v17 "Hivenet"**.
 > Bouwt voort op v16 "Habitat" (een wereld die verandert); zonder die verandering valt er niets
 > te toetsen (zie §8).
 
@@ -233,3 +233,47 @@ te worden voor verandering.
 - Laland, K. N. (2004). Social learning strategies. *Learning & Behavior*, 32(1), 4–14.
 - Zie ook v13 §5 (theory of mind) en de taalbronnen in `onderzoek.html` voor de bestaande
   culturele overdracht tussen Botty's.
+
+---
+
+## 11. Naschrift — gebouwd, getoetst en uitgerold (12 dec 2026)
+
+**Gebouwd:** fase 0 (storingen: gemiddeld ~1,5× per uur valt één object 10–20 min uit, nooit de
+enige bron), F1 (bijdragen, nalatenschap, halfwaardetijd 30 min), F2 (raadplegen bij het prikbord,
+eigen geloof schuift halverwege), F3 (kritisch/blind), F6 (events, innerlijke stem, 🔧 en 📌 in de
+Construct, `hivenet.html`) en F7 (vlaggen `HIVENET` en `STORINGEN`). Kennis en storing reizen mee in
+`ia_bucket` (geen migratie voor de kennis; `hive_slim` geeft de storing door). Fase 3–4 (echt weer,
+woord van buiten) nog niet: open vraag V1/V2.
+
+**Toets** (`tests/sim/hivenet-toets.ts`, N = 20 seeds 1–20, verzorger aan, 30 min opwarmen + 60 min
+meten met elke 5 min een nieuwkomer):
+
+| wereld | maat | zelf | blind | kritisch | kritisch vs zelf | blind vs zelf | kritisch vs blind |
+|---|---|---|---|---|---|---|---|
+| stil | nieuwkomer kiest verkeerd | 28,5 % | 1,3 % | 8,0 % | 20–0 | 20–0 | 1–19 |
+| stil | gemiddelde bar | 75,8 | 75,6 | 76,0 | 14–6 (p 0,12) | 5–15 (p 0,04) | 15–5 (p 0,04) |
+| veranderlijk | nieuwkomer kiest verkeerd | 33,9 % | 16,5 % | 15,9 % | 19–1 | 20–0 | 10–10 |
+| veranderlijk | fout na een verandering | 22,9 % | 26,7 % | 22,2 % | 10–10 | 7–13 (p 0,26) | 17–3 (p 0,003) |
+| veranderlijk | gemiddelde bar | 75,7 | 75,1 | 75,8 | 13–7 (p 0,26) | 1–19 | 19–1 |
+
+**Oordeel tegen §8:**
+1. Kopiëren versnelt het leren in een stille wereld — **ja**, sterk (20–0 voor beide).
+2. Blind kopiëren is slechter na een verandering — **in richting** (7–13, niet significant), en
+   duidelijk op de bars (1–19). Kritisch is daar niet slechter dan zelf leren (10–10) — **ja**.
+3. Kritisch ≥ zelf op de bars — **niet slechter, maar niet significant beter** (14–6, 13–7). De
+   strenge slaagregel ("significant") is hier dus niet gehaald.
+4. Geen van de zakregels geraakt. Kritisch verslaat blind precies waar Rogers' paradox het
+   voorspelt (na een verandering 17–3, bars 19–1).
+
+**Besluit:** `HIVENET=kritisch` en `STORINGEN=aan` als standaard. Het voordeel zit vooral bij
+nieuwkomers (veel minder fouten); voor de hele hive is het neutraal tot licht positief.
+
+**Kanttekeningen.**
+- In één productie-achtige gezondheidsrun (één seed) lag energie met storingen + Hivenet lager
+  (68 tegen 75). Over 20 seeds in de toets was er geen nadeel op de bars; we houden de energie live
+  in de gaten.
+- Toetsuitslagen horen bij de wereld van hun commit: sinds v16 staan er vijf objecten meer, dus de
+  oudere spel- en stem-toetsen geven nu andere getallen. De oudere toetsen zetten storingen en
+  Hivenet expliciet uit.
+
+Herhalen: `deno run -A --no-check tests/sim/hivenet-rapport.ts 20 1`.
