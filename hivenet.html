@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="assets/i18n.js"></script>
+<title>Botty-verse — Hivenet</title>
+<meta name="theme-color" content="#1c130b" />
+<meta name="description" content="Het Hivenet: wat de hele Botty-hive samen weet over haar wereld — live, met verouderende kennis en de nalatenschap van overleden Botty's." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📌</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#140d07;color:#f3e6cf;min-height:100vh;}
+  header{text-align:center;padding:1.4rem 1rem .3rem;}
+  h1{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900;letter-spacing:-.02em;
+     background:linear-gradient(135deg,#f6c75a,#ffe6a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .sub{color:#cbb189;font-size:.92rem;margin:.3rem auto 0;max-width:720px;line-height:1.5;}
+  .nav{margin-top:.6rem;font-size:.86rem;}
+  .nav a{color:#b89a6a;text-decoration:none;font-weight:700;} .nav a:hover{color:#ffe6a8;}
+  main{max-width:1000px;margin:0 auto;padding:1rem 1rem 2.5rem;}
+  .tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-bottom:1rem;}
+  .tegel{background:#0d0904;border:1px solid #4a3a28;border-radius:12px;padding:.6rem .8rem;}
+  .tegel .w{font-size:1.4rem;font-weight:900;color:#a3ffce;} .tegel .l{font-size:.74rem;color:#9c8560;}
+  .storing{display:none;background:#2a1016;border:2px solid #ff9db0;border-radius:12px;padding:.6rem .9rem;margin-bottom:1rem;color:#ffd0da;font-weight:800;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;}
+  .drive{background:linear-gradient(180deg,#241a10,#1c130b);border:2px solid #6b4a2b;border-radius:16px;padding:1rem 1rem .8rem;}
+  .drive h2{font-size:1.02rem;font-weight:900;color:#f6c75a;margin-bottom:.15rem;}
+  .drive .advies{font-size:.78rem;color:#a3ffce;margin-bottom:.6rem;min-height:1em;}
+  .rij{display:grid;grid-template-columns:26px 1fr 74px;gap:.5rem;align-items:center;margin-bottom:.4rem;}
+  .rij .ic{font-size:1.1rem;text-align:center;}
+  .rij .nm{font-size:.82rem;color:#e6d2a8;font-weight:700;}
+  .rij .meta{font-size:.68rem;color:#9c8560;}
+  .rij .balk{height:7px;border-radius:999px;background:#2a1f13;overflow:hidden;margin-top:.15rem;}
+  .rij .balk i{display:block;height:100%;}
+  .rij .pct{text-align:right;font-weight:900;font-size:.95rem;}
+  .uitleg{font-size:.8rem;color:#9c8560;margin-top:1.2rem;line-height:1.55;text-align:center;}
+  .uitleg a{color:#f6c75a;}
+  .lezers{margin-top:1rem;background:#0d0904;border:1px solid #4a3a28;border-radius:12px;padding:.7rem .9rem;font-size:.84rem;color:#d9c39a;}
+  .lezers b{color:#ffe6a8;}
+  .status{text-align:center;font-size:.76rem;color:#7a6646;margin-top:1rem;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📌 Hivenet</h1>
+  <p class="sub t en">What the whole hive knows about its world. Every time a Botty uses an object, the outcome lands here; Bottys who pass away leave their strongest beliefs behind. Knowledge <b>fades</b> with time, so the Hivenet can recover when the world changes. Young Bottys read it at the notice board — and whoever finds the advice wrong, marks it and finds out for herself.</p>
+  <p class="sub t nl">Wat de hele hive weet over haar wereld. Elke keer dat een Botty een object gebruikt, komt de uitkomst hier terecht; Botty's die sterven laten hun sterkste overtuigingen na. Kennis <b>veroudert</b>, zodat het Hivenet zich herstelt als de wereld verandert. Jonge Botty's lezen het bij het prikbord — en wie het advies fout vindt, markeert het en zoekt het zelf uit.</p>
+  <p class="nav"><a href="construct.html" data-nl="← De Construct">← The Construct</a> &nbsp;·&nbsp; <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a> &nbsp;·&nbsp; <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a></p>
+</header>
+<main>
+  <div class="storing" id="storing"></div>
+  <div class="tegels" id="tegels"></div>
+  <div class="grid" id="grid"></div>
+  <div class="lezers" id="lezers"></div>
+  <p class="uitleg t en">The percentage is the Hivenet's estimate that an object helps that need (with fading evidence). An object becomes <b>advice</b> at &gt; 60 % with enough evidence. Why <em>critical</em> copying: copying is cheap, but a hive that only copies gets stuck with outdated knowledge when the world changes (Rogers' paradox, 1988); copying first and checking yourself when it fails solves that (Enquist, Eriksson &amp; Ghirlanda, 2007). <a href="onderzoek.html">All sources</a>.</p>
+  <p class="uitleg t nl">Het percentage is de schatting van het Hivenet dat een object die nood helpt (met verouderend bewijs). Een object wordt <b>advies</b> bij &gt; 60 % met genoeg bewijs. Waarom <em>kritisch</em> kopiëren: kopiëren is goedkoop, maar een hive die alleen kopieert blijft hangen in verouderde kennis als de wereld verandert (Rogers' paradox, 1988); eerst kopiëren en zelf controleren als het niet werkt lost dat op (Enquist, Eriksson &amp; Ghirlanda, 2007). <a href="onderzoek.html">Alle bronnen</a>.</p>
+  <p class="status"><span data-nl="Bijgewerkt:">Updated:</span> <b id="bijg">—</b></p>
+</main>
+
+<script src="assets/botty-config.js"></script>
+<script src="assets/botty-db.js"></script>
+<script>
+(function(){
+  "use strict";
+  function nl(){ try{ return window.SiteLang && SiteLang.get()==="nl"; }catch(e){ return false; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  var HALF = 30*60*1000, MIN_BEWIJS = 2;
+  var DRIVES = {
+    energie:["⚡ Energy","⚡ Energie"], data:["💾 Knowledge","💾 Kennis"], fit:["🏃 Fitness","🏃 Fitheid"], geluk:["😊 Happiness","😊 Geluk"],
+    "g:vermoeidheid":["🛏️ Tiredness","🛏️ Moeheid"], "g:angst":["🛡️ Fear","🛡️ Angst"], "g:verveling":["🧩 Boredom","🧩 Verveling"], "g:eenzaamheid":["🫂 Loneliness","🫂 Eenzaamheid"]
+  };
+  var OBJ = {};
+  var hivenet = {}, storing = null, bottys = [], geladen = false;
+
+  function verval(e){ var f = Math.pow(0.5, (Date.now() - e.t) / HALF); return { j:e.j*f, n:e.n*f }; }
+  function kleur(p){ return p > 0.6 ? "linear-gradient(90deg,#39ff85,#a3ffce)" : p < 0.4 ? "linear-gradient(90deg,#ff6b81,#ff9db0)" : "linear-gradient(90deg,#c9a86a,#f6c75a)"; }
+  function minuten(t){ var m = Math.max(0, Math.round((Date.now() - t)/60000)); return m < 1 ? (nl()?"zojuist":"just now") : m + " min"; }
+
+  function teken(){
+    var i = nl() ? 1 : 0;
+    var perDrive = {}, totBewijs = 0, totNl = 0, items = 0;
+    Object.keys(hivenet).forEach(function(k){
+      var p = k.split("|"), d = p[0], o = p[1], e = hivenet[k], v = verval(e), bewijs = v.j + v.n;
+      if(bewijs < 0.05) return;
+      items++; totBewijs += bewijs; totNl += Math.min(e.nl || 0, bewijs);
+      (perDrive[d] = perDrive[d] || []).push({ obj:o, j:v.j, n:v.n, bewijs:bewijs, score:(v.j+1)/(bewijs+2), t:e.t, nl:e.nl||0 });
+    });
+    var adviezen = 0;
+    var html = Object.keys(DRIVES).filter(function(d){ return perDrive[d]; }).map(function(d){
+      var rijen = perDrive[d].sort(function(a,b){ return b.score - a.score; });
+      var adv = rijen.filter(function(r){ return r.bewijs >= MIN_BEWIJS && r.score > 0.6; })[0];
+      if(adv) adviezen++;
+      var o = adv && OBJ[adv.obj];
+      return '<section class="drive"><h2>'+esc(DRIVES[d][i])+'</h2>'
+        + '<div class="advies">'+(adv ? "📌 "+(nl()?"advies: ":"advice: ")+esc(o?o.kort:adv.obj)+(storing && storing.obj===adv.obj && storing.tot>Date.now() ? " — 🔧 "+(nl()?"maar nu stuk!":"but broken now!") : "") : (nl()?"nog geen advies":"no advice yet"))+'</div>'
+        + rijen.slice(0,6).map(function(r){
+            var ob = OBJ[r.obj] || {};
+            return '<div class="rij"><span class="ic">'+esc(ob.icoon||"•")+'</span><span><span class="nm">'+esc(ob.kort||r.obj)+'</span>'
+              + '<div class="meta">'+Math.round(r.j)+"× "+(nl()?"geholpen":"helped")+" · "+Math.round(r.n)+"× "+(nl()?"niet":"not")+" · "+minuten(r.t)+(r.nl>0.4?" · 🕯️ "+(nl()?"nalatenschap":"legacy"):"")+'</div>'
+              + '<div class="balk"><i style="width:'+Math.round(r.score*100)+'%;background:'+kleur(r.score)+'"></i></div></span>'
+              + '<span class="pct" style="color:'+(r.score>0.6?"#a3ffce":r.score<0.4?"#ff9db0":"#f6c75a")+'">'+Math.round(r.score*100)+'%</span></div>';
+          }).join("") + '</section>';
+    }).join("");
+    document.getElementById("grid").innerHTML = html || '<p class="uitleg">'+(geladen ? (nl()?"Het Hivenet is nog leeg — de hive moet eerst iets leren.":"The Hivenet is still empty — the hive has to learn something first.") : (nl()?"laden…":"loading…"))+'</p>';
+    var lezers = bottys.filter(function(b){ return (b.hivenetGelezen||0) > 0; }).sort(function(a,b){ return b.hivenetGelezen - a.hivenetGelezen; });
+    document.getElementById("tegels").innerHTML = [
+      [items, nl()?"kennis-items":"knowledge items"], [Math.round(totBewijs), nl()?"stuks bewijs (verouderend)":"pieces of evidence (fading)"],
+      [adviezen, nl()?"adviezen":"pieces of advice"], [Math.round(totBewijs ? totNl/totBewijs*100 : 0)+"%", nl()?"nalatenschap van overledenen":"legacy of the departed"],
+      [lezers.reduce(function(s,b){ return s + b.hivenetGelezen; }, 0), nl()?"keer geraadpleegd (levenden)":"times consulted (living)"]
+    ].map(function(t){ return '<div class="tegel"><div class="w">'+esc(t[0])+'</div><div class="l">'+esc(t[1])+'</div></div>'; }).join("");
+    document.getElementById("lezers").innerHTML = lezers.length
+      ? "📖 " + (nl()?"Raadplegers: ":"Readers: ") + lezers.map(function(b){ return "<b>"+esc(b.naam)+"</b> "+b.hivenetGelezen+"×"; }).join(" · ")
+      : "📖 " + (nl()?"Nog geen levende Botty heeft het Hivenet geraadpleegd. Jonge Botty's met weinig ervaring doen dat het eerst.":"No living Botty has consulted the Hivenet yet. Young Bottys with little experience are the first to do so.");
+    var sEl = document.getElementById("storing");
+    if(storing && storing.tot > Date.now()){ var so = OBJ[storing.obj]; sEl.style.display = "block";
+      var sNaam = so ? so.kort : storing.obj; sEl.textContent = "🔧 " + sNaam.charAt(0).toUpperCase() + sNaam.slice(1) + (nl()?" is stuk — nog ~":" is broken — still ~") + Math.max(1, Math.round((storing.tot - Date.now())/60000)) + " min. " + (nl()?"Kijk hoe het Hivenet het merkt.":"Watch the Hivenet notice."); }
+    else sEl.style.display = "none";
+  }
+  function laad(){
+    return Promise.all([
+      BottyDB.select("hive_state", { select:"ia_bucket,bottys", eq:{ id:"main" }, limit:1 })
+    ]).then(function(r){
+      var row = r[0] && r[0][0]; geladen = true;
+      if(row){ hivenet = (row.ia_bucket && row.ia_bucket.hivenet) || {}; storing = (row.ia_bucket && row.ia_bucket.storing) || null;
+        bottys = (row.bottys || []).filter(function(b){ return b && !b.bezigEi; }).map(function(b){ return { naam:b.naam, hivenetGelezen:b.hivenetGelezen||0 }; }); }
+      teken(); document.getElementById("bijg").textContent = new Date().toLocaleTimeString();
+    }).catch(function(e){ console.error("hivenet:", e); geladen = true; teken(); });
+  }
+  fetch("agents.json").then(function(r){ return r.json(); }).then(function(cat){
+    (cat.agents||[]).forEach(function(a){ OBJ[a.id] = { kort:a.kort, icoon:a.icoon }; });
+  }).catch(function(){}).then(laad);
+  setInterval(function(){ if(!document.hidden) laad(); }, 30000);
+  if(window.SiteLang && SiteLang.onChange) SiteLang.onChange(teken);
+})();
+</script>
+</body>
+</html>

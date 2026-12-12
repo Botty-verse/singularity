@@ -52,7 +52,10 @@ const MAX_CATCHUP_TICKS = 5000;
 function aiZorg(): boolean { return (Deno.env.get("SIM_AI_ZORG") ?? "aan") !== "uit"; }
 // Idem: SIM_KAPOT=objId[,objId] laat een object tijdelijk niets meer opleveren ("de wereld
 // verandert") — de toets van v14 §3 meet daarmee hoe snel een Botty een alternatief vindt.
-function simKapot(objId: string): boolean { const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId); }
+function simKapot(objId: string): boolean {
+  if (STORING && STORING.obj === objId && Date.now() < STORING.tot) return true;   // v17: echte storing in de wereld
+  const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId);
+}
 // Inteelt: ouders met een kleinere genetische afstand dan dit krijgen een
 // zwakker, vaker ziek kind (inteelt-depressie). Schaal: Manhattan over 16 genen.
 const INTEELT_DREMPEL      = 170;
@@ -98,6 +101,7 @@ const OBJECTEN_FALLBACK = [
   { id: "stolp",      stat: "geluk",  kort: "de stolp",        x: 1000, y: 250, icoon: "🔬", doe: "turen naar het wezen in de stolp", actie: "tuurt gefascineerd naar het wezen onder de stolp", leer: "het wezen onder de stolp me boeit" },
 ];
 let OBJECTEN: any[] = OBJECTEN_FALLBACK;
+let HIVENET_PLEK = { x: 680, y: 250 };   // v17: het prikbord (agents.json functie "hivenet")
 
 // Centrale agent-laag laden (één keer per cold start). agents.json → sim-vorm.
 const AGENTS_URL = "https://hive.ramonmoorlag.nl/agents.json";
@@ -113,6 +117,8 @@ try {
         gevoel: a.gevoel, voorwaarde: a.voorwaarde, bijeffect: a.bijeffect, factor: a.factor, kost: a.kost,
         x: a.sim.x, y: a.sim.y }));
     if (geladen.length >= 4) OBJECTEN = geladen;   // sanity: nooit een lege wereld
+    const pb = (cat.agents || []).find((a: any) => a && a.functie === "hivenet" && a.sim);
+    if (pb) HIVENET_PLEK = { x: pb.sim.x, y: pb.sim.y };
   }
 } catch (_) { /* fallback blijft staan */ }
 
@@ -1777,6 +1783,11 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
       return;
     }
   }
+  // v17: onderweg naar het prikbord blijven tot ze er is (of ~40s).
+  if (b.doel && b.doel.soort === "raadplegen" && dwell < 40000) {
+    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst, "drive", 35, -0.2);
+    return;
+  }
   // v11: onderweg naar de spiegel blijven tot ze er is (of ~35s), zodat de test afgaat.
   if (b.doel && b.doel.soort === "spiegelen" && b.pos && afstand2(b.pos, SPIEGEL_POS) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND && dwell < 35000) {
     if (!b.podium) podiumZet(b, b.doel, "in de spiegel kijken", "dwaling", 30, 0.2);
@@ -1822,6 +1833,11 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
         : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
       overwegingen[drive.s] = b._overweging;
+      if (hnMagRaadplegen(b, drive.s)) {
+        // v17: eerst even kijken wat de hive weet
+        kand.push({ doel: { soort: "raadplegen", drive: drive.s, px: HIVENET_PLEK.x, py: HIVENET_PLEK.y, tekst: "het Hivenet raadplegen" },
+          focus: "het Hivenet raadplegen", bron: "drive", sal: 12 + tekort * 1.4, val: -0.2 - tekort / 150, stem: null });
+      } else
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
         focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
@@ -2006,7 +2022,7 @@ function beweeg(bottys: any[]) {
       if (ander) doelwit = plekVan(ander);
     } else if (soort === "herstellen" || soort === "bijkomen" || soort === "slapen") {
       doelwit = RUSTPLEK;
-    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen") && typeof b.doel.px === "number") {
+    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen" || soort === "raadplegen") && typeof b.doel.px === "number") {
       doelwit = { x: b.doel.px, y: b.doel.py };
     }
     // dwalen / geen doelwit → rustige dwaaltocht
@@ -2143,6 +2159,89 @@ function objectEffect(b: any, obj: any, bottys: any[]) {
   }
 }
 
+// ── v17 "Hivenet" — de gedeelde kennis van de hive (docs/fo-hivenet.md) ─────────────
+// Elke zelfzorg-uitkomst gaat als bewijs naar een gedeelde kennisbank ("boekenkast hielp
+// tegen leerhonger"); overleden Botty's laten hun sterkste overtuigingen na. Bewijs veroudert
+// (halfwaardetijd), zodat het Hivenet zich herstelt als de wereld verandert. Een Botty met weinig
+// eigen ervaring kan het raadplegen bij het prikbord. Kopiëren is goedkoop, maar wie blind kopieert
+// gaat mee met verouderde kennis (Rogers' paradox, Rogers 1988); KRITISCH kopiëren — werkt het
+// advies niet, markeer het en ga zelf zoeken — lost dat op (Enquist, Eriksson & Ghirlanda 2007).
+// Verzamelen staat altijd aan (de kennis is zichtbaar op hivenet.html); raadplegen achter HIVENET.
+const HIVENET_MODUS: string = Deno.env.get("HIVENET") ?? "uit";   // "uit" | "kritisch" | "blind"
+const HIVENET_HALF        = 30 * 60 * 1000;   // halfwaardetijd van bewijs
+const HIVENET_MIN_BEWIJS  = 2;                // minder bewijs dan dit = geen advies
+const HIVENET_ERVARING    = 4;                // kritisch: alleen raadplegen met minder eigen pogingen dan dit
+const HIVENET_PAUZE       = 10 * 60 * 1000;   // kritisch: na een fout advies even niet opnieuw raadplegen
+const HIVENET_TIK_GEWICHT = 0.25;             // bewijs per tik bij een object
+// v17 fase 0 (v16 §2.1): storingen in de wereld. Standaard uit tot de Hivenet-toets klaar is.
+const STORINGEN: boolean = (Deno.env.get("STORINGEN") ?? "uit") === "aan";
+let HIVENET: Record<string, { j: number; n: number; t: number; c: number; nl: number }> = {};
+let STORING: { obj: string; tot: number } | null = null;   // v17 fase 0: één object tijdelijk stuk
+function hnVerval(e: any, nu: number) { const f = Math.pow(0.5, (nu - e.t) / HIVENET_HALF); return { j: e.j * f, n: e.n * f }; }
+function hnBijdrage(drive: string, obj: string, ja: boolean, gewicht = HIVENET_TIK_GEWICHT, nalatenschap = false) {
+  const k = drive + "|" + obj, nu = Date.now();
+  const e = HIVENET[k] || { j: 0, n: 0, t: nu, c: 0, nl: 0 };
+  const v = hnVerval(e, nu);
+  e.j = v.j + (ja ? gewicht : 0); e.n = v.n + (ja ? 0 : gewicht); e.t = nu; e.c = (e.c || 0) + 1;
+  if (nalatenschap) e.nl = (e.nl || 0) + gewicht;
+  HIVENET[k] = e;
+}
+// Advies voor een drive: het object met de hoogste (Laplace-)kans op helpen, mits genoeg bewijs.
+function hnAdvies(drive: string): { obj: string; score: number; bewijs: number; ja: number } | null {
+  const nu = Date.now(); let best: any = null;
+  for (const o of OBJECTEN) {
+    const e = HIVENET[drive + "|" + o.id]; if (!e) continue;
+    const v = hnVerval(e, nu), bewijs = v.j + v.n;
+    if (bewijs < HIVENET_MIN_BEWIJS) continue;
+    const score = (v.j + 1) / (bewijs + 2);
+    if (!best || score > best.score) best = { obj: o.id, score, bewijs, ja: v.j };
+  }
+  return best && best.score > 0.6 ? best : null;
+}
+function hnMagRaadplegen(b: any, drive: string): boolean {
+  if (HIVENET_MODUS === "uit" || isGevoel(drive)) return false;
+  if (!hnAdvies(drive)) return false;
+  const eigen = b.hivenet?.[drive], nu = Date.now();
+  if (HIVENET_MODUS === "blind") return !(eigen && nu - eigen.t < 60000);   // blind: altijd, hooguit 1×/min
+  if ((b.breinN?.[drive] ?? 0) >= HIVENET_ERVARING) return false;          // kritisch: alleen bij weinig ervaring
+  return !(eigen && eigen.gefaald && nu - eigen.t < HIVENET_PAUZE);
+}
+// Kennis op orde houden: verval toepassen, bijna-lege items weg, getallen afronden.
+function hnOpschonen() {
+  const nu = Date.now(), uit: typeof HIVENET = {};
+  for (const k of Object.keys(HIVENET)) {
+    const e = HIVENET[k], v = hnVerval(e, nu);
+    if (v.j + v.n < 0.05) continue;
+    uit[k] = { j: +v.j.toFixed(3), n: +v.n.toFixed(3), t: nu, c: e.c || 0, nl: +((e.nl || 0)).toFixed(2) };
+  }
+  HIVENET = uit;
+}
+// Bij het prikbord: lees het advies, schuif het eigen geloof die kant op, en ga erheen.
+function raadpleegRonde(bottys: any[], events: object[] | null) {
+  for (const b of bottys) {
+    if (b.bezigEi || !b.pos || b.doel?.soort !== "raadplegen") continue;
+    if (afstand2(b.pos, HIVENET_PLEK) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
+    const d = b.doel.drive, adv = hnAdvies(d);
+    const o = adv && OBJECTEN.find((x: any) => x.id === adv.obj);
+    if (!adv || !o) { b.doel = null; continue; }
+    b.brein = b.brein || {}; b.brein[d] = b.brein[d] || {};
+    const oud = b.brein[d][o.id] ?? BREIN_NEUTRAAL;
+    // blind neemt het advies over; kritisch schuift halverwege (eigen ervaring blijft wegen)
+    b.brein[d][o.id] = +(HIVENET_MODUS === "blind" ? Math.max(oud, adv.score) : oud + 0.5 * (adv.score - oud)).toFixed(3);
+    b.hivenet = b.hivenet || {};
+    b.hivenet[d] = { obj: o.id, t: Date.now(), gefaald: false };
+    b.hivenetGelezen = (b.hivenetGelezen || 0) + 1;
+    const lbl = stemWoord(b, o.id) || o.kort, v = stemVorm(b) === "verdicht";
+    b.binnenstem = { t: Date.now(), aanleiding: "hivenet", drive: d, vorm: stemVorm(b), beslissend: false, stappen: [
+      { soort: "benoem", tekst: v ? (DRIVE_KORT[d] || d) + "…" : "Ik heb " + (DRIVE_LABEL[d] || d) + "." },
+      { soort: "weeg", obj: o.id, waarde: +adv.score.toFixed(2), tekst: "Hivenet zegt: " + lbl + "." },
+      { soort: "besluit", obj: o.id, tekst: v ? "proberen." : "Dat ga ik proberen!" }] };
+    b.doel = { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 };
+    if (events && Math.random() < 0.4) events.push({ soort: "hivenet", naam: b.naam, label: "📌", kleur: "#f6c75a", animeer: true,
+      tekst: "📌 <b>" + b.naam + "</b> raadpleegt het Hivenet: " + o.kort + " (" + Math.round(adv.ja) + "× geholpen)" });
+  }
+}
+
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
   let gemeld = false;
   for (const b of bottys) {
@@ -2176,6 +2275,21 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
       b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) + (verrassing < 0.15 ? 1.4 : -Math.min(4, verrassing * 5)));
 
       breinLeer(b, drive, obj.id, beloond);
+      hnBijdrage(drive, obj.id, beloond);          // v17: de uitkomst gaat naar het Hivenet
+      // v17 kritisch kopiëren: werkt gekopieerd advies niet, markeer het en ga zelf zoeken
+      const hn = b.hivenet?.[drive];
+      if (hn && hn.obj === obj.id && !hn.gefaald && Date.now() - hn.t < HIVENET_PAUZE) {
+        if (beloond) hn.gelukt = true;
+        else if (HIVENET_MODUS === "kritisch" && !hn.gelukt) {
+          hn.gefaald = true; hn.t = Date.now();
+          b.binnenstem = { t: Date.now(), aanleiding: "hivenet-fout", drive, vorm: stemVorm(b), beslissend: false, stappen: [
+            { soort: "benoem", tekst: (stemWoord(b, obj.id) || obj.kort) + "? nee." },
+            { soort: "besluit", tekst: stemVorm(b) === "verdicht" ? "Hivenet mis. zelf zoeken." : "Het Hivenet had het mis. Ik zoek het zelf uit." }] };
+          if (events && Math.random() < 0.5) events.push({ soort: "hivenet", naam: b.naam, label: "🤔", kleur: "#c9a86a", animeer: false,
+            tekst: "🤔 <b>" + b.naam + "</b>: het Hivenet had het mis over " + obj.kort + " — ze zoekt het zelf uit" });
+          b.doel = null; continue;
+        }
+      }
       onthoudEpisode(b, drive, obj.id, beloond);   // v13 §6: de concrete ervaring zelf
       competentieUpdate(b, drive, beloond);        // v13 §7b: en wat het zegt over haar kunnen
       b.stemming = klem((b.stemming ?? 50) + (beloond ? 1.5 : 0.2));
@@ -2739,7 +2853,7 @@ function slankeBottys(bottys: any[]): any[] {
 // Live-sync: i.p.v. postgres_changes (dat élke keer de vólle rij naar iedere kijker
 // duwt) sturen we per tick een slank snapshot via broadcast. ~75-80% minder egress.
 async function broadcastState(bottys: any[], eieren: any[], acties: number, firstOpened: number, lastKweek: any, egress?: any) {
-  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress };
+  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress, storing: STORING };
   try {
     await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
       method: "POST",
@@ -2870,9 +2984,17 @@ Deno.serve(async (req) => {
   // A1: oplopende globale tick-teller voor de halfwaardetijd-maskers. Opgeslagen in
   // ia_bucket.tick (jsonb, geen migratie); loopt ook in de catch-up-lus door.
   const vorigeTick = Number((state as any)?.ia_bucket?.tick);
+  // v17: de gedeelde kennis en de huidige storing reizen mee in ia_bucket (jsonb, geen migratie)
+  HIVENET = { ...(((state as any)?.ia_bucket?.hivenet) || {}) };
+  STORING = ((state as any)?.ia_bucket?.storing && (state as any).ia_bucket.storing.tot > nu) ? (state as any).ia_bucket.storing : null;
   let tickTeller: number = Number.isFinite(vorigeTick) ? vorigeTick : 0;
   const events: object[] = [];
   let lastKweek: any = null;
+  { // v17: een afgelopen storing melden
+    const oud = (state as any)?.ia_bucket?.storing;
+    if (oud && oud.tot <= nu) { const o = OBJECTEN.find((x: any) => x.id === oud.obj);
+      if (o) events.push({ soort: "storing-voorbij", obj: o.id, label: "✅", kleur: "#7fffb0", tekst: "✅ " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " werkt weer" }); }
+  }
 
   // Catch-up ticks
   for (let t = 0; t < gemist - 1; t++) {
@@ -2895,6 +3017,16 @@ Deno.serve(async (req) => {
   }
 
   if (gemist >= 1) {
+    // v17 fase 0 — een wereld die verandert: af en toe valt één object even uit
+    // (gemiddeld ~1,5× per uur, 10–20 min), nooit de enige bron van een behoefte.
+    if (STORINGEN && !STORING && Math.random() < 1 - Math.exp(-gemist / 2400)) {
+      const kandidaten = OBJECTEN.filter((o: any) => o.stat && OBJECTEN.filter((x: any) => x.stat === o.stat).length >= 2);
+      const o = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+      if (o) {
+        STORING = { obj: o.id, tot: nu + (10 + Math.random() * 10) * 60000 };
+        events.push({ soort: "storing", obj: o.id, label: "🔧", kleur: "#ff9db0", tekst: "🔧 " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " is even stuk" });
+      }
+    }
     // Actieve tick — eerst vormt elke Botty zijn eigen doel (Laag 3), zodat de
     // zorg/keuzes hieronder ernaar kunnen luisteren.
     bottys.forEach(b => { if (!b.bezigEi) kiesDoel(b, { anderen: bottys }); });
@@ -2904,6 +3036,7 @@ Deno.serve(async (req) => {
     try {
       beweeg(bottys);
       zelfzorgRonde(bottys, events);
+      raadpleegRonde(bottys, events);     // v17: Hivenet raadplegen bij het prikbord
       smetRonde(bottys);
       spiegelRonde(bottys, events);
       merkBijAnderRonde(bottys, events);
@@ -3111,6 +3244,13 @@ Deno.serve(async (req) => {
         const piekIQ = Math.round(g.piekIQ ?? dode.iq ?? 100);
         const kinderen = g.kinderen ?? 0;
         const woorden = dode.lexicon ? Object.keys(dode.lexicon).length : 0;
+        // v17: nalatenschap — haar sterkste overtuigingen gaan naar het Hivenet
+        try {
+          for (const d of Object.keys(dode.brein || {})) for (const oid of Object.keys(dode.brein[d] || {})) {
+            const w = dode.brein[d][oid];
+            if (w > 0.7) hnBijdrage(d, oid, true, 0.5, true); else if (w < 0.3) hnBijdrage(d, oid, false, 0.5, true);
+          }
+        } catch (_) { /* nalatenschap mag sterven niet breken */ }
         grafschriften.push({
           bid: dode.bid ?? null, naam: dode.naam, generatie: dode.generatie ?? 1,
           geboren: dode.geboren ? new Date(dode.geboren).toISOString() : null,
@@ -3461,7 +3601,8 @@ Deno.serve(async (req) => {
       last_updated_at: nu,
       last_kweek: lastKweek,
       eieren,
-      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller },
+      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
+        hivenet: (hnOpschonen(), HIVENET), storing: STORING },
       },
     });
     if (commitError) throw new Error("hive commit failed");

@@ -620,6 +620,7 @@
   <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a>
   <a href="evolutie.html" data-nl="📈 Evolutie">📈 Evolution</a>
   <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a>
+  <a href="hivenet.html" data-nl="📌 Hivenet">📌 Hivenet</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
   <a href="verhaal.html" data-nl="📖 Verhalen uit de hive">📖 Tales of the Hive</a>
@@ -865,6 +866,21 @@
   // realtime-push) verdubbelt de egress. Daarom halen we hem alleen bij het openen
   // op en verwerken we live-updates verder via de realtime-subscription (zie onder).
   var laatsteStaat = 0;
+  // v17: een object in storing krijgt een 🔧 en wordt grijzer.
+  var storingObj = null;
+  function toonStoring(st){
+    var nieuw = st && st.obj && st.tot > Date.now() ? st.obj : null;
+    if(nieuw === storingObj) return;
+    if(storingObj && objImg[storingObj]){ objImg[storingObj].style.filter = ""; var oudIc = document.getElementById("storing-ic"); if(oudIc) oudIc.remove(); }
+    storingObj = nieuw;
+    if(nieuw && objImg[nieuw]){
+      var im = objImg[nieuw]; im.style.filter = "grayscale(.85) brightness(.7)";
+      var t = document.createElementNS(SVGNS,"text"); t.id = "storing-ic";
+      t.setAttribute("x", +im.getAttribute("x") + (+im.getAttribute("width"))/2); t.setAttribute("y", +im.getAttribute("y") - 6);
+      t.setAttribute("text-anchor","middle"); t.setAttribute("style","font:22px sans-serif"); t.textContent = "🔧";
+      document.getElementById("objectlaag").appendChild(t);
+    }
+  }
   function toonState(nieuweBottys, nieuweEieren){
     laatsteStaat = Date.now();
     if(nieuweBottys) bottys = nieuweBottys.filter(function(b){ return b && b.naam; });
@@ -888,6 +904,7 @@
         if(res.error || !res.data) return;
         if(res.data.egress) hiveEgress = res.data.egress;
         toonState(res.data.bottys || [], res.data.eieren || []);
+        try { toonStoring(res.data.storing); } catch(e){}
       });
   }
   // Egress-meter (server telt payload×kijkers in ia_bucket.egress; hier tonen).
@@ -1128,6 +1145,10 @@
       var poi = POIS[b.doel.poi];
       if(poi){ var r1 = naarBron(nd, { x:poi.x, niveau:poi.niveau }, lane*95); niv = r1.niv; x = r1.x; }
       else { var tn = thuis(b); niv = tn.niveau; x = tn.x + lane*160; }
+    } else if(soort==="raadplegen"){
+      // v17: naar het prikbord (het Hivenet)
+      var pb = OBJECTEN.filter(function(z){ return z.id==="prikbord"; })[0];
+      if(pb){ var rp = naarBron(nd, pb, lane*70); niv = rp.niv; x = rp.x; }
     } else if(soort==="spiegelen"){
       niv = 1; x = SPIEGEL.cx + lane*36;   // vóór de spiegel gaan staan
     } else if(soort==="bijkomen" || soort==="herstellen" || soort==="slapen"){
@@ -2117,10 +2138,12 @@
   var STEM_ROUTE = {
     nl:{ instinct:"route: instinct — een vastgelegde gewoonte", herinnering:"route: herinnering — één ervaring beslist",
          verkennen:"route: verkennen — ze weet het niet en probeert iets", afweging:"route: afweging — twee opties tegen elkaar",
-         wissel:"de stem breekt een taak af", twijfel:"de stem beslist bij twijfel", schrik:"de stem beslist na een schrik" },
+         wissel:"de stem breekt een taak af", twijfel:"de stem beslist bij twijfel", schrik:"de stem beslist na een schrik",
+         hivenet:"route: Hivenet — ze leest wat de hive weet", "hivenet-fout":"het Hivenet had het mis — ze zoekt het zelf uit" },
     en:{ instinct:"route: instinct — a consolidated habit", herinnering:"route: memory — one experience decides",
          verkennen:"route: exploring — unsure, she tries something", afweging:"route: weighing — two options compared",
-         wissel:"the voice breaks off a task", twijfel:"the voice decides when in doubt", schrik:"the voice decides after a fright" } };
+         wissel:"the voice breaks off a task", twijfel:"the voice decides when in doubt", schrik:"the voice decides after a fright",
+         hivenet:"route: Hivenet — she reads what the hive knows", "hivenet-fout":"the Hivenet was wrong — she finds out herself" } };
   var stemGetekend = null;
   function tekenStem(b){
     var el = document.getElementById("kit-stem"), st = b && b.binnenstem;
@@ -2302,7 +2325,7 @@
   // velden). Het breinpaneel haalt die zware data on-demand op voor de selectie.
   supabase.channel("hive-live")
     .on("broadcast", { event:"state" },
-        function(msg){ var p = msg.payload; if(p && p.bottys){ if(p.egress) hiveEgress = p.egress; toonState(p.bottys, p.eieren); } })
+        function(msg){ var p = msg.payload; if(p && p.bottys){ if(p.egress) hiveEgress = p.egress; toonState(p.bottys, p.eieren); try { toonStoring(p.storing); } catch(e){} } })
     .subscribe();
   // Ververs de brein-detaildata zolang er een Botty geselecteerd is (laag tempo —
   // leren gaat langzaam). Zonder selectie geen enkele extra fetch.
