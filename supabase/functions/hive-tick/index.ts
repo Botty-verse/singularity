@@ -106,16 +106,20 @@ try {
   if (r.ok) {
     const cat = await r.json();
     const geladen = (cat.agents || [])
-      .filter((a: any) => a && a.id && a.stat && a.sim)
+      .filter((a: any) => a && a.id && (a.stat || a.gevoel) && a.sim)
       .map((a: any) => ({ id: a.id, stat: a.stat, kort: a.kort, icoon: a.icoon,
         doe: a.doe, actie: a.actie, leer: a.leer, klasse: a.klasse,
+        // v16: gevoel-objecten en profielen (zie v16.md §2.2–2.3)
+        gevoel: a.gevoel, voorwaarde: a.voorwaarde, bijeffect: a.bijeffect, factor: a.factor, kost: a.kost,
         x: a.sim.x, y: a.sim.y }));
     if (geladen.length >= 4) OBJECTEN = geladen;   // sanity: nooit een lege wereld
   }
 } catch (_) { /* fallback blijft staan */ }
 
 const DRIVE_STATS: string[] = ["energie", "data", "fit", "geluk"];
-const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid" };
+const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid",
+  // v16: gevoelens als leerbare drives
+  "g:vermoeidheid": "moeheid", "g:angst": "angst", "g:verveling": "verveling", "g:eenzaamheid": "eenzaamheid" };
 const ZELFZORG_START = 55;   // laagste bar hieronder → zelf naar een object
 const ZELFZORG_KLAAR = 80;   // bar hierboven → klaar, weer wat anders gaan doen
 const COMFORT = 60;          // bewustzijn.md stap 1 — boven dit voelt een drive 'op orde';
@@ -319,6 +323,8 @@ function spelGewicht(b: any, drive: string, objId: string): number {
   const onzeker = 1 - Math.abs(breinGeloof(b, drive, objId) - BREIN_NEUTRAAL) * 2;   // 1 = nooit geprobeerd
   return leerwinst + (1 - competentieVan(b, drive)) * SPEL_GAT_K * onzeker;
 }
+// v16: met gevoel-drives aan oefent spel ook "welk object helpt tegen welk gevoel".
+function spelDrives(): string[] { return GEVOEL_DRIVES ? [...DRIVE_STATS, ...GEVOELENS.map(g => "g:" + g)] : DRIVE_STATS; }
 // Kies een (drive, object)-paar om mee te spelen, of null als er niets te leren valt.
 function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
   const bekend = new Set<string>(Object.keys(b.zelfzorgGeleerd || {}));
@@ -327,7 +333,7 @@ function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
   let som = 0;
   for (const id of bekend) {
     const o = OBJECTEN.find((z: any) => z.id === id); if (!o) continue;
-    for (const d of DRIVE_STATS) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
+    for (const d of spelDrives()) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
   }
   if (!paren.length) return null;
   let r = Math.random() * som;
@@ -359,7 +365,8 @@ const TWIJFEL_PLAUSIBEL = 0.55; // beide opties moeten ergens op rusten (boven n
 const STEM_RUST       = 30000;  // niet opnieuw over dezelfde drive nadenken binnen 30 s
 // Toets-arm "woordenloos" (v15 §3, arm C): de stem werkt, maar zonder eigen woorden.
 function stemWoordenloos(): boolean { return Deno.env.get("SIM_WOORDENLOOS") === "aan"; }
-const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber" };
+const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber",
+  "g:vermoeidheid": "slaap", "g:angst": "bang", "g:verveling": "saai", "g:eenzaamheid": "alleen" };
 function stemVorm(b: any): "hardop" | "uitgebreid" | "verdicht" {
   const s = huidigeStage(b);
   if (s === "born" || s === "young") return "hardop";
@@ -1754,10 +1761,10 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // opgelost — behalve als het al te lang (~50s) op hetzelfde podium staat. Dan
   // kiezen we opnieuw (habituatie), zodat niemand eindeloos op één item vastzit.
   let stemWissel = false;
-  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && (b[b.doel.stat] ?? 100) < ZELFZORG_KLAAR && dwell < 50000) {
+  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && driveWaarde(b, b.doel.stat) < ZELFZORG_KLAAR && dwell < 50000) {
     // v15: de innerlijke stem kan een vastgehouden taak afbreken als een andere nood
     // veel erger werd — maar alleen als ze een eigen woord heeft voor wat die nood helpt.
-    const huidig = b[b.doel.stat] ?? 100;
+    const huidig = driveWaarde(b, b.doel.stat);
     const erger = BINNENSTEM && !b.doel.spel ? DRIVE_STATS.filter(d => d !== b.doel.stat)
       .map(d => ({ d, v: b[d] ?? 100 })).sort((p, q) => p.v - q.v)[0] : null;
     // Na een wissel beschermt ze de nieuwe taak (STEM_RUST, of tot die nood weer op orde is):
@@ -1788,6 +1795,19 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
 
   type Kand = { doel: any; focus: string; bron: string; sal: number; val: number; stem?: "wissel" | "twijfel" | "schrik" | null };
   const kand: Kand[] = [];
+  const overwegingen: Record<string, any> = {};   // v15/v16: per drive hoe het brein koos (voor de trouwe stem)
+
+  // v16 §2.2: een sterk gevoel wordt een kandidaat-doel, net als een tekort aan een bar.
+  if (GEVOEL_DRIVES && b.chem) {
+    const g = GEVOELENS.map(x => ({ x, v: b.chem[x] ?? 0 })).sort((p, q) => q.v - p.v)[0];
+    if (g && g.v > GEVOEL_DREMPEL) {
+      const d = "g:" + g.x, teveel = g.v - GEVOEL_DREMPEL;
+      const o = kiesObjectVoor(b, d);
+      overwegingen[d] = b._overweging;
+      kand.push({ doel: { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
+        focus: o.doe, bron: "drive", sal: 10 + teveel * 1.2, val: -0.2 - teveel / 200, stem: null });
+    }
+  }
 
   // NOOD — zelfzorg: salience bouwt vloeiend op zodra een bar onder COMFORT zakt.
   const drive = DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100 })).sort((p, q) => p.v - q.v)[0];
@@ -1801,6 +1821,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
       const aanl = !BINNENSTEM || (recent && !stemWissel) ? null
         : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
+      overwegingen[drive.s] = b._overweging;
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
         focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
@@ -1890,7 +1911,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     const geleerd = Object.keys(b.zelfzorgGeleerd);
     if (geleerd.length) {
       const o = OBJECTEN.find(z => z.id === geleerd[Math.floor(Math.random() * geleerd.length)]);
-      if (o) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
+      if (o && o.stat) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
         focus: "spelen met " + o.kort, bron: "dwaling",
         sal: (10 + 22 * T.nieuwsgierig) * overF * gevoelF * bereikbaar(b, o.x, o.y), val: 0.6 });
     }
@@ -1938,7 +1959,8 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     const o = soliloquium(b, best.doel.stat, best.stem);
     Object.assign(best.doel, { obj: o.id, px: o.x, py: o.y, tekst: o.doe }, best.stem === "wissel" ? { doorStem: Date.now() } : {});
     best.focus = o.doe;
-  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && b._overweging?.drive === best.doel.stat) {
+  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && overwegingen[best.doel.stat]) {
+    b._overweging = overwegingen[best.doel.stat];
     verwoordKeuze(b);   // v15 standaard: trouw verwoorden hoe het brein net koos
   }
   delete b._overweging;
@@ -2029,7 +2051,7 @@ const ZELFZORG_TEMPO = 7;   // punten per tick; AI-zorg (14-18 per beurt) blijft
 // dus de uitkomst is "zou dit helpen tegen …?" — oefenen zonder inzet.
 function speelProefje(b: any, obj: any, events: object[] | null) {
   const drive = b.doel.stat as string;
-  const helpt = obj.stat === drive && !simKapot(obj.id);
+  const helpt = objHelpt(obj, drive) && !simKapot(obj.id);
   const verwacht = breinGeloof(b, drive, obj.id);
   const verrassing = Math.abs((helpt ? 1 : 0) - verwacht);
   b.chem = b.chem || {};
@@ -2066,6 +2088,61 @@ function speelProefje(b: any, obj: any, events: object[] | null) {
   b.doel.stat = volgende;
 }
 
+// ── v16 "Habitat" §2.2 — gereedschap voor de binnenwereld ──────────────────────────
+// Vermoeidheid, angst, verveling en eenzaamheid bestonden al als chemie, maar een Botty
+// kon er niets aan dóén. Nu worden ze leerbare drives (Creatures: beloning = een drive
+// zakt, welke dan ook) met objecten die ze verlichten — elk met een eigen voorwaarde:
+//   slaapbank → moeheid (’s nachts dubbel; Borbély 1982) · tuintafel → angst (alleen als het
+//   rustig is) · puzzelmachine → verveling (slijt bij herhaling; Eastwood et al. 2012) ·
+//   prieel → eenzaamheid (alleen samen; Cacioppo & Hawkley 2009).
+// De Botty weet niet vooraf welk object welk gevoel helpt; dat leert ze met hetzelfde brein.
+// Drive-sleutel "g:<gevoel>", waarde = 100 − gevoel (zodat hoger = beter, zoals de bars).
+// Standaard UIT tot toets T2 (v16 §3) slaagt; GEVOEL_DRIVES=aan zet hem aan. De objecten zelf
+// werken altijd (wie er toevallig komt, voelt het effect) — dat is de controle-arm.
+const GEVOEL_DRIVES  = (Deno.env.get("GEVOEL_DRIVES") ?? "uit") === "aan";
+const GEVOELENS      = ["vermoeidheid", "angst", "verveling", "eenzaamheid"];
+const GEVOEL_DREMPEL = 55;    // gevoel hierboven → kandidaat-doel, net als een tekort
+const GEVOEL_TEMPO   = 6;     // punten gevoel per tik bij het juiste object
+const SAMEN_STRAAL   = 130;   // "in de buurt" voor rustig/samen
+function isGevoel(d: string): boolean { return typeof d === "string" && d.startsWith("g:"); }
+function driveWaarde(b: any, d: string): number {
+  return isGevoel(d) ? 100 - Math.max(0, Math.min(100, b.chem?.[d.slice(2)] ?? 0)) : (b[d] ?? 50);
+}
+function objHelpt(o: any, d: string): boolean { return isGevoel(d) ? o.gevoel === d.slice(2) : o.stat === d; }
+function nabijAantal(b: any, bottys: any[]): number {
+  return bottys.filter(x => x !== b && !x.bezigEi && x.pos && b.pos && afstand2(x.pos, b.pos) < SAMEN_STRAAL * SAMEN_STRAAL).length;
+}
+// Het werkelijke effect van één tik bij een object — onafhankelijk van wat de Botty dácht
+// dat het zou doen (dat verschil is de les).
+function objectEffect(b: any, obj: any, bottys: any[]) {
+  if (simKapot(obj.id)) return;
+  const G = exprVan(b);
+  if (obj.stat) {
+    const factor = ((G.zorg as any)[obj.stat] ?? 1) * (obj.factor ?? 1) * (obj.gevoel ? (obj.bijeffect ?? 0.35) : 1);
+    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
+  }
+  if (obj.kost) for (const k of Object.keys(obj.kost)) b[k] = klem((b[k] ?? 50) - obj.kost[k]);
+  if (obj.gevoel) {
+    b.chem = b.chem || {};
+    let werking = 1;
+    if (obj.voorwaarde === "nacht")  werking = NACHT ? 2 : 1;
+    if (obj.voorwaarde === "rustig") werking = nabijAantal(b, bottys) <= 1 ? 1 : 0;
+    if (obj.voorwaarde === "samen")  { const n = nabijAantal(b, bottys); werking = n >= 1 ? Math.min(1.6, 0.6 + 0.35 * n) : 0; }
+    if (obj.voorwaarde === "slijt") {
+      // slijt bij herhaling, herstelt in ~10 min zonder gebruik
+      b.slijt = b.slijt || {};
+      const s0 = b.slijt[obj.id] || { s: 0, t: Date.now() };
+      const s = s0.s * Math.exp(-(Date.now() - s0.t) / 600000);
+      werking = Math.max(0, 1 - s);
+      b.slijt[obj.id] = { s: +Math.min(1, s + 0.06).toFixed(3), t: Date.now() };
+    }
+    const g = obj.gevoel;
+    b.chem[g] = Math.max(0, (b.chem[g] ?? 0) - GEVOEL_TEMPO * werking);
+    if (g === "angst" && werking > 0) b.chem.stress = Math.max(0, (b.chem.stress ?? 0) - 3 * werking);
+    if (g === "eenzaamheid" && werking > 0) b.chem.oxytocine = Math.min(100, (b.chem.oxytocine ?? 0) + 1 * werking);
+  }
+}
+
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
   let gemeld = false;
   for (const b of bottys) {
@@ -2073,14 +2150,12 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     const obj = OBJECTEN.find(o => o.id === b.doel.obj);
     if (!obj || afstand2(b.pos, obj) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
     if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); continue; }
-    const G = exprVan(b);
-    const factor = (G.zorg as any)[obj.stat] ?? 1;
     const drive = b.doel.stat as string;
-    const voor = b[drive] ?? 50;
-    // Werkelijk effect: het object verhoogt ZIJN eigen stat — dat kan een andere
-    // zijn dan de drive die de Botty dácht op te lossen. Dat verschil is de les.
-    if (!simKapot(obj.id)) b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
-    const na = b[drive] ?? voor;
+    const voor = driveWaarde(b, drive);
+    // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
+    // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
+    objectEffect(b, obj, bottys);
+    const na = driveWaarde(b, drive);
 
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
     const kanStijgen = voor < 99;
