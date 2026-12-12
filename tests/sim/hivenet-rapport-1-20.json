@@ -1,0 +1,1242 @@
+[
+ [
+  {
+   "seed": 1,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.17981072555205047,
+   "nieuwkomer_zorg": 317,
+   "na_wissel_mis": 0,
+   "bars": 75.48597191469513,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 1,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 255,
+   "na_wissel_mis": 0,
+   "bars": 75.57864176669375,
+   "raadpleeg": 164
+  },
+  {
+   "seed": 1,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.07188160676532769,
+   "nieuwkomer_zorg": 473,
+   "na_wissel_mis": 0,
+   "bars": 76.35271530124687,
+   "raadpleeg": 11
+  },
+  {
+   "seed": 1,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.1759656652360515,
+   "nieuwkomer_zorg": 233,
+   "na_wissel_mis": 0.2066115702479339,
+   "bars": 75.51186633259489,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 1,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.1095890410958904,
+   "nieuwkomer_zorg": 219,
+   "na_wissel_mis": 0.21311475409836064,
+   "bars": 75.1423610301828,
+   "raadpleeg": 116
+  },
+  {
+   "seed": 1,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.14775725593667546,
+   "nieuwkomer_zorg": 379,
+   "na_wissel_mis": 0.1941747572815534,
+   "bars": 76.08112690828564,
+   "raadpleeg": 15
+  }
+ ],
+ [
+  {
+   "seed": 2,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.2456575682382134,
+   "nieuwkomer_zorg": 403,
+   "na_wissel_mis": 0,
+   "bars": 75.34684768674988,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 2,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.015,
+   "nieuwkomer_zorg": 400,
+   "na_wissel_mis": 0,
+   "bars": 74.47725789535026,
+   "raadpleeg": 172
+  },
+  {
+   "seed": 2,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.102803738317757,
+   "nieuwkomer_zorg": 428,
+   "na_wissel_mis": 0,
+   "bars": 75.4298216991025,
+   "raadpleeg": 12
+  },
+  {
+   "seed": 2,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.3978494623655914,
+   "nieuwkomer_zorg": 372,
+   "na_wissel_mis": 0.30612244897959184,
+   "bars": 75.68788894068271,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 2,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.16216216216216217,
+   "nieuwkomer_zorg": 370,
+   "na_wissel_mis": 0.30662020905923343,
+   "bars": 74.44447616827851,
+   "raadpleeg": 146
+  },
+  {
+   "seed": 2,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.14989293361884368,
+   "nieuwkomer_zorg": 467,
+   "na_wissel_mis": 0.26776859504132233,
+   "bars": 75.50651439226189,
+   "raadpleeg": 14
+  }
+ ],
+ [
+  {
+   "seed": 3,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.14098360655737704,
+   "nieuwkomer_zorg": 305,
+   "na_wissel_mis": 0,
+   "bars": 75.98824729052562,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 3,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 358,
+   "na_wissel_mis": 0,
+   "bars": 75.70764188323037,
+   "raadpleeg": 127
+  },
+  {
+   "seed": 3,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.11435523114355231,
+   "nieuwkomer_zorg": 411,
+   "na_wissel_mis": 0,
+   "bars": 76.46154877053955,
+   "raadpleeg": 15
+  },
+  {
+   "seed": 3,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.33488372093023255,
+   "nieuwkomer_zorg": 430,
+   "na_wissel_mis": 0.2849604221635884,
+   "bars": 75.61246066892,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 3,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.18018018018018017,
+   "nieuwkomer_zorg": 333,
+   "na_wissel_mis": 0.2822222222222222,
+   "bars": 75.00286097191487,
+   "raadpleeg": 105
+  },
+  {
+   "seed": 3,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.28938906752411575,
+   "nieuwkomer_zorg": 311,
+   "na_wissel_mis": 0.3583690987124464,
+   "bars": 75.74360797109894,
+   "raadpleeg": 6
+  }
+ ],
+ [
+  {
+   "seed": 4,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3178294573643411,
+   "nieuwkomer_zorg": 258,
+   "na_wissel_mis": 0,
+   "bars": 75.7089674863071,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 4,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.01532567049808429,
+   "nieuwkomer_zorg": 261,
+   "na_wissel_mis": 0,
+   "bars": 75.63709649225022,
+   "raadpleeg": 156
+  },
+  {
+   "seed": 4,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.1317365269461078,
+   "nieuwkomer_zorg": 334,
+   "na_wissel_mis": 0,
+   "bars": 75.8762993823562,
+   "raadpleeg": 10
+  },
+  {
+   "seed": 4,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.375,
+   "nieuwkomer_zorg": 264,
+   "na_wissel_mis": 0.21897810218978103,
+   "bars": 75.42062696655387,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 4,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.07,
+   "nieuwkomer_zorg": 300,
+   "na_wissel_mis": 0.1627450980392157,
+   "bars": 75.1192139610767,
+   "raadpleeg": 150
+  },
+  {
+   "seed": 4,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.11748633879781421,
+   "nieuwkomer_zorg": 366,
+   "na_wissel_mis": 0.15055762081784388,
+   "bars": 75.98414229110807,
+   "raadpleeg": 15
+  }
+ ],
+ [
+  {
+   "seed": 5,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3298429319371728,
+   "nieuwkomer_zorg": 382,
+   "na_wissel_mis": 0,
+   "bars": 75.53619042069688,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 5,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.006557377049180328,
+   "nieuwkomer_zorg": 305,
+   "na_wissel_mis": 0,
+   "bars": 74.78447442023085,
+   "raadpleeg": 147
+  },
+  {
+   "seed": 5,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.06461538461538462,
+   "nieuwkomer_zorg": 325,
+   "na_wissel_mis": 0,
+   "bars": 75.85808180864684,
+   "raadpleeg": 9
+  },
+  {
+   "seed": 5,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.28832116788321166,
+   "nieuwkomer_zorg": 274,
+   "na_wissel_mis": 0.20488721804511278,
+   "bars": 75.48057335974848,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 5,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.18028169014084508,
+   "nieuwkomer_zorg": 355,
+   "na_wissel_mis": 0.2982456140350877,
+   "bars": 74.66820300664232,
+   "raadpleeg": 139
+  },
+  {
+   "seed": 5,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.19822485207100593,
+   "nieuwkomer_zorg": 338,
+   "na_wissel_mis": 0.287109375,
+   "bars": 75.94997377927984,
+   "raadpleeg": 15
+  }
+ ],
+ [
+  {
+   "seed": 6,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3554817275747508,
+   "nieuwkomer_zorg": 301,
+   "na_wissel_mis": 0,
+   "bars": 76.20026512061517,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 6,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 260,
+   "na_wissel_mis": 0,
+   "bars": 75.50596084372471,
+   "raadpleeg": 104
+  },
+  {
+   "seed": 6,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.0547112462006079,
+   "nieuwkomer_zorg": 329,
+   "na_wissel_mis": 0,
+   "bars": 75.8277852231673,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 6,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.36885245901639346,
+   "nieuwkomer_zorg": 366,
+   "na_wissel_mis": 0.18632075471698112,
+   "bars": 75.54592996154315,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 6,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.16853932584269662,
+   "nieuwkomer_zorg": 356,
+   "na_wissel_mis": 0.34024896265560167,
+   "bars": 75.32782018412757,
+   "raadpleeg": 151
+  },
+  {
+   "seed": 6,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.09883720930232558,
+   "nieuwkomer_zorg": 344,
+   "na_wissel_mis": 0.2178030303030303,
+   "bars": 75.20046614613695,
+   "raadpleeg": 16
+  }
+ ],
+ [
+  {
+   "seed": 7,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.17613636363636365,
+   "nieuwkomer_zorg": 352,
+   "na_wissel_mis": 0,
+   "bars": 76.02397156508559,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 7,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 375,
+   "na_wissel_mis": 0,
+   "bars": 75.86408635357193,
+   "raadpleeg": 186
+  },
+  {
+   "seed": 7,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.0576271186440678,
+   "nieuwkomer_zorg": 295,
+   "na_wissel_mis": 0,
+   "bars": 75.8286388532804,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 7,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.23372781065088757,
+   "nieuwkomer_zorg": 338,
+   "na_wissel_mis": 0.1791044776119403,
+   "bars": 76.1560890339121,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 7,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.21052631578947367,
+   "nieuwkomer_zorg": 266,
+   "na_wissel_mis": 0.2808988764044944,
+   "bars": 75.39987472322555,
+   "raadpleeg": 146
+  },
+  {
+   "seed": 7,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.14007782101167315,
+   "nieuwkomer_zorg": 257,
+   "na_wissel_mis": 0.25162689804772237,
+   "bars": 75.82994406246375,
+   "raadpleeg": 12
+  }
+ ],
+ [
+  {
+   "seed": 8,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.210989010989011,
+   "nieuwkomer_zorg": 455,
+   "na_wissel_mis": 0,
+   "bars": 76.05917142524144,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 8,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 394,
+   "na_wissel_mis": 0,
+   "bars": 75.8972584780329,
+   "raadpleeg": 143
+  },
+  {
+   "seed": 8,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.08797653958944282,
+   "nieuwkomer_zorg": 341,
+   "na_wissel_mis": 0,
+   "bars": 76.66404556578428,
+   "raadpleeg": 16
+  },
+  {
+   "seed": 8,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.2836676217765043,
+   "nieuwkomer_zorg": 349,
+   "na_wissel_mis": 0.18689788053949905,
+   "bars": 76.34687682088334,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 8,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.11275964391691394,
+   "nieuwkomer_zorg": 337,
+   "na_wissel_mis": 0.23809523809523808,
+   "bars": 75.05566076214882,
+   "raadpleeg": 121
+  },
+  {
+   "seed": 8,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.11694510739856802,
+   "nieuwkomer_zorg": 419,
+   "na_wissel_mis": 0.16633663366336635,
+   "bars": 76.32585945693963,
+   "raadpleeg": 14
+  }
+ ],
+ [
+  {
+   "seed": 9,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3015267175572519,
+   "nieuwkomer_zorg": 262,
+   "na_wissel_mis": 0,
+   "bars": 75.9777793963405,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 9,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 262,
+   "na_wissel_mis": 0,
+   "bars": 75.92303053257196,
+   "raadpleeg": 216
+  },
+  {
+   "seed": 9,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.017361111111111112,
+   "nieuwkomer_zorg": 288,
+   "na_wissel_mis": 0,
+   "bars": 75.54000407877855,
+   "raadpleeg": 10
+  },
+  {
+   "seed": 9,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.32608695652173914,
+   "nieuwkomer_zorg": 368,
+   "na_wissel_mis": 0.32418952618453867,
+   "bars": 75.35684069455782,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 9,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.12,
+   "nieuwkomer_zorg": 200,
+   "na_wissel_mis": 0.1820388349514563,
+   "bars": 75.08095501689795,
+   "raadpleeg": 144
+  },
+  {
+   "seed": 9,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.05491329479768786,
+   "nieuwkomer_zorg": 346,
+   "na_wissel_mis": 0.1700960219478738,
+   "bars": 75.36069514042639,
+   "raadpleeg": 11
+  }
+ ],
+ [
+  {
+   "seed": 10,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.21052631578947367,
+   "nieuwkomer_zorg": 342,
+   "na_wissel_mis": 0,
+   "bars": 75.25528784523954,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 10,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 294,
+   "na_wissel_mis": 0,
+   "bars": 74.83855028551483,
+   "raadpleeg": 166
+  },
+  {
+   "seed": 10,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.040169133192389,
+   "nieuwkomer_zorg": 473,
+   "na_wissel_mis": 0,
+   "bars": 75.59287379093318,
+   "raadpleeg": 12
+  },
+  {
+   "seed": 10,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.35353535353535354,
+   "nieuwkomer_zorg": 198,
+   "na_wissel_mis": 0.20997920997921,
+   "bars": 75.51152254981915,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 10,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.23367697594501718,
+   "nieuwkomer_zorg": 291,
+   "na_wissel_mis": 0.34717607973421927,
+   "bars": 74.67357825428286,
+   "raadpleeg": 142
+  },
+  {
+   "seed": 10,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.2136986301369863,
+   "nieuwkomer_zorg": 365,
+   "na_wissel_mis": 0.17289719626168223,
+   "bars": 76.0119886959563,
+   "raadpleeg": 13
+  }
+ ],
+ [
+  {
+   "seed": 11,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.40408163265306124,
+   "nieuwkomer_zorg": 245,
+   "na_wissel_mis": 0,
+   "bars": 76.17845530823935,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 11,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.08095238095238096,
+   "nieuwkomer_zorg": 210,
+   "na_wissel_mis": 0,
+   "bars": 76.64956298799669,
+   "raadpleeg": 162
+  },
+  {
+   "seed": 11,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.08955223880597014,
+   "nieuwkomer_zorg": 402,
+   "na_wissel_mis": 0,
+   "bars": 76.14679524530949,
+   "raadpleeg": 17
+  },
+  {
+   "seed": 11,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.3547297297297297,
+   "nieuwkomer_zorg": 296,
+   "na_wissel_mis": 0.20048899755501223,
+   "bars": 76.01909451112905,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 11,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.17083333333333334,
+   "nieuwkomer_zorg": 240,
+   "na_wissel_mis": 0.22072072072072071,
+   "bars": 76.05044575224319,
+   "raadpleeg": 151
+  },
+  {
+   "seed": 11,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.18950437317784258,
+   "nieuwkomer_zorg": 343,
+   "na_wissel_mis": 0.23427331887201736,
+   "bars": 76.10492075515705,
+   "raadpleeg": 14
+  }
+ ],
+ [
+  {
+   "seed": 12,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3704918032786885,
+   "nieuwkomer_zorg": 305,
+   "na_wissel_mis": 0,
+   "bars": 75.61434564736031,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 12,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.032388663967611336,
+   "nieuwkomer_zorg": 247,
+   "na_wissel_mis": 0,
+   "bars": 76.09071786505068,
+   "raadpleeg": 229
+  },
+  {
+   "seed": 12,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.029891304347826088,
+   "nieuwkomer_zorg": 368,
+   "na_wissel_mis": 0,
+   "bars": 76.57903799090973,
+   "raadpleeg": 16
+  },
+  {
+   "seed": 12,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.41411042944785276,
+   "nieuwkomer_zorg": 326,
+   "na_wissel_mis": 0.2708688245315162,
+   "bars": 75.40795070504625,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 12,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.10574018126888217,
+   "nieuwkomer_zorg": 331,
+   "na_wissel_mis": 0.2211895910780669,
+   "bars": 75.1097133201257,
+   "raadpleeg": 184
+  },
+  {
+   "seed": 12,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.03902439024390244,
+   "nieuwkomer_zorg": 410,
+   "na_wissel_mis": 0.18039772727272727,
+   "bars": 76.00020685234789,
+   "raadpleeg": 15
+  }
+ ],
+ [
+  {
+   "seed": 13,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.2159090909090909,
+   "nieuwkomer_zorg": 352,
+   "na_wissel_mis": 0,
+   "bars": 75.43281086120516,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 13,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.009009009009009009,
+   "nieuwkomer_zorg": 444,
+   "na_wissel_mis": 0,
+   "bars": 74.43415394476179,
+   "raadpleeg": 170
+  },
+  {
+   "seed": 13,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.15261044176706828,
+   "nieuwkomer_zorg": 249,
+   "na_wissel_mis": 0,
+   "bars": 75.95008448898716,
+   "raadpleeg": 11
+  },
+  {
+   "seed": 13,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.439873417721519,
+   "nieuwkomer_zorg": 316,
+   "na_wissel_mis": 0.3665158371040724,
+   "bars": 75.3318261274908,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 13,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.22687224669603523,
+   "nieuwkomer_zorg": 454,
+   "na_wissel_mis": 0.30257186081694404,
+   "bars": 74.33981179349726,
+   "raadpleeg": 157
+  },
+  {
+   "seed": 13,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.11363636363636363,
+   "nieuwkomer_zorg": 396,
+   "na_wissel_mis": 0.16071428571428573,
+   "bars": 75.2132472905257,
+   "raadpleeg": 13
+  }
+ ],
+ [
+  {
+   "seed": 14,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.4485981308411215,
+   "nieuwkomer_zorg": 214,
+   "na_wissel_mis": 0,
+   "bars": 76.15085363011288,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 14,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.0443213296398892,
+   "nieuwkomer_zorg": 361,
+   "na_wissel_mis": 0,
+   "bars": 75.80733014800106,
+   "raadpleeg": 181
+  },
+  {
+   "seed": 14,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.08365019011406843,
+   "nieuwkomer_zorg": 263,
+   "na_wissel_mis": 0,
+   "bars": 76.0776482927394,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 14,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.22784810126582278,
+   "nieuwkomer_zorg": 316,
+   "na_wissel_mis": 0.15047619047619049,
+   "bars": 75.8787932641884,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 14,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.20266666666666666,
+   "nieuwkomer_zorg": 375,
+   "na_wissel_mis": 0.3074074074074074,
+   "bars": 75.13215534320054,
+   "raadpleeg": 146
+  },
+  {
+   "seed": 14,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.29721362229102166,
+   "nieuwkomer_zorg": 323,
+   "na_wissel_mis": 0.29515418502202645,
+   "bars": 75.46210231907735,
+   "raadpleeg": 10
+  }
+ ],
+ [
+  {
+   "seed": 15,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.20241691842900303,
+   "nieuwkomer_zorg": 331,
+   "na_wissel_mis": 0,
+   "bars": 75.49329623587013,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 15,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.026128266033254157,
+   "nieuwkomer_zorg": 421,
+   "na_wissel_mis": 0,
+   "bars": 74.77404148700634,
+   "raadpleeg": 163
+  },
+  {
+   "seed": 15,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.04922279792746114,
+   "nieuwkomer_zorg": 386,
+   "na_wissel_mis": 0,
+   "bars": 75.26966554014682,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 15,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.32167832167832167,
+   "nieuwkomer_zorg": 286,
+   "na_wissel_mis": 0.21839080459770116,
+   "bars": 75.59912597599326,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 15,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.25872093023255816,
+   "nieuwkomer_zorg": 344,
+   "na_wissel_mis": 0.26360544217687076,
+   "bars": 74.57847278871938,
+   "raadpleeg": 129
+  },
+  {
+   "seed": 15,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.18861209964412812,
+   "nieuwkomer_zorg": 281,
+   "na_wissel_mis": 0.2589641434262948,
+   "bars": 75.33632443771137,
+   "raadpleeg": 14
+  }
+ ],
+ [
+  {
+   "seed": 16,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.3726937269372694,
+   "nieuwkomer_zorg": 271,
+   "na_wissel_mis": 0,
+   "bars": 75.98370819251782,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 16,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.007662835249042145,
+   "nieuwkomer_zorg": 261,
+   "na_wissel_mis": 0,
+   "bars": 75.51487297517764,
+   "raadpleeg": 170
+  },
+  {
+   "seed": 16,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.11188811188811189,
+   "nieuwkomer_zorg": 429,
+   "na_wissel_mis": 0,
+   "bars": 75.99363419181914,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 16,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.39233038348082594,
+   "nieuwkomer_zorg": 339,
+   "na_wissel_mis": 0.1797979797979798,
+   "bars": 75.58321582566147,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 16,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.16986301369863013,
+   "nieuwkomer_zorg": 365,
+   "na_wissel_mis": 0.32075471698113206,
+   "bars": 75.27170784290837,
+   "raadpleeg": 130
+  },
+  {
+   "seed": 16,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.11253196930946291,
+   "nieuwkomer_zorg": 391,
+   "na_wissel_mis": 0.21991701244813278,
+   "bars": 75.73297109893954,
+   "raadpleeg": 11
+  }
+ ],
+ [
+  {
+   "seed": 17,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.2570694087403599,
+   "nieuwkomer_zorg": 389,
+   "na_wissel_mis": 0,
+   "bars": 75.64222118634146,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 17,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 324,
+   "na_wissel_mis": 0,
+   "bars": 75.53915627549239,
+   "raadpleeg": 160
+  },
+  {
+   "seed": 17,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.1124031007751938,
+   "nieuwkomer_zorg": 258,
+   "na_wissel_mis": 0,
+   "bars": 76.13753350425355,
+   "raadpleeg": 7
+  },
+  {
+   "seed": 17,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.3392857142857143,
+   "nieuwkomer_zorg": 280,
+   "na_wissel_mis": 0.22504892367906065,
+   "bars": 75.29840053606806,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 17,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.10133333333333333,
+   "nieuwkomer_zorg": 375,
+   "na_wissel_mis": 0.1756198347107438,
+   "bars": 74.8547284698752,
+   "raadpleeg": 144
+  },
+  {
+   "seed": 17,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.1495601173020528,
+   "nieuwkomer_zorg": 341,
+   "na_wissel_mis": 0.15480427046263345,
+   "bars": 76.13042477566708,
+   "raadpleeg": 9
+  }
+ ],
+ [
+  {
+   "seed": 18,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.24205378973105135,
+   "nieuwkomer_zorg": 409,
+   "na_wissel_mis": 0,
+   "bars": 75.74660004661419,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 18,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0,
+   "nieuwkomer_zorg": 245,
+   "na_wissel_mis": 0,
+   "bars": 75.89661170026815,
+   "raadpleeg": 140
+  },
+  {
+   "seed": 18,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.10344827586206896,
+   "nieuwkomer_zorg": 348,
+   "na_wissel_mis": 0,
+   "bars": 75.80896748630698,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 18,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.32838589981447125,
+   "nieuwkomer_zorg": 539,
+   "na_wissel_mis": 0.18299445471349354,
+   "bars": 75.61842733947097,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 18,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.2151394422310757,
+   "nieuwkomer_zorg": 251,
+   "na_wissel_mis": 0.3248730964467005,
+   "bars": 75.12926523715169,
+   "raadpleeg": 141
+  },
+  {
+   "seed": 18,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.22518159806295399,
+   "nieuwkomer_zorg": 413,
+   "na_wissel_mis": 0.18456375838926176,
+   "bars": 75.7351794662626,
+   "raadpleeg": 10
+  }
+ ],
+ [
+  {
+   "seed": 19,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.38461538461538464,
+   "nieuwkomer_zorg": 325,
+   "na_wissel_mis": 0,
+   "bars": 76.07867090082723,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 19,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.0078125,
+   "nieuwkomer_zorg": 256,
+   "na_wissel_mis": 0,
+   "bars": 76.7431796993356,
+   "raadpleeg": 159
+  },
+  {
+   "seed": 19,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.09558823529411764,
+   "nieuwkomer_zorg": 272,
+   "na_wissel_mis": 0,
+   "bars": 76.29624752359858,
+   "raadpleeg": 9
+  },
+  {
+   "seed": 19,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.5846645367412141,
+   "nieuwkomer_zorg": 313,
+   "na_wissel_mis": 0.31140350877192985,
+   "bars": 75.99226488754256,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 19,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.1423841059602649,
+   "nieuwkomer_zorg": 302,
+   "na_wissel_mis": 0.23311546840958605,
+   "bars": 75.74690304160393,
+   "raadpleeg": 133
+  },
+  {
+   "seed": 19,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.21448467966573817,
+   "nieuwkomer_zorg": 359,
+   "na_wissel_mis": 0.27065026362038663,
+   "bars": 76.19745076331424,
+   "raadpleeg": 10
+  }
+ ],
+ [
+  {
+   "seed": 20,
+   "arm": "zelf",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.34146341463414637,
+   "nieuwkomer_zorg": 287,
+   "na_wissel_mis": 0,
+   "bars": 75.85515674163838,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 20,
+   "arm": "blind",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.006493506493506494,
+   "nieuwkomer_zorg": 308,
+   "na_wissel_mis": 0,
+   "bars": 75.75641824962122,
+   "raadpleeg": 149
+  },
+  {
+   "seed": 20,
+   "arm": "kritisch",
+   "wereld": "stil",
+   "nieuwkomer_mis": 0.03773584905660377,
+   "nieuwkomer_zorg": 265,
+   "na_wissel_mis": 0,
+   "bars": 75.88989045565836,
+   "raadpleeg": 13
+  },
+  {
+   "seed": 20,
+   "arm": "zelf",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.23429951690821257,
+   "nieuwkomer_zorg": 414,
+   "na_wissel_mis": 0.16741405082212257,
+   "bars": 75.76265878102811,
+   "raadpleeg": 0
+  },
+  {
+   "seed": 20,
+   "arm": "blind",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.16012084592145015,
+   "nieuwkomer_zorg": 331,
+   "na_wissel_mis": 0.3230769230769231,
+   "bars": 75.37301887891851,
+   "raadpleeg": 142
+  },
+  {
+   "seed": 20,
+   "arm": "kritisch",
+   "wereld": "veranderlijk",
+   "nieuwkomer_mis": 0.13172043010752688,
+   "nieuwkomer_zorg": 372,
+   "na_wissel_mis": 0.235,
+   "bars": 75.86178767043519,
+   "raadpleeg": 18
+  }
+ ]
+]

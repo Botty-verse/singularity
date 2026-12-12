@@ -49,7 +49,11 @@ export async function maakSim(opties: { seed: number; start: number }): Promise<
   const db: { state: any; namen: Set<string> } = { state: null, namen: new Set() };
   const geboorten: any[] = [];
   const sterften: any[] = [];
-  const agents = await Deno.readTextFile(new URL("agents.json", REPO));
+  // SIM_ZONDER_OBJ=id,id haalt objecten uit de wereld (toets-armen "zonder").
+  const zonder = (Deno.env.get("SIM_ZONDER_OBJ") || "").split(",").filter(Boolean);
+  const agentsCat = JSON.parse(await Deno.readTextFile(new URL("agents.json", REPO)));
+  if (zonder.length) agentsCat.agents = agentsCat.agents.filter((a: any) => !zonder.includes(a.id));
+  const agents = JSON.stringify(agentsCat);
 
   const json = (data: unknown, status = 200, extra: Record<string, string> = {}) =>
     new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...extra } });

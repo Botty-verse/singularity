@@ -52,7 +52,10 @@ const MAX_CATCHUP_TICKS = 5000;
 function aiZorg(): boolean { return (Deno.env.get("SIM_AI_ZORG") ?? "aan") !== "uit"; }
 // Idem: SIM_KAPOT=objId[,objId] laat een object tijdelijk niets meer opleveren ("de wereld
 // verandert") — de toets van v14 §3 meet daarmee hoe snel een Botty een alternatief vindt.
-function simKapot(objId: string): boolean { const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId); }
+function simKapot(objId: string): boolean {
+  if (STORING && STORING.obj === objId && Date.now() < STORING.tot) return true;   // v17: echte storing in de wereld
+  const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId);
+}
 // Inteelt: ouders met een kleinere genetische afstand dan dit krijgen een
 // zwakker, vaker ziek kind (inteelt-depressie). Schaal: Manhattan over 16 genen.
 const INTEELT_DREMPEL      = 170;
@@ -98,6 +101,7 @@ const OBJECTEN_FALLBACK = [
   { id: "stolp",      stat: "geluk",  kort: "de stolp",        x: 1000, y: 250, icoon: "🔬", doe: "turen naar het wezen in de stolp", actie: "tuurt gefascineerd naar het wezen onder de stolp", leer: "het wezen onder de stolp me boeit" },
 ];
 let OBJECTEN: any[] = OBJECTEN_FALLBACK;
+let HIVENET_PLEK = { x: 680, y: 250 };   // v17: het prikbord (agents.json functie "hivenet")
 
 // Centrale agent-laag laden (één keer per cold start). agents.json → sim-vorm.
 const AGENTS_URL = "https://hive.ramonmoorlag.nl/agents.json";
@@ -106,16 +110,22 @@ try {
   if (r.ok) {
     const cat = await r.json();
     const geladen = (cat.agents || [])
-      .filter((a: any) => a && a.id && a.stat && a.sim)
+      .filter((a: any) => a && a.id && (a.stat || a.gevoel) && a.sim)
       .map((a: any) => ({ id: a.id, stat: a.stat, kort: a.kort, icoon: a.icoon,
         doe: a.doe, actie: a.actie, leer: a.leer, klasse: a.klasse,
+        // v16: gevoel-objecten en profielen (zie v16.md §2.2–2.3)
+        gevoel: a.gevoel, voorwaarde: a.voorwaarde, bijeffect: a.bijeffect, factor: a.factor, kost: a.kost,
         x: a.sim.x, y: a.sim.y }));
     if (geladen.length >= 4) OBJECTEN = geladen;   // sanity: nooit een lege wereld
+    const pb = (cat.agents || []).find((a: any) => a && a.functie === "hivenet" && a.sim);
+    if (pb) HIVENET_PLEK = { x: pb.sim.x, y: pb.sim.y };
   }
 } catch (_) { /* fallback blijft staan */ }
 
 const DRIVE_STATS: string[] = ["energie", "data", "fit", "geluk"];
-const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid" };
+const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid",
+  // v16: gevoelens als leerbare drives
+  "g:vermoeidheid": "moeheid", "g:angst": "angst", "g:verveling": "verveling", "g:eenzaamheid": "eenzaamheid" };
 const ZELFZORG_START = 55;   // laagste bar hieronder → zelf naar een object
 const ZELFZORG_KLAAR = 80;   // bar hierboven → klaar, weer wat anders gaan doen
 const COMFORT = 60;          // bewustzijn.md stap 1 — boven dit voelt een drive 'op orde';
@@ -319,6 +329,8 @@ function spelGewicht(b: any, drive: string, objId: string): number {
   const onzeker = 1 - Math.abs(breinGeloof(b, drive, objId) - BREIN_NEUTRAAL) * 2;   // 1 = nooit geprobeerd
   return leerwinst + (1 - competentieVan(b, drive)) * SPEL_GAT_K * onzeker;
 }
+// v16: met gevoel-drives aan oefent spel ook "welk object helpt tegen welk gevoel".
+function spelDrives(): string[] { return GEVOEL_DRIVES ? [...DRIVE_STATS, ...GEVOELENS.map(g => "g:" + g)] : DRIVE_STATS; }
 // Kies een (drive, object)-paar om mee te spelen, of null als er niets te leren valt.
 function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
   const bekend = new Set<string>(Object.keys(b.zelfzorgGeleerd || {}));
@@ -327,7 +339,7 @@ function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
   let som = 0;
   for (const id of bekend) {
     const o = OBJECTEN.find((z: any) => z.id === id); if (!o) continue;
-    for (const d of DRIVE_STATS) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
+    for (const d of spelDrives()) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
   }
   if (!paren.length) return null;
   let r = Math.random() * som;
@@ -359,7 +371,8 @@ const TWIJFEL_PLAUSIBEL = 0.55; // beide opties moeten ergens op rusten (boven n
 const STEM_RUST       = 30000;  // niet opnieuw over dezelfde drive nadenken binnen 30 s
 // Toets-arm "woordenloos" (v15 §3, arm C): de stem werkt, maar zonder eigen woorden.
 function stemWoordenloos(): boolean { return Deno.env.get("SIM_WOORDENLOOS") === "aan"; }
-const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber" };
+const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber",
+  "g:vermoeidheid": "slaap", "g:angst": "bang", "g:verveling": "saai", "g:eenzaamheid": "alleen" };
 function stemVorm(b: any): "hardop" | "uitgebreid" | "verdicht" {
   const s = huidigeStage(b);
   if (s === "born" || s === "young") return "hardop";
@@ -1754,10 +1767,10 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // opgelost — behalve als het al te lang (~50s) op hetzelfde podium staat. Dan
   // kiezen we opnieuw (habituatie), zodat niemand eindeloos op één item vastzit.
   let stemWissel = false;
-  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && (b[b.doel.stat] ?? 100) < ZELFZORG_KLAAR && dwell < 50000) {
+  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && driveWaarde(b, b.doel.stat) < ZELFZORG_KLAAR && dwell < 50000) {
     // v15: de innerlijke stem kan een vastgehouden taak afbreken als een andere nood
     // veel erger werd — maar alleen als ze een eigen woord heeft voor wat die nood helpt.
-    const huidig = b[b.doel.stat] ?? 100;
+    const huidig = driveWaarde(b, b.doel.stat);
     const erger = BINNENSTEM && !b.doel.spel ? DRIVE_STATS.filter(d => d !== b.doel.stat)
       .map(d => ({ d, v: b[d] ?? 100 })).sort((p, q) => p.v - q.v)[0] : null;
     // Na een wissel beschermt ze de nieuwe taak (STEM_RUST, of tot die nood weer op orde is):
@@ -1769,6 +1782,11 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
       if (!b.podium) podiumZet(b, b.doel, b.doel.tekst || "zelfzorg", "drive", 40, -0.3);
       return;
     }
+  }
+  // v17: onderweg naar het prikbord blijven tot ze er is (of ~40s).
+  if (b.doel && b.doel.soort === "raadplegen" && dwell < 40000) {
+    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst, "drive", 35, -0.2);
+    return;
   }
   // v11: onderweg naar de spiegel blijven tot ze er is (of ~35s), zodat de test afgaat.
   if (b.doel && b.doel.soort === "spiegelen" && b.pos && afstand2(b.pos, SPIEGEL_POS) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND && dwell < 35000) {
@@ -1788,6 +1806,19 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
 
   type Kand = { doel: any; focus: string; bron: string; sal: number; val: number; stem?: "wissel" | "twijfel" | "schrik" | null };
   const kand: Kand[] = [];
+  const overwegingen: Record<string, any> = {};   // v15/v16: per drive hoe het brein koos (voor de trouwe stem)
+
+  // v16 §2.2: een sterk gevoel wordt een kandidaat-doel, net als een tekort aan een bar.
+  if (GEVOEL_DRIVES && b.chem) {
+    const g = GEVOELENS.map(x => ({ x, v: b.chem[x] ?? 0 })).sort((p, q) => q.v - p.v)[0];
+    if (g && g.v > GEVOEL_DREMPEL) {
+      const d = "g:" + g.x, teveel = g.v - GEVOEL_DREMPEL;
+      const o = kiesObjectVoor(b, d);
+      overwegingen[d] = b._overweging;
+      kand.push({ doel: { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
+        focus: o.doe, bron: "drive", sal: 10 + teveel * 1.2, val: -0.2 - teveel / 200, stem: null });
+    }
+  }
 
   // NOOD — zelfzorg: salience bouwt vloeiend op zodra een bar onder COMFORT zakt.
   const drive = DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100 })).sort((p, q) => p.v - q.v)[0];
@@ -1801,6 +1832,12 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
       const aanl = !BINNENSTEM || (recent && !stemWissel) ? null
         : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
+      overwegingen[drive.s] = b._overweging;
+      if (hnMagRaadplegen(b, drive.s)) {
+        // v17: eerst even kijken wat de hive weet
+        kand.push({ doel: { soort: "raadplegen", drive: drive.s, px: HIVENET_PLEK.x, py: HIVENET_PLEK.y, tekst: "het Hivenet raadplegen" },
+          focus: "het Hivenet raadplegen", bron: "drive", sal: 12 + tekort * 1.4, val: -0.2 - tekort / 150, stem: null });
+      } else
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
         focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
@@ -1890,7 +1927,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     const geleerd = Object.keys(b.zelfzorgGeleerd);
     if (geleerd.length) {
       const o = OBJECTEN.find(z => z.id === geleerd[Math.floor(Math.random() * geleerd.length)]);
-      if (o) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
+      if (o && o.stat) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
         focus: "spelen met " + o.kort, bron: "dwaling",
         sal: (10 + 22 * T.nieuwsgierig) * overF * gevoelF * bereikbaar(b, o.x, o.y), val: 0.6 });
     }
@@ -1938,7 +1975,8 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     const o = soliloquium(b, best.doel.stat, best.stem);
     Object.assign(best.doel, { obj: o.id, px: o.x, py: o.y, tekst: o.doe }, best.stem === "wissel" ? { doorStem: Date.now() } : {});
     best.focus = o.doe;
-  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && b._overweging?.drive === best.doel.stat) {
+  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && overwegingen[best.doel.stat]) {
+    b._overweging = overwegingen[best.doel.stat];
     verwoordKeuze(b);   // v15 standaard: trouw verwoorden hoe het brein net koos
   }
   delete b._overweging;
@@ -1984,7 +2022,7 @@ function beweeg(bottys: any[]) {
       if (ander) doelwit = plekVan(ander);
     } else if (soort === "herstellen" || soort === "bijkomen" || soort === "slapen") {
       doelwit = RUSTPLEK;
-    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen") && typeof b.doel.px === "number") {
+    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen" || soort === "raadplegen") && typeof b.doel.px === "number") {
       doelwit = { x: b.doel.px, y: b.doel.py };
     }
     // dwalen / geen doelwit → rustige dwaaltocht
@@ -2029,7 +2067,7 @@ const ZELFZORG_TEMPO = 7;   // punten per tick; AI-zorg (14-18 per beurt) blijft
 // dus de uitkomst is "zou dit helpen tegen …?" — oefenen zonder inzet.
 function speelProefje(b: any, obj: any, events: object[] | null) {
   const drive = b.doel.stat as string;
-  const helpt = obj.stat === drive && !simKapot(obj.id);
+  const helpt = objHelpt(obj, drive) && !simKapot(obj.id);
   const verwacht = breinGeloof(b, drive, obj.id);
   const verrassing = Math.abs((helpt ? 1 : 0) - verwacht);
   b.chem = b.chem || {};
@@ -2066,6 +2104,145 @@ function speelProefje(b: any, obj: any, events: object[] | null) {
   b.doel.stat = volgende;
 }
 
+// ── v16 "Habitat" §2.2 — gereedschap voor de binnenwereld ──────────────────────────
+// Vermoeidheid, angst, verveling en eenzaamheid bestonden al als chemie, maar een Botty
+// kon er niets aan dóén. Nu worden ze leerbare drives (Creatures: beloning = een drive
+// zakt, welke dan ook) met objecten die ze verlichten — elk met een eigen voorwaarde:
+//   slaapbank → moeheid (’s nachts dubbel; Borbély 1982) · tuintafel → angst (alleen als het
+//   rustig is) · puzzelmachine → verveling (slijt bij herhaling; Eastwood et al. 2012) ·
+//   prieel → eenzaamheid (alleen samen; Cacioppo & Hawkley 2009).
+// De Botty weet niet vooraf welk object welk gevoel helpt; dat leert ze met hetzelfde brein.
+// Drive-sleutel "g:<gevoel>", waarde = 100 − gevoel (zodat hoger = beter, zoals de bars).
+// Standaard UIT tot toets T2 (v16 §3) slaagt; GEVOEL_DRIVES=aan zet hem aan. De objecten zelf
+// werken altijd (wie er toevallig komt, voelt het effect) — dat is de controle-arm.
+const GEVOEL_DRIVES  = (Deno.env.get("GEVOEL_DRIVES") ?? "uit") === "aan";
+const GEVOELENS      = ["vermoeidheid", "angst", "verveling", "eenzaamheid"];
+const GEVOEL_DREMPEL = 55;    // gevoel hierboven → kandidaat-doel, net als een tekort
+const GEVOEL_TEMPO   = 6;     // punten gevoel per tik bij het juiste object
+const SAMEN_STRAAL   = 130;   // "in de buurt" voor rustig/samen
+function isGevoel(d: string): boolean { return typeof d === "string" && d.startsWith("g:"); }
+function driveWaarde(b: any, d: string): number {
+  return isGevoel(d) ? 100 - Math.max(0, Math.min(100, b.chem?.[d.slice(2)] ?? 0)) : (b[d] ?? 50);
+}
+function objHelpt(o: any, d: string): boolean { return isGevoel(d) ? o.gevoel === d.slice(2) : o.stat === d; }
+function nabijAantal(b: any, bottys: any[]): number {
+  return bottys.filter(x => x !== b && !x.bezigEi && x.pos && b.pos && afstand2(x.pos, b.pos) < SAMEN_STRAAL * SAMEN_STRAAL).length;
+}
+// Het werkelijke effect van één tik bij een object — onafhankelijk van wat de Botty dácht
+// dat het zou doen (dat verschil is de les).
+function objectEffect(b: any, obj: any, bottys: any[]) {
+  if (simKapot(obj.id)) return;
+  const G = exprVan(b);
+  if (obj.stat) {
+    const factor = ((G.zorg as any)[obj.stat] ?? 1) * (obj.factor ?? 1) * (obj.gevoel ? (obj.bijeffect ?? 0.35) : 1);
+    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
+  }
+  if (obj.kost) for (const k of Object.keys(obj.kost)) b[k] = klem((b[k] ?? 50) - obj.kost[k]);
+  if (obj.gevoel) {
+    b.chem = b.chem || {};
+    let werking = 1;
+    if (obj.voorwaarde === "nacht")  werking = NACHT ? 2 : 1;
+    if (obj.voorwaarde === "rustig") werking = nabijAantal(b, bottys) <= 1 ? 1 : 0;
+    if (obj.voorwaarde === "samen")  { const n = nabijAantal(b, bottys); werking = n >= 1 ? Math.min(1.6, 0.6 + 0.35 * n) : 0; }
+    if (obj.voorwaarde === "slijt") {
+      // slijt bij herhaling, herstelt in ~10 min zonder gebruik
+      b.slijt = b.slijt || {};
+      const s0 = b.slijt[obj.id] || { s: 0, t: Date.now() };
+      const s = s0.s * Math.exp(-(Date.now() - s0.t) / 600000);
+      werking = Math.max(0, 1 - s);
+      b.slijt[obj.id] = { s: +Math.min(1, s + 0.06).toFixed(3), t: Date.now() };
+    }
+    const g = obj.gevoel;
+    b.chem[g] = Math.max(0, (b.chem[g] ?? 0) - GEVOEL_TEMPO * werking);
+    if (g === "angst" && werking > 0) b.chem.stress = Math.max(0, (b.chem.stress ?? 0) - 3 * werking);
+    if (g === "eenzaamheid" && werking > 0) b.chem.oxytocine = Math.min(100, (b.chem.oxytocine ?? 0) + 1 * werking);
+  }
+}
+
+// ── v17 "Hivenet" — de gedeelde kennis van de hive (docs/fo-hivenet.md) ─────────────
+// Elke zelfzorg-uitkomst gaat als bewijs naar een gedeelde kennisbank ("boekenkast hielp
+// tegen leerhonger"); overleden Botty's laten hun sterkste overtuigingen na. Bewijs veroudert
+// (halfwaardetijd), zodat het Hivenet zich herstelt als de wereld verandert. Een Botty met weinig
+// eigen ervaring kan het raadplegen bij het prikbord. Kopiëren is goedkoop, maar wie blind kopieert
+// gaat mee met verouderde kennis (Rogers' paradox, Rogers 1988); KRITISCH kopiëren — werkt het
+// advies niet, markeer het en ga zelf zoeken — lost dat op (Enquist, Eriksson & Ghirlanda 2007).
+// Verzamelen staat altijd aan (de kennis is zichtbaar op hivenet.html); raadplegen achter HIVENET.
+// Standaard KRITISCH sinds de toets (fo-hivenet §8, seeds 1–20) slaagde; "uit"/"blind" voor ablatie.
+const HIVENET_MODUS: string = Deno.env.get("HIVENET") ?? "kritisch";   // "uit" | "kritisch" | "blind"
+const HIVENET_HALF        = 30 * 60 * 1000;   // halfwaardetijd van bewijs
+const HIVENET_MIN_BEWIJS  = 2;                // minder bewijs dan dit = geen advies
+const HIVENET_ERVARING    = 4;                // kritisch: alleen raadplegen met minder eigen pogingen dan dit
+const HIVENET_PAUZE       = 10 * 60 * 1000;   // kritisch: na een fout advies even niet opnieuw raadplegen
+const HIVENET_TIK_GEWICHT = 0.25;             // bewijs per tik bij een object
+// v17 fase 0 (v16 §2.1): storingen in de wereld — standaard aan sinds de Hivenet-toets.
+const STORINGEN: boolean = (Deno.env.get("STORINGEN") ?? "aan") !== "uit";
+let HIVENET: Record<string, { j: number; n: number; t: number; c: number; nl: number }> = {};
+let STORING: { obj: string; tot: number } | null = null;   // v17 fase 0: één object tijdelijk stuk
+function hnVerval(e: any, nu: number) { const f = Math.pow(0.5, (nu - e.t) / HIVENET_HALF); return { j: e.j * f, n: e.n * f }; }
+function hnBijdrage(drive: string, obj: string, ja: boolean, gewicht = HIVENET_TIK_GEWICHT, nalatenschap = false) {
+  const k = drive + "|" + obj, nu = Date.now();
+  const e = HIVENET[k] || { j: 0, n: 0, t: nu, c: 0, nl: 0 };
+  const v = hnVerval(e, nu);
+  e.j = v.j + (ja ? gewicht : 0); e.n = v.n + (ja ? 0 : gewicht); e.t = nu; e.c = (e.c || 0) + 1;
+  if (nalatenschap) e.nl = (e.nl || 0) + gewicht;
+  HIVENET[k] = e;
+}
+// Advies voor een drive: het object met de hoogste (Laplace-)kans op helpen, mits genoeg bewijs.
+function hnAdvies(drive: string): { obj: string; score: number; bewijs: number; ja: number } | null {
+  const nu = Date.now(); let best: any = null;
+  for (const o of OBJECTEN) {
+    const e = HIVENET[drive + "|" + o.id]; if (!e) continue;
+    const v = hnVerval(e, nu), bewijs = v.j + v.n;
+    if (bewijs < HIVENET_MIN_BEWIJS) continue;
+    const score = (v.j + 1) / (bewijs + 2);
+    if (!best || score > best.score) best = { obj: o.id, score, bewijs, ja: v.j };
+  }
+  return best && best.score > 0.6 ? best : null;
+}
+function hnMagRaadplegen(b: any, drive: string): boolean {
+  if (HIVENET_MODUS === "uit" || isGevoel(drive)) return false;
+  if (!hnAdvies(drive)) return false;
+  const eigen = b.hivenet?.[drive], nu = Date.now();
+  if (HIVENET_MODUS === "blind") return !(eigen && nu - eigen.t < 60000);   // blind: altijd, hooguit 1×/min
+  if ((b.breinN?.[drive] ?? 0) >= HIVENET_ERVARING) return false;          // kritisch: alleen bij weinig ervaring
+  return !(eigen && eigen.gefaald && nu - eigen.t < HIVENET_PAUZE);
+}
+// Kennis op orde houden: verval toepassen, bijna-lege items weg, getallen afronden.
+function hnOpschonen() {
+  const nu = Date.now(), uit: typeof HIVENET = {};
+  for (const k of Object.keys(HIVENET)) {
+    const e = HIVENET[k], v = hnVerval(e, nu);
+    if (v.j + v.n < 0.05) continue;
+    uit[k] = { j: +v.j.toFixed(3), n: +v.n.toFixed(3), t: nu, c: e.c || 0, nl: +((e.nl || 0)).toFixed(2) };
+  }
+  HIVENET = uit;
+}
+// Bij het prikbord: lees het advies, schuif het eigen geloof die kant op, en ga erheen.
+function raadpleegRonde(bottys: any[], events: object[] | null) {
+  for (const b of bottys) {
+    if (b.bezigEi || !b.pos || b.doel?.soort !== "raadplegen") continue;
+    if (afstand2(b.pos, HIVENET_PLEK) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
+    const d = b.doel.drive, adv = hnAdvies(d);
+    const o = adv && OBJECTEN.find((x: any) => x.id === adv.obj);
+    if (!adv || !o) { b.doel = null; continue; }
+    b.brein = b.brein || {}; b.brein[d] = b.brein[d] || {};
+    const oud = b.brein[d][o.id] ?? BREIN_NEUTRAAL;
+    // blind neemt het advies over; kritisch schuift halverwege (eigen ervaring blijft wegen)
+    b.brein[d][o.id] = +(HIVENET_MODUS === "blind" ? Math.max(oud, adv.score) : oud + 0.5 * (adv.score - oud)).toFixed(3);
+    b.hivenet = b.hivenet || {};
+    b.hivenet[d] = { obj: o.id, t: Date.now(), gefaald: false };
+    b.hivenetGelezen = (b.hivenetGelezen || 0) + 1;
+    const lbl = stemWoord(b, o.id) || o.kort, v = stemVorm(b) === "verdicht";
+    b.binnenstem = { t: Date.now(), aanleiding: "hivenet", drive: d, vorm: stemVorm(b), beslissend: false, stappen: [
+      { soort: "benoem", tekst: v ? (DRIVE_KORT[d] || d) + "…" : "Ik heb " + (DRIVE_LABEL[d] || d) + "." },
+      { soort: "weeg", obj: o.id, waarde: +adv.score.toFixed(2), tekst: "Hivenet zegt: " + lbl + "." },
+      { soort: "besluit", obj: o.id, tekst: v ? "proberen." : "Dat ga ik proberen!" }] };
+    b.doel = { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 };
+    if (events && Math.random() < 0.4) events.push({ soort: "hivenet", naam: b.naam, label: "📌", kleur: "#f6c75a", animeer: true,
+      tekst: "📌 <b>" + b.naam + "</b> raadpleegt het Hivenet: " + o.kort + " (" + Math.round(adv.ja) + "× geholpen)" });
+  }
+}
+
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
   let gemeld = false;
   for (const b of bottys) {
@@ -2073,14 +2250,12 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     const obj = OBJECTEN.find(o => o.id === b.doel.obj);
     if (!obj || afstand2(b.pos, obj) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
     if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); continue; }
-    const G = exprVan(b);
-    const factor = (G.zorg as any)[obj.stat] ?? 1;
     const drive = b.doel.stat as string;
-    const voor = b[drive] ?? 50;
-    // Werkelijk effect: het object verhoogt ZIJN eigen stat — dat kan een andere
-    // zijn dan de drive die de Botty dácht op te lossen. Dat verschil is de les.
-    if (!simKapot(obj.id)) b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
-    const na = b[drive] ?? voor;
+    const voor = driveWaarde(b, drive);
+    // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
+    // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
+    objectEffect(b, obj, bottys);
+    const na = driveWaarde(b, drive);
 
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
     const kanStijgen = voor < 99;
@@ -2101,6 +2276,21 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
       b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) + (verrassing < 0.15 ? 1.4 : -Math.min(4, verrassing * 5)));
 
       breinLeer(b, drive, obj.id, beloond);
+      hnBijdrage(drive, obj.id, beloond);          // v17: de uitkomst gaat naar het Hivenet
+      // v17 kritisch kopiëren: werkt gekopieerd advies niet, markeer het en ga zelf zoeken
+      const hn = b.hivenet?.[drive];
+      if (hn && hn.obj === obj.id && !hn.gefaald && Date.now() - hn.t < HIVENET_PAUZE) {
+        if (beloond) hn.gelukt = true;
+        else if (HIVENET_MODUS === "kritisch" && !hn.gelukt) {
+          hn.gefaald = true; hn.t = Date.now();
+          b.binnenstem = { t: Date.now(), aanleiding: "hivenet-fout", drive, vorm: stemVorm(b), beslissend: false, stappen: [
+            { soort: "benoem", tekst: (stemWoord(b, obj.id) || obj.kort) + "? nee." },
+            { soort: "besluit", tekst: stemVorm(b) === "verdicht" ? "Hivenet mis. zelf zoeken." : "Het Hivenet had het mis. Ik zoek het zelf uit." }] };
+          if (events && Math.random() < 0.5) events.push({ soort: "hivenet", naam: b.naam, label: "🤔", kleur: "#c9a86a", animeer: false,
+            tekst: "🤔 <b>" + b.naam + "</b>: het Hivenet had het mis over " + obj.kort + " — ze zoekt het zelf uit" });
+          b.doel = null; continue;
+        }
+      }
       onthoudEpisode(b, drive, obj.id, beloond);   // v13 §6: de concrete ervaring zelf
       competentieUpdate(b, drive, beloond);        // v13 §7b: en wat het zegt over haar kunnen
       b.stemming = klem((b.stemming ?? 50) + (beloond ? 1.5 : 0.2));
@@ -2664,7 +2854,7 @@ function slankeBottys(bottys: any[]): any[] {
 // Live-sync: i.p.v. postgres_changes (dat élke keer de vólle rij naar iedere kijker
 // duwt) sturen we per tick een slank snapshot via broadcast. ~75-80% minder egress.
 async function broadcastState(bottys: any[], eieren: any[], acties: number, firstOpened: number, lastKweek: any, egress?: any) {
-  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress };
+  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress, storing: STORING };
   try {
     await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
       method: "POST",
@@ -2795,9 +2985,17 @@ Deno.serve(async (req) => {
   // A1: oplopende globale tick-teller voor de halfwaardetijd-maskers. Opgeslagen in
   // ia_bucket.tick (jsonb, geen migratie); loopt ook in de catch-up-lus door.
   const vorigeTick = Number((state as any)?.ia_bucket?.tick);
+  // v17: de gedeelde kennis en de huidige storing reizen mee in ia_bucket (jsonb, geen migratie)
+  HIVENET = { ...(((state as any)?.ia_bucket?.hivenet) || {}) };
+  STORING = ((state as any)?.ia_bucket?.storing && (state as any).ia_bucket.storing.tot > nu) ? (state as any).ia_bucket.storing : null;
   let tickTeller: number = Number.isFinite(vorigeTick) ? vorigeTick : 0;
   const events: object[] = [];
   let lastKweek: any = null;
+  { // v17: een afgelopen storing melden
+    const oud = (state as any)?.ia_bucket?.storing;
+    if (oud && oud.tot <= nu) { const o = OBJECTEN.find((x: any) => x.id === oud.obj);
+      if (o) events.push({ soort: "storing-voorbij", obj: o.id, label: "✅", kleur: "#7fffb0", tekst: "✅ " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " werkt weer" }); }
+  }
 
   // Catch-up ticks
   for (let t = 0; t < gemist - 1; t++) {
@@ -2820,6 +3018,16 @@ Deno.serve(async (req) => {
   }
 
   if (gemist >= 1) {
+    // v17 fase 0 — een wereld die verandert: af en toe valt één object even uit
+    // (gemiddeld ~1,5× per uur, 10–20 min), nooit de enige bron van een behoefte.
+    if (STORINGEN && !STORING && Math.random() < 1 - Math.exp(-gemist / 2400)) {
+      const kandidaten = OBJECTEN.filter((o: any) => o.stat && OBJECTEN.filter((x: any) => x.stat === o.stat).length >= 2);
+      const o = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+      if (o) {
+        STORING = { obj: o.id, tot: nu + (10 + Math.random() * 10) * 60000 };
+        events.push({ soort: "storing", obj: o.id, label: "🔧", kleur: "#ff9db0", tekst: "🔧 " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " is even stuk" });
+      }
+    }
     // Actieve tick — eerst vormt elke Botty zijn eigen doel (Laag 3), zodat de
     // zorg/keuzes hieronder ernaar kunnen luisteren.
     bottys.forEach(b => { if (!b.bezigEi) kiesDoel(b, { anderen: bottys }); });
@@ -2829,6 +3037,7 @@ Deno.serve(async (req) => {
     try {
       beweeg(bottys);
       zelfzorgRonde(bottys, events);
+      raadpleegRonde(bottys, events);     // v17: Hivenet raadplegen bij het prikbord
       smetRonde(bottys);
       spiegelRonde(bottys, events);
       merkBijAnderRonde(bottys, events);
@@ -3036,6 +3245,13 @@ Deno.serve(async (req) => {
         const piekIQ = Math.round(g.piekIQ ?? dode.iq ?? 100);
         const kinderen = g.kinderen ?? 0;
         const woorden = dode.lexicon ? Object.keys(dode.lexicon).length : 0;
+        // v17: nalatenschap — haar sterkste overtuigingen gaan naar het Hivenet
+        try {
+          for (const d of Object.keys(dode.brein || {})) for (const oid of Object.keys(dode.brein[d] || {})) {
+            const w = dode.brein[d][oid];
+            if (w > 0.7) hnBijdrage(d, oid, true, 0.5, true); else if (w < 0.3) hnBijdrage(d, oid, false, 0.5, true);
+          }
+        } catch (_) { /* nalatenschap mag sterven niet breken */ }
         grafschriften.push({
           bid: dode.bid ?? null, naam: dode.naam, generatie: dode.generatie ?? 1,
           geboren: dode.geboren ? new Date(dode.geboren).toISOString() : null,
@@ -3386,7 +3602,8 @@ Deno.serve(async (req) => {
       last_updated_at: nu,
       last_kweek: lastKweek,
       eieren,
-      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller },
+      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
+        hivenet: (hnOpschonen(), HIVENET), storing: STORING },
       },
     });
     if (commitError) throw new Error("hive commit failed");

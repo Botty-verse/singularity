@@ -13,6 +13,7 @@
 //                t_herstel, misgrepen.
 //   kosten     — gewoon tekort (drive op 15) in een bekende wereld. t_herstel.
 //   ARM=stem deno run -A --no-check tests/sim/stem-toets.ts 3
+Deno.env.set("STORINGEN", "uit"); Deno.env.set("HIVENET", "uit");   // toets-omgeving zoals bij de vastgelegde runs
 import { maakSim } from "./harness.ts";
 
 const seed = Number(Deno.args[0] ?? 1);
