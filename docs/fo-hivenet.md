@@ -277,3 +277,29 @@ nieuwkomers (veel minder fouten); voor de hele hive is het neutraal tot licht po
   Hivenet expliciet uit.
 
 Herhalen: `deno run -A --no-check tests/sim/hivenet-rapport.ts 20 1`.
+
+## 12. Fase 4 — Encyclopedie (Wikipedia) en het gevoerd-register
+
+**Wat.** Een nieuwe edge function `wiki-sweep` (elk uur via pg_cron) haalt korte samenvattingen
+van nl.wikipedia.org op via de MediaWiki-API en bewaart ze in de tabel `wiki_artikelen`:
+1. **objecten** — elk object in `agents.json` met een `wiki`-titel (ververst na 7 dagen); is de titel
+   een doorverwijspagina of ontbreekt hij, dan zoekt de sweep zelf (eerste woord van de titel moet kloppen);
+2. **woorden** — woorden die bezoekers de hive leerden (tabel `gevoerd`, laatste 7 dagen), via zoeken;
+3. **links** — elk uur ≤ 3 artikelen waar een object-artikel naar verwijst (de encyclopedie groeit).
+
+Hooguit 20 titels per run, ±1 verzoek per 1,2 s, 429/Retry-After wordt gerespecteerd.
+
+**Veiligheid (klas).** Alleen nl.wikipedia, alleen de inleiding (1–2 zinnen, platte tekst),
+doorverwijspagina's overgeslagen, woordfilter op titel én tekst, alleen-lezen voor bezoekers (RLS).
+
+**In de wereld.** Nieuw object **de wandplaat** (📖, `functie: "wiki"`, geeft ook `data`). Een Botty
+die hem gebruikt leest één artikel (liefst over een object dat hij kent of een woord dat de klas hem
+leerde), krijgt `b.gelezen {titel, zin, t}`, een herinnering, en zegt in de Construct “📖 Zon!”.
+Lezen verandert géén geloof, drive of keuze — het is weergave en geheugen, dus geen toets met ablatie nodig.
+
+**Gevoerd-register.** Elke geslaagde bezoekersactie (aai, voer, medicijn, woord, noem, broed, tik,
+antibiotica, nieuwe Botty) komt als rij in `gevoerd`. Zichtbaar op `hivenet.html` (🍎 Gevoerd door bezoekers).
+
+**Rooktoets** (`tests/sim/wiki-toets.ts`, 2 sim-uur, zelfde seed met/zonder artikelen): bars
+75,9/76,1 · 75,5/75,7 · 76,3/76,4 (seeds 1–3), geen sterfte; Botty's lezen (seed 4: 17 lezers, 131×);
+aangeleerde woorden komen in het register (12× `woord:banaan`).

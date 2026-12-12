@@ -888,6 +888,7 @@
     renderEieren();
     if(nieuweBottys) logVergelijk(bottys, eieren);
     if(nieuweBottys) { try { hardopStemmen(); } catch(e){ console.warn("hardop-stem:", e); } }
+    if(nieuweBottys) { try { wandplaatLezen(); } catch(e){ console.warn("wandplaat:", e); } }
     var en = lang()==="en";
     document.getElementById("st-links").textContent = (nacht ? (en?"🌙 The hive sleeps · ":"🌙 De hive slaapt · ") : "🏫 ")
       + bottys.length + (en?" Bottys in the classroom":" Botty's in het klaslokaal")
@@ -2170,6 +2171,21 @@
       if(!nieuw || Date.now() - st.t > 20000) return;   // niet bij eerste laad of oude ketens
       var tekst = st.stappen.map(function(x){ return x.tekst; }).join(" ");
       zeg(nodes[b.naam], tekst.length > 46 ? tekst.slice(0, 44) + "…" : tekst, "praat");
+    });
+  }
+
+  // v17 fase 4: een Botty die net iets las op de wandplaat (encyclopedie) zegt het onderwerp hardop.
+  var gelezenGezien = {};
+  function wandplaatLezen(){
+    bottys.forEach(function(b){
+      var g = b.gelezen; if(!g || !nodes[b.naam]) return;
+      if(gelezenGezien[b.naam] === g.t) return;
+      var nieuw = gelezenGezien[b.naam] !== undefined;
+      gelezenGezien[b.naam] = g.t;
+      if(!nieuw || Date.now() - g.t > 20000) return;
+      var onderwerp = String(g.titel || "").replace(/\s*\(.*\)$/, "");
+      var tekst = "📖 " + onderwerp + "!";
+      zeg(nodes[b.naam], tekst.length > 40 ? tekst.slice(0, 38) + "…" : tekst, "blij");
     });
   }
 

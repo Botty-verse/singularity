@@ -103,6 +103,67 @@ const OBJECTEN_FALLBACK = [
 let OBJECTEN: any[] = OBJECTEN_FALLBACK;
 let HIVENET_PLEK = { x: 680, y: 250 };   // v17: het prikbord (agents.json functie "hivenet")
 
+// v17 fase 4 — De encyclopedie. wiki-sweep vult de tabel wiki_artikelen met korte, gefilterde
+// samenvattingen van nl.wikipedia (objecten, aangeleerde woorden, verkende links). De hive leest
+// die lijst hooguit eens per 10 min in; een Botty die de wandplaat gebruikt leest er één stukje van.
+// Puur weergave + herinnering: het verandert geen geloof, drive of keuze (geen nieuwe beslisvariabele).
+type WikiArtikel = { titel: string; samenvatting: string; bron: string; object_id: string | null };
+let WIKI: WikiArtikel[] = [];
+let WIKI_GELADEN = 0;
+const WIKI_VERS_MS = 10 * 60 * 1000, WIKI_LEES_PAUZE_MS = 3 * 60 * 1000;
+async function laadWiki(db: any) {
+  const sim = Deno.env.get("SIM_WIKI");            // test: vaste artikelen (JSON) i.p.v. de database
+  if (sim) { if (!WIKI.length) WIKI = JSON.parse(sim); return; }
+  if (Date.now() - WIKI_GELADEN < WIKI_VERS_MS) return;
+  WIKI_GELADEN = Date.now();
+  try {
+    const { data } = await db.from("wiki_artikelen").select("titel,samenvatting,bron,object_id")
+      .not("samenvatting", "is", null).order("opgehaald_op", { ascending: false }).limit(300);
+    if (Array.isArray(data)) WIKI = data.filter((a: any) => a && a.titel && a.samenvatting);
+  } catch (_) { /* encyclopedie is niet kritisch */ }
+}
+// Kies wat een Botty leest: liefst iets over een object dat hij kent of een woord dat de klas
+// hem leerde; anders iets nieuws (verkende link). Nooit twee keer achter elkaar hetzelfde.
+function kiesArtikel(b: any): WikiArtikel | null {
+  if (!WIKI.length) return null;
+  const vorige = b.gelezen?.titel;
+  const lex = b.lexicon || {};
+  const gewogen = WIKI.filter(a => a.titel !== vorige).map(a => {
+    let w = 1;
+    if (a.object_id && lex[a.object_id]) w += 2;                               // ken ik dat ding?
+    if (a.bron === "woord" && Object.keys(lex).some(k => k.startsWith("mens:") && a.titel.toLowerCase().startsWith(k.slice(5)))) w += 3;
+    if (a.bron === "link") w += 0.5;                                           // een beetje nieuwsgierig
+    return { a, w };
+  });
+  let r = Math.random() * gewogen.reduce((t, x) => t + x.w, 0);
+  for (const x of gewogen) { r -= x.w; if (r <= 0) return x.a; }
+  return gewogen.length ? gewogen[gewogen.length - 1].a : null;
+}
+function eersteZin(t: string): string {
+  const z = (t || "").match(/^.+?[.!?](\s|$)/);
+  return (z ? z[0] : t).trim().slice(0, 160);
+}
+function leesWandplaat(b: any, obj: any, events: object[] | null) {
+  if (obj.functie !== "wiki") return;
+  const nu = Date.now();
+  if (b.gelezen && nu - (b.gelezen.t || 0) < WIKI_LEES_PAUZE_MS) return;
+  const a = kiesArtikel(b);
+  if (!a) return;
+  const zin = eersteZin(a.samenvatting);
+  b.gelezen = { titel: a.titel, zin, t: nu };
+  b.wikiGelezen = (b.wikiGelezen || 0) + 1;
+  onthoud(b, "gelezen", "op de wandplaat las ik over " + a.titel.replace(/\s*\(.*\)$/, "") + ": " + zin);
+  if (events && Math.random() < 0.5) events.push({ soort: "wiki", naam: b.naam, label: "📖", kleur: "#8fd0ff", animeer: true,
+    tekst: "📖 <b>" + b.naam + "</b> leest over " + a.titel.replace(/\s*\(.*\)$/, "") + ": “" + zin + "”" });
+}
+// Register van wat bezoekers de hive geven (tabel gevoerd). Best-effort, na de commit.
+async function registreerGevoerd(db: any, actie: string, ev: any) {
+  try {
+    const inhoud = ev?.woord ?? ev?.obj ?? (Array.isArray(ev?.namen) ? ev.namen.join(", ") : null) ?? (ev?.aantal != null ? String(ev.aantal) : null);
+    await db.from("gevoerd").insert({ soort: actie, inhoud: inhoud == null ? null : String(inhoud).slice(0, 80), bot: ev?.naam ?? null });
+  } catch (_) { /* register is niet kritisch */ }
+}
+
 // Centrale agent-laag laden (één keer per cold start). agents.json → sim-vorm.
 const AGENTS_URL = "https://hive.ramonmoorlag.nl/agents.json";
 try {
@@ -115,6 +176,7 @@ try {
         doe: a.doe, actie: a.actie, leer: a.leer, klasse: a.klasse,
         // v16: gevoel-objecten en profielen (zie v16.md §2.2–2.3)
         gevoel: a.gevoel, voorwaarde: a.voorwaarde, bijeffect: a.bijeffect, factor: a.factor, kost: a.kost,
+        functie: a.functie,   // v17 fase 4: "wiki" = de wandplaat (encyclopedie)
         x: a.sim.x, y: a.sim.y }));
     if (geladen.length >= 4) OBJECTEN = geladen;   // sanity: nooit een lege wereld
     const pb = (cat.agents || []).find((a: any) => a && a.functie === "hivenet" && a.sim);
@@ -2255,6 +2317,7 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
     // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
     objectEffect(b, obj, bottys);
+    leesWandplaat(b, obj, events);     // v17 fase 4: de wandplaat geeft óók een stukje encyclopedie
     const na = driveWaarde(b, drive);
 
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
@@ -3031,6 +3094,7 @@ Deno.serve(async (req) => {
     // Actieve tick — eerst vormt elke Botty zijn eigen doel (Laag 3), zodat de
     // zorg/keuzes hieronder ernaar kunnen luisteren.
     bottys.forEach(b => { if (!b.bezigEi) kiesDoel(b, { anderen: bottys }); });
+    await laadWiki(supabase);   // v17 fase 4: encyclopedie (cache, hooguit eens per 10 min)
 
     // De Construct: ruimtelijke beweging + sociale ronde (Laag 4). Best-effort:
     // mag de tick nooit breken.
@@ -3614,6 +3678,8 @@ Deno.serve(async (req) => {
   }
 
   for (const ev of events) await broadcast(ev);
+  // v17 fase 4: wat een bezoeker de hive gaf, komt in het register (gevoerd)
+  if (vraag && vraag.actie && (iaEvent as any)?.ok) await registreerGevoerd(supabase, vraag.actie, iaEvent);
 
   return new Response(
     JSON.stringify({ ok: true, ticks: gemist, events: events.length, bezoekers, interactie: iaEvent }),
