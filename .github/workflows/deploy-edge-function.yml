@@ -65,6 +65,10 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         run: supabase functions deploy verhaal-sweep --project-ref "$PROJECT_REF" --no-verify-jwt
 
+      - name: wiki-sweep deployen
+        if: steps.guard.outputs.skip != 'true'
+        run: supabase functions deploy wiki-sweep --project-ref "$PROJECT_REF" --no-verify-jwt
+
       - name: telegram-sweep deployen
         if: steps.guard.outputs.skip != 'true'
         run: supabase functions deploy telegram-sweep --project-ref "$PROJECT_REF" --no-verify-jwt

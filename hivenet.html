@@ -39,6 +39,21 @@
   .uitleg a{color:#f6c75a;}
   .lezers{margin-top:1rem;background:#0d0904;border:1px solid #4a3a28;border-radius:12px;padding:.7rem .9rem;font-size:.84rem;color:#d9c39a;}
   .lezers b{color:#ffe6a8;}
+  .sectie{margin-top:1.4rem;}
+  .sectie h2{font-size:1.15rem;font-weight:900;color:#f6c75a;margin-bottom:.3rem;}
+  .sectie .intro{font-size:.82rem;color:#9c8560;margin-bottom:.7rem;line-height:1.5;}
+  .artikelen{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem;}
+  .artikel{background:#0d0904;border:1px solid #4a3a28;border-radius:12px;padding:.7rem .85rem;}
+  .artikel h3{font-size:.92rem;font-weight:900;color:#ffe6a8;margin-bottom:.25rem;}
+  .artikel h3 a{color:inherit;text-decoration:none;} .artikel h3 a:hover{text-decoration:underline;}
+  .artikel p{font-size:.8rem;color:#d9c39a;line-height:1.45;}
+  .artikel .bron{font-size:.68rem;color:#9c8560;margin-top:.35rem;}
+  .gevoerd{background:#0d0904;border:1px solid #4a3a28;border-radius:12px;padding:.7rem .9rem;}
+  .gevoerd .som{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.6rem;}
+  .gevoerd .som span{background:#241a10;border:1px solid #6b4a2b;border-radius:999px;padding:.2rem .6rem;font-size:.8rem;font-weight:800;color:#ffe6a8;}
+  .gevoerd ul{list-style:none;font-size:.8rem;color:#d9c39a;max-height:260px;overflow:auto;}
+  .gevoerd li{padding:.2rem 0;border-bottom:1px dashed #3a2c1c;}
+  .gevoerd li .t{color:#7a6646;font-size:.7rem;margin-right:.4rem;}
   .status{text-align:center;font-size:.76rem;color:#7a6646;margin-top:1rem;}
 </style>
 </head>
@@ -54,6 +69,19 @@
   <div class="tegels" id="tegels"></div>
   <div class="grid" id="grid"></div>
   <div class="lezers" id="lezers"></div>
+  <section class="sectie">
+    <h2 data-nl="📖 Encyclopedie (de wandplaat)">📖 Encyclopedia (the wall chart)</h2>
+    <p class="intro t en">Every hour the hive fetches short summaries from the Dutch Wikipedia: about the objects in the Construct, about words visitors taught it, and a few articles those link to. Only the first sentences, filtered for the classroom. A Botty that uses the wall chart reads one of them. Reading does not change what a Botty believes — it is something to remember and to say.</p>
+    <p class="intro t nl">Elk uur haalt de hive korte samenvattingen op van de Nederlandse Wikipedia: over de objecten in de Construct, over woorden die bezoekers haar leerden, en een paar artikelen waar die naar verwijzen. Alleen de eerste zinnen, gefilterd voor de klas. Een Botty die de wandplaat gebruikt, leest er één van. Lezen verandert niet wat een Botty gelooft — het is iets om te onthouden en te vertellen.</p>
+    <div class="lezers" id="lezenNu" style="margin:0 0 .7rem"></div>
+    <div class="artikelen" id="artikelen"></div>
+  </section>
+  <section class="sectie">
+    <h2 data-nl="🍎 Gevoerd door bezoekers">🍎 Fed by visitors</h2>
+    <p class="intro t en">Everything visitors gave the hive: strokes, food, medicine, names and words. Taught words also become encyclopedia lookups.</p>
+    <p class="intro t nl">Alles wat bezoekers de hive gaven: aaien, voer, medicijn, namen en woorden. Aangeleerde woorden worden ook opgezocht in de encyclopedie.</p>
+    <div class="gevoerd"><div class="som" id="gevoerdSom"></div><ul id="gevoerdLijst"></ul></div>
+  </section>
   <p class="uitleg t en">The percentage is the Hivenet's estimate that an object helps that need (with fading evidence). An object becomes <b>advice</b> at &gt; 60 % with enough evidence. Why <em>critical</em> copying: copying is cheap, but a hive that only copies gets stuck with outdated knowledge when the world changes (Rogers' paradox, 1988); copying first and checking yourself when it fails solves that (Enquist, Eriksson &amp; Ghirlanda, 2007). <a href="onderzoek.html">All sources</a>.</p>
   <p class="uitleg t nl">Het percentage is de schatting van het Hivenet dat een object die nood helpt (met verouderend bewijs). Een object wordt <b>advies</b> bij &gt; 60 % met genoeg bewijs. Waarom <em>kritisch</em> kopiëren: kopiëren is goedkoop, maar een hive die alleen kopieert blijft hangen in verouderde kennis als de wereld verandert (Rogers' paradox, 1988); eerst kopiëren en zelf controleren als het niet werkt lost dat op (Enquist, Eriksson &amp; Ghirlanda, 2007). <a href="onderzoek.html">Alle bronnen</a>.</p>
   <p class="status"><span data-nl="Bijgewerkt:">Updated:</span> <b id="bijg">—</b></p>
@@ -72,7 +100,29 @@
     "g:vermoeidheid":["🛏️ Tiredness","🛏️ Moeheid"], "g:angst":["🛡️ Fear","🛡️ Angst"], "g:verveling":["🧩 Boredom","🧩 Verveling"], "g:eenzaamheid":["🫂 Loneliness","🫂 Eenzaamheid"]
   };
   var OBJ = {};
-  var hivenet = {}, storing = null, bottys = [], geladen = false;
+  var hivenet = {}, storing = null, bottys = [], geladen = false, artikelen = [], gevoerd = [];
+  var SOORT = { aai:["🤚","stroke","aai"], voer:["🍎","food","voer"], medicijn:["💊","medicine","medicijn"], woord:["🔤","word","woord"],
+    noem:["🏷️","name","naam"], broed:["🥚","hatched","uitgebroed"], tik:["👆","tap","tik"], antibiotica:["🧪","antibiotics","antibiotica"], nieuwe_botty:["🐣","newcomer","nieuwkomer"] };
+  function zonderHaakjes(t){ return String(t||"").replace(/\s*\(.*\)$/, ""); }
+  function tekenWiki(){
+    var i = nl();
+    var BRON = { object: i?"over een object":"about an object", woord: i?"woord van een bezoeker":"a visitor's word", link: i?"verkend via een link":"explored via a link" };
+    document.getElementById("artikelen").innerHTML = artikelen.length ? artikelen.map(function(a){
+      var ob = a.object_id && OBJ[a.object_id];
+      return '<div class="artikel"><h3><a href="'+esc(a.url||"#")+'" target="_blank" rel="noopener">'+esc(zonderHaakjes(a.titel))+'</a></h3><p>'+esc(a.samenvatting)+'</p>'
+        + '<div class="bron">'+esc(BRON[a.bron]||a.bron)+(ob ? " · "+esc(ob.icoon||"")+" "+esc(ob.kort) : "")+' · Wikipedia (CC BY-SA)</div></div>';
+    }).join("") : '<p class="uitleg">'+(i?"De encyclopedie is nog leeg — de eerste ophaalronde komt binnen het uur.":"The encyclopedia is still empty — the first fetch comes within the hour.")+'</p>';
+    var lezend = bottys.filter(function(b){ return b.gelezen && Date.now() - b.gelezen.t < 3*3600*1000; }).sort(function(a,b){ return b.gelezen.t - a.gelezen.t; });
+    document.getElementById("lezenNu").innerHTML = lezend.length
+      ? lezend.slice(0,6).map(function(b){ return "📖 <b>"+esc(b.naam)+"</b> "+(i?"las over":"read about")+" <b>"+esc(zonderHaakjes(b.gelezen.titel))+"</b> — “"+esc(b.gelezen.zin)+"” <span style=\"color:#7a6646\">("+minuten(b.gelezen.t)+")</span>"; }).join("<br>")
+      : "📖 " + (i?"Nog niemand las de laatste uren op de wandplaat.":"Nobody read the wall chart in the last few hours.");
+    var tel = {}; gevoerd.forEach(function(g){ tel[g.soort] = (tel[g.soort]||0) + 1; });
+    document.getElementById("gevoerdSom").innerHTML = Object.keys(tel).sort(function(a,b){ return tel[b]-tel[a]; }).map(function(k){
+      var s = SOORT[k] || ["•",k,k]; return "<span>"+s[0]+" "+tel[k]+"× "+esc(i?s[2]:s[1])+"</span>"; }).join("") || '<span>'+(i?"nog niets gevoerd":"nothing fed yet")+'</span>';
+    document.getElementById("gevoerdLijst").innerHTML = gevoerd.slice(0,60).map(function(g){
+      var s = SOORT[g.soort] || ["•",g.soort,g.soort];
+      return '<li><span class="t">'+esc(new Date(g.ts).toLocaleString())+'</span>'+s[0]+" "+esc(i?s[2]:s[1])+(g.inhoud ? ": <b>"+esc(g.inhoud)+"</b>" : "")+(g.bot ? " → "+esc(g.bot) : "")+'</li>'; }).join("");
+  }
 
   function verval(e){ var f = Math.pow(0.5, (Date.now() - e.t) / HALF); return { j:e.j*f, n:e.n*f }; }
   function kleur(p){ return p > 0.6 ? "linear-gradient(90deg,#39ff85,#a3ffce)" : p < 0.4 ? "linear-gradient(90deg,#ff6b81,#ff9db0)" : "linear-gradient(90deg,#c9a86a,#f6c75a)"; }
@@ -120,19 +170,23 @@
   }
   function laad(){
     return Promise.all([
-      BottyDB.select("hive_state", { select:"ia_bucket,bottys", eq:{ id:"main" }, limit:1 })
+      BottyDB.select("hive_state", { select:"ia_bucket,bottys", eq:{ id:"main" }, limit:1 }),
+      BottyDB.select("wiki_artikelen", { select:"titel,samenvatting,url,bron,object_id", order:"opgehaald_op.desc", limit:200 }).catch(function(){ return []; }),
+      BottyDB.select("gevoerd", { select:"ts,soort,inhoud,bot", order:"ts.desc", limit:300 }).catch(function(){ return []; })
     ]).then(function(r){
+      artikelen = (r[1] || []).filter(function(a){ return a && a.samenvatting; });
+      gevoerd = r[2] || [];
       var row = r[0] && r[0][0]; geladen = true;
       if(row){ hivenet = (row.ia_bucket && row.ia_bucket.hivenet) || {}; storing = (row.ia_bucket && row.ia_bucket.storing) || null;
-        bottys = (row.bottys || []).filter(function(b){ return b && !b.bezigEi; }).map(function(b){ return { naam:b.naam, hivenetGelezen:b.hivenetGelezen||0 }; }); }
-      teken(); document.getElementById("bijg").textContent = new Date().toLocaleTimeString();
-    }).catch(function(e){ console.error("hivenet:", e); geladen = true; teken(); });
+        bottys = (row.bottys || []).filter(function(b){ return b && !b.bezigEi; }).map(function(b){ return { naam:b.naam, hivenetGelezen:b.hivenetGelezen||0, gelezen:b.gelezen||null }; }); }
+      teken(); tekenWiki(); document.getElementById("bijg").textContent = new Date().toLocaleTimeString();
+    }).catch(function(e){ console.error("hivenet:", e); geladen = true; teken(); tekenWiki(); });
   }
   fetch("agents.json").then(function(r){ return r.json(); }).then(function(cat){
     (cat.agents||[]).forEach(function(a){ OBJ[a.id] = { kort:a.kort, icoon:a.icoon }; });
   }).catch(function(){}).then(laad);
   setInterval(function(){ if(!document.hidden) laad(); }, 30000);
-  if(window.SiteLang && SiteLang.onChange) SiteLang.onChange(teken);
+  if(window.SiteLang && SiteLang.onChange) SiteLang.onChange(function(){ teken(); tekenWiki(); });
 })();
 </script>
 </body>
