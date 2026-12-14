@@ -1,6 +1,6 @@
 # Functioneel ontwerp — de Onderwatertaal
 
-> Status: **ontwerp** (nog niet gebouwd). Werktitel van de versie: **v18 "Onderwatertaal"**.
+> Status: **gebouwd en getoetst — niet uitgerold (vlag `ONDERWATERTAAL=uit`), zie §11.** Werktitel van de versie: **v18 "Onderwatertaal"**.
 > Bouwt voort op v17 "Hivenet": het Hivenet is het *geschreven* geheugen van de hive (het prikbord),
 > de Onderwatertaal wordt haar *gesproken* snelweg van Botty naar Botty.
 
@@ -307,3 +307,56 @@ nieuwkomer.
 - Steels, L. (1995). A self-organizing spatial vocabulary. *Artificial Life, 2*(3), 319–332.
 - Zipf, G. K. (1935). *The Psycho-Biology of Language.* Houghton Mifflin. — (1949). *Human Behavior and the Principle of Least Effort.* Addison-Wesley.
 - Gibberlink (2025): demonstratie van Anton Pidkuiko en Boris Starkov (ElevenLabs-hackathon, Londen) waarin twee AI-assistenten overschakelen op het ggwave-geluidsprotocol.
+
+---
+
+## 11. Naschrift: gebouwd en getoetst, niet uitgerold (14 dec 2026)
+
+**Gebouwd:** F1–F5 in `hive-tick` achter de vlag `ONDERWATERTAAL` (uit | oppervlakte | vast |
+adaptief), standaard **uit**. F6 (bellen, `onderwater.html`) is niet gebouwd, omdat er niets uit te rollen
+valt. Toets: `tests/sim/onderwater-toets.ts`, rapport `tests/sim/onderwater-rapport.ts`, ruwe data
+`tests/sim/onderwater-data-41-60.jsonl` (seeds 41–60, 4 armen, 80 runs).
+
+**Afwijkingen van §8, vooraf gemeld:**
+- Storingen kwamen via `SIM_KAPOT` (elke 15 min het meest vertrouwde object van een drive), zoals in
+  de Hivenet-toets, en niet via de willekeurige `STORINGEN`. Dat is beter te vergelijken.
+- **Eén ontwikkelfout hersteld** op proefseed 1 (geen toetsseed): na het aanwijzen nam de luisteraar
+  de vorm niet over. In het naming game hoort ze dat wel te doen. Daarna is de code bevroren.
+- De code ging halverwege verloren bij een containerwissel en is opnieuw gebouwd. De herbouw gaf op
+  proefseed 1 exact dezelfde getallen (8,335 lg/kennis; 53,2 % echo).
+
+**Uitkomst (gemiddelden over 20 seeds):**
+
+| maat | A telepathie | B oppervlakte | C vast | D adaptief |
+|---|---|---|---|---|
+| lettergrepen per overgedragen overtuiging | 1,7 * | 37,7 | 11,4 | **9,4** |
+| echo geslaagd (eerste poging) | – | – | 57,7 % | 49,1 % |
+| Zipf ρ (frequentie ~ lengte) | – | **+0,55** | 0 | **−0,46** |
+| nieuwkomer kiest verkeerd object | 15,0 % | 16,7 % | 13,3 % | 13,0 % |
+| kiest kapot object na storing | 12,7 % | 15,0 % | 6,2 % | **6,0 %** |
+| gemiddelde bar | 75,7 | 75,3 | 75,7 | 75,9 |
+
+\* A zegt alleen het objectwoord. Nood en "helpt / helpt niet" gaan telepathisch mee. Dat is dus geen
+eerlijke prijs.
+
+**Beslisregels:**
+- **H1 niet gehaald.** D is in 20/20 seeds zuiniger dan C, maar 17,9 % en niet ≥ 30 % (2/20 seeds
+  haalden 30 %). De echo-eis van ≥ 90 % is niet gehaald (49 %).
+- **H2 gehaald** (18/20): de **wet van afkorting ontstaat**. Hij is niet geprogrammeerd. Opvallend: de
+  huidige oppervlaktetaal (B) laat het omgekeerde zien (ρ = +0,55). Vaak gebruikte woorden worden daar
+  *langer*, omdat verbastering vaker verlengt dan verkort. Dat is precies het "anti-efficiënte" patroon
+  dat Chaabouni et al. (2019) bij kunstmatige agenten zonder luiheidsdruk vonden.
+- **H3 gehaald** (16/20): nieuwkomers kiezen minder vaak verkeerd dan met de oppervlaktetaal.
+- **H4 gehaald** (20/20): storingsmeldingen halveren de verkeerde keuzes na een storing (6,0 % vs 12,7 %).
+- **Faalregel geraakt:** echo < 80 % in D → het inslijten niet uitrollen. De bars bleven gelijk
+  (faalregel 2 niet geraakt).
+
+**Eerlijke kanttekening bij de faalregel.** De echo-drempels (90 % en 80 %) waren met de vooraf vastgelegde
+ruis van 5 % per lettergreep niet haalbaar. Een vaste zin van 4 lettergrepen heen en 4 terug komt bij
+ruis alleen al hooguit 0,95⁸ ≈ 66 % van de keren goed over, en elke nieuwkomer (elke 5 min) kent nog
+geen woorden. Die fout zit in de toets, niet in de taal. Toch geldt ook: D's echo (49 %) ligt lager dan
+C's (58 %). Afkorten veroorzaakt dus echt meer misverstanden en meer aanwijzen (3 136 tegen 2 109). De
+faalregel wijst op iets echts.
+
+**Besluit volgens de regels:** niet uitrollen. De code staat erin met de vlag **uit**. Productie
+verandert niet. De vervolgkeuze ligt bij de eigenaar (zie het antwoord in de sessie).

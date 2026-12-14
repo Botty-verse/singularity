@@ -610,6 +610,7 @@ function voorspelBuur(b: any, c: any, drive: string): string | null {
 function deelKennisGericht(spreker: any, luisteraar: any, drive: string, obj: string): boolean {
   const w = spreker.brein?.[drive]?.[obj];
   if (w == null) return false;
+  if (!owKennis(spreker, luisteraar, drive, obj, true)) return false;   // v18: moet écht overkomen
   if (spreker.lexicon?.[obj]) {
     luisteraar.lexicon = luisteraar.lexicon || {};
     if (luisteraar.lexicon[obj] !== spreker.lexicon[obj]) luisteraar.lexicon[obj] = spreker.lexicon[obj];
@@ -719,7 +720,7 @@ function kiesObjectVoor(b: any, drive: string) {
   }
   // v13 §6: bij schaarse ervaring beslist één geslaagde herinnering, vóór de
   // exploratie-loterij hieronder. Met genoeg ervaring neemt de statistiek het over.
-  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep) { b._overweging = { drive, route: "herinnering", keuze: ep.id }; return ep; } }
+  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep && !owVermeden(b, ep.id)) { b._overweging = { drive, route: "herinnering", keuze: ep.id }; return ep; } }
   const eps = Math.max(BREIN_EPS_MIN, BREIN_EPS_MAX - n * 0.03);
   if (Math.random() < eps) {                                                             // exploratie
     const o = OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)];
@@ -729,6 +730,7 @@ function kiesObjectVoor(b: any, drive: string) {
   let best = OBJECTEN[0], bestW = -Infinity;                                             // exploitatie
   const kand: { obj: string; geloof: number; w: number }[] = [];
   for (const o of OBJECTEN) {
+    if (owVermeden(b, o.id)) continue;   // v18: een buur vertelde dat dit object stuk is
     // geleerd geloof + eigen voorkeur + kleine ruis tegen vastlopen
     const w = breinGeloof(b, drive, o.id) + voorkeurBias(b, o.id) + Math.random() * 0.03;
     kand.push({ obj: o.id, geloof: breinGeloof(b, drive, o.id), w });
@@ -1040,6 +1042,7 @@ function deelKennis(spreker: any, luisteraar: any): { drive: string; obj: string
   }
   if (!kand.length) return null;
   const k = kand[Math.floor(Math.random() * kand.length)];   // een willekeurige stellige overtuiging
+  if (!owKennis(spreker, luisteraar, k.drive, k.obj, k.w > 0.5)) return null;   // v18: moet écht overkomen
   // 1) het woord meegeven (taal draagt de kennis)
   luisteraar.lexicon = luisteraar.lexicon || {};
   if (luisteraar.lexicon[k.obj] !== lex[k.obj]) luisteraar.lexicon[k.obj] = Math.random() < 0.12 ? muteerWoord(lex[k.obj]) : lex[k.obj];
@@ -1051,6 +1054,194 @@ function deelKennis(spreker: any, luisteraar: any): { drive: string; obj: string
   luisteraar.breinN = luisteraar.breinN || {};
   luisteraar.breinN[k.drive] = (luisteraar.breinN[k.drive] || 0) + 1;
   return { drive: k.drive, obj: k.obj, positief: k.w > 0.5 };
+}
+
+// ── v18 "Onderwatertaal" (docs/fo-onderwatertaal.md) ─────────────────────────────
+// Een tweede taal tussen Botty's, onder de woordjes die bezoekers zien. Eén uiting draagt een
+// hele boodschap (kop · object), elke uiting krijgt een echo (terugkoppeling, Steels 1995), en in
+// de adaptieve vorm slijten vaak gebruikte vormen in tot korter zolang de luisteraar ze nog
+// herkent: moeitedruk + begrijpdruk (Kanwal et al. 2017) → de wet van afkorting kán ontstaan.
+//   ONDERWATERTAAL = uit (huidige telepathie) | oppervlakte (de huidige woordjes, eerlijk: kennis
+//   gaat alleen over als het woord klopt) | vast (F1–F3) | adaptief (F1–F5)
+// Betekenissen: kop "K+<drive>" / "K-<drive>" (helpt / helpt niet tegen), "S" (stuk), "V<drive>"
+// (vraag), een object-id, of een idioom "K+<drive>|<obj>". Vormen = reeksen MK-lettergrepen.
+function owModus(): string { return Deno.env.get("ONDERWATERTAAL") ?? "uit"; }
+function owAan(): boolean { const m = owModus(); return m === "vast" || m === "adaptief"; }
+const OW_RUIS = () => Number(Deno.env.get("SIM_OW_RUIS") ?? 0.05);   // kans per lettergreep dat hij verbastert
+const OW_OSTENSIE_LG = 6;        // kosten van aanwijzen/voordoen als woorden falen (vooraf vastgelegd)
+const OW_MAX_VORMEN = 40;        // woordenboek per Botty
+const OW_IDIOOM_NA = 6;          // zo vaak dezelfde zin → mag samensmelten tot één woord
+const OW_STORING_MS = 10 * 60 * 1000;
+let OW_STAT: Record<string, number> = { lg: 0, kennis: 0, echoN: 0, echoOk: 0, ost: 0, afk: 0, afkOk: 0, vraag: 0, antw: 0, storing: 0, idioom: 0 };
+const owLg = (f: string) => Math.max(1, Math.round(f.length / 2));
+function owBoek(b: any) { b.ow = b.ow || { m: {}, p: {} }; b.ow.m = b.ow.m || {}; b.ow.p = b.ow.p || {}; return b.ow; }
+// Voorkeursvorm voor een betekenis: hoogste score, bij gelijkspel de kortste.
+function owVoorkeur(b: any, bet: string): string | null {
+  const m = owBoek(b).m; let best: string | null = null, bs = -Infinity;
+  for (const f in m) if (m[f][0] === bet && (m[f][1] > bs || (m[f][1] === bs && best && f.length < best.length))) { best = f; bs = m[f][1]; }
+  return best;
+}
+function owMunt(b: any, bet: string): string {
+  const m = owBoek(b).m; let f = "";
+  for (let i = 0; i < 20; i++) { f = owModus() === "oppervlakte" ? muntWoord() : taalSyl() + taalSyl(); if (!m[f]) break; }
+  m[f] = [bet, 1, 0]; owSnoei(b); return f;
+}
+function owSnoei(b: any) {
+  const m = b.ow.m, k = Object.keys(m);
+  if (k.length <= OW_MAX_VORMEN) return;
+  k.sort((x, y) => m[x][1] - m[y][1]).slice(0, k.length - OW_MAX_VORMEN).forEach((f) => delete m[f]);
+}
+// Ontcijferen: exact; in de adaptieve taal ook een afkorting (uniek begin van een bekende vorm).
+function owOntcijfer(b: any, vorm: string): string | null {
+  const m = owBoek(b).m;
+  if (m[vorm]) return m[vorm][0];
+  if (owModus() !== "adaptief") return null;
+  const bet = new Set<string>();
+  for (const f in m) if (f.length > vorm.length && f.startsWith(vorm)) bet.add(m[f][0]);
+  return bet.size === 1 ? [...bet][0] : null;
+}
+// Een onbekende lange vorm kan een samengesmolten zin zijn: kop + object achter elkaar.
+function owSplits(b: any, vorm: string): string | null {
+  if (owModus() !== "adaptief") return null;
+  for (let i = 2; i < vorm.length; i += 2) {
+    const kop = owOntcijfer(b, vorm.slice(0, i)), obj = owOntcijfer(b, vorm.slice(i));
+    if (kop && obj && kop.startsWith("K") && !obj.includes("|") && !/^[KSV]/.test(obj)) return kop + "|" + obj;
+  }
+  return null;
+}
+function owRuis(f: string): string {
+  let uit = ""; const p = OW_RUIS();
+  for (let i = 0; i < f.length; i += 2) uit += Math.random() < p ? taalSyl() : f.slice(i, i + 2);
+  return uit;
+}
+const owPlat = (bets: (string | null)[]) => bets.flatMap((x) => (x && x.includes("|") ? x.split("|") : [x]));
+function owGelijk(a: (string | null)[], b: (string | null)[]) { const x = owPlat(a), y = owPlat(b); return x.length === y.length && x.every((v, i) => v === y[i]); }
+// Versterk de gebruikte vormen; concurrenten voor dezelfde betekenis verliezen wat (laterale inhibitie).
+function owLeer(b: any, vorm: string, bet: string, delta: number) {
+  const m = owBoek(b).m;
+  if (!m[vorm] || m[vorm][0] !== bet) {
+    if (delta <= 0) return;
+    // Een nieuwe vorm die net wérkte, wordt overgenomen: hij begint op het niveau van de beste
+    // bestaande vorm voor die betekenis (en erft diens gebruik), zodat hij de voorkeur krijgt.
+    let s0 = 0, g0 = 0;
+    for (const f in m) if (m[f][0] === bet && m[f][1] > s0) { s0 = m[f][1]; g0 = m[f][2] || 0; }
+    m[vorm] = [bet, s0, g0];
+  }
+  m[vorm][1] = +Math.min(10, m[vorm][1] + delta).toFixed(2);
+  if (delta > 0) {
+    m[vorm][2] = (m[vorm][2] || 0) + 1;
+    for (const f in m) if (f !== vorm && m[f][0] === bet) { m[f][1] = +(m[f][1] - 0.3).toFixed(2); if (m[f][1] <= 0) delete m[f]; }
+  } else if (m[vorm][1] <= 0) delete m[vorm];
+  owSnoei(b);
+}
+// Eén uitwisseling. bets = de betekenissen die de spreker wil overbrengen (zonder idioom).
+// Geeft terug of de boodschap overkwam (dan mag de kennis over).
+function owZeg(spreker: any, luisteraar: any, bets: string[], soort: "K" | "V" | "S"): boolean {
+  const modus = owModus(), nu = Date.now();
+  let kosten = 0;
+  // 1. vormen kiezen (adaptief: idioom en afkorten proberen)
+  let doel = bets.slice();
+  const proef: (string | null)[] = [];
+  if (modus === "adaptief" && soort === "K" && bets.length === 2) {
+    const paar = bets[0] + "|" + bets[1], p = owBoek(spreker).p;
+    p[paar] = (p[paar] || 0) + 1;
+    if (!owVoorkeur(spreker, paar) && p[paar] >= OW_IDIOOM_NA && Math.random() < 0.3) {
+      const a = owVoorkeur(spreker, bets[0]), o = owVoorkeur(spreker, bets[1]);
+      if (a && o && !spreker.ow.m[a + o]) { spreker.ow.m[a + o] = [paar, 1, 0]; OW_STAT.idioom++; }
+    }
+    if (owVoorkeur(spreker, paar)) doel = [paar];
+    if (Object.keys(p).length > 30) for (const k of Object.keys(p).sort((x, y) => p[x] - p[y]).slice(0, 10)) delete p[k];
+  }
+  const zeg = doel.map((bet) => {
+    const f = owVoorkeur(spreker, bet) || owMunt(spreker, bet);
+    const u = spreker.ow.m[f]?.[2] || 0;
+    if (modus === "adaptief" && f.length > 2 && Math.random() < Math.min(0.3, u / 40)) {
+      const kort = f.slice(0, -2);
+      if (owOntcijfer(spreker, kort) === bet) { proef.push(kort); OW_STAT.afk++; return kort; }
+    }
+    proef.push(null); return f;
+  });
+  const poging = (vormen: string[]): { ok: boolean; gehoord: string[]; ontc: (string | null)[] } => {
+    const gehoord = modus === "oppervlakte"
+      ? vormen.map((f) => (Math.random() < 0.12 ? muteerWoord(f) : f))
+      : vormen.map(owRuis);
+    kosten += gehoord.reduce((s, f) => s + owLg(f), 0);
+    const ontc = gehoord.map((h) => owOntcijfer(luisteraar, h) ?? owSplits(luisteraar, h));
+    if (modus === "oppervlakte") return { ok: owGelijk(ontc, doel), gehoord, ontc };
+    // echo: de luisteraar zegt de betekenis terug in háár woorden
+    if (ontc.some((x) => !x)) { kosten += 1; return { ok: false, gehoord, ontc }; }      // "ø?"
+    const echo = ontc.map((bet, i) => owRuis(owVoorkeur(luisteraar, bet!) || gehoord[i]));
+    kosten += echo.reduce((s, f) => s + owLg(f), 0);
+    const terug = echo.map((e) => owOntcijfer(spreker, e) ?? owSplits(spreker, e));
+    return { ok: owGelijk(ontc, doel) && owGelijk(terug, doel), gehoord, ontc };
+  };
+  let r = poging(zeg);
+  if (modus !== "oppervlakte") { OW_STAT.echoN++; if (r.ok) OW_STAT.echoOk++; }
+  let ok = r.ok, viaOstensie = false;
+  if (modus === "oppervlakte") {
+    // geen echo, geen herstel: een misverstaan woord wordt gewoon overgenomen, de kennis niet
+    if (!ok) r.gehoord.forEach((h, i) => owLeer(luisteraar, h, doel[i], 1));
+  } else if (ok) {
+    zeg.forEach((f, i) => { owLeer(spreker, f, doel[i], 1); if (proef[i]) OW_STAT.afkOk++; });
+    r.gehoord.forEach((h, i) => owLeer(luisteraar, h, doel[i], 1));
+  } else {
+    zeg.forEach((f, i) => { if (!proef[i]) owLeer(spreker, f, doel[i], -0.5); });
+    const vol = bets.map((bet) => owVoorkeur(spreker, bet) || owMunt(spreker, bet));   // één keer herhalen, voluit
+    doel = bets.slice();
+    const r2 = poging(vol);
+    if (r2.ok) { ok = true; vol.forEach((f, i) => owLeer(spreker, f, bets[i], 1)); r2.gehoord.forEach((h, i) => owLeer(luisteraar, h, bets[i], 1)); }
+    else {   // aanwijzen / voordoen: de betekenis komt over, de luisteraar neemt de vormen over (naming game)
+      kosten += OW_OSTENSIE_LG; OW_STAT.ost++; viaOstensie = true; ok = true;
+      vol.forEach((f, i) => owLeer(luisteraar, f, bets[i], 1));
+    }
+    r = r2;
+  }
+  if (soort !== "S") OW_STAT.lg += kosten;
+  spreker.owLaatst = { v: zeg.join("·"), b: doel, t: nu, ok: ok && !viaOstensie, naar: luisteraar.naam };
+  return ok;
+}
+// Kennis via de Onderwatertaal (of eerlijk via de oppervlaktetaal). In modus "uit" alleen meten.
+function owKennis(spreker: any, luisteraar: any, drive: string, obj: string, positief: boolean): boolean {
+  if (owModus() === "uit") { OW_STAT.lg += owLg(spreker.lexicon?.[obj] || "xx"); OW_STAT.kennis++; return true; }
+  const ok = owZeg(spreker, luisteraar, [(positief ? "K+" : "K-") + drive, obj], "K");
+  if (ok) OW_STAT.kennis++;
+  return ok;
+}
+function owVermeden(b: any, objId: string): boolean { return !!b.vermijd && b.vermijd.obj === objId && Date.now() < b.vermijd.tot; }
+// Het geloof van de luisteraar schuift richting dat van de spreker (zoals deelKennisGericht).
+function geloofOver(spreker: any, luisteraar: any, drive: string, obj: string) {
+  const w = spreker.brein?.[drive]?.[obj]; if (w == null) return;
+  luisteraar.brein = luisteraar.brein || {}; luisteraar.brein[drive] = luisteraar.brein[drive] || {};
+  const oud = luisteraar.brein[drive][obj] ?? 0.5;
+  luisteraar.brein[drive][obj] = +Math.max(0, Math.min(1, oud + (w - oud) * KENNIS_TEMPO)).toFixed(3);
+  luisteraar.breinN = luisteraar.breinN || {}; luisteraar.breinN[drive] = (luisteraar.breinN[drive] || 0) + 1;
+}
+// Een nieuwkomer met een nood vraagt het een buur; wie het weet antwoordt met alleen het object
+// (de nood is al bekend uit de vraag: ellips). Geslaagd → geloof over + meteen erheen.
+function owVraagRonde(b: any, c: any) {
+  const d = b.doel.stat as string;
+  b.owGevraagd = Date.now(); OW_STAT.vraag++;
+  if (!owZeg(b, c, ["V" + d], "V")) return;
+  const beste = OBJECTEN.filter((o: any) => breinGeloof(c, d, o.id) >= 0.65 && !owVermeden(c, o.id))
+    .sort((x: any, y: any) => breinGeloof(c, d, y.id) - breinGeloof(c, d, x.id))[0];
+  if (!beste) return;
+  if (!owZeg(c, b, [beste.id], "K")) return;
+  OW_STAT.kennis++; OW_STAT.antw++;
+  geloofOver(c, b, d, beste.id);
+  if (b.doel?.soort === "zelfzorg" && b.doel.obj !== beste.id) b.doel = { ...b.doel, obj: beste.id, px: beste.x, py: beste.y, tekst: beste.doe, mislukt: 0 };
+}
+// Het woordenboek van de hive: per betekenis de meest gebruikte vorm (voor weergave en de Zipf-maat).
+function owWoordenboek(bottys: any[]) {
+  const per: Record<string, Record<string, [number, number]>> = {};
+  for (const b of bottys) { const m = b.ow?.m; if (!m) continue;
+    for (const f in m) { const [bet, , n] = m[f]; const r = (per[bet] = per[bet] || {}); r[f] = r[f] || [0, 0]; r[f][0] += n || 0; r[f][1]++; } }
+  const uit: Record<string, [string, number, number]> = {};
+  for (const bet in per) {
+    let best = "", bn = -1, tot = 0;
+    for (const f in per[bet]) { tot += per[bet][f][0]; if (per[bet][f][0] > bn || (per[bet][f][0] === bn && f.length < best.length)) { best = f; bn = per[bet][f][0]; } }
+    uit[bet] = [best, tot, per[bet][best][1]];
+  }
+  return uit;
 }
 
 // Punten van interesse in het klaslokaal — waar nieuwsgierige Botty's naartoe zweven
@@ -2317,6 +2508,7 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
     // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
     objectEffect(b, obj, bottys);
+    if (owAan() && simKapot(obj.id) && b.owStoring?.obj !== obj.id) b.owStoring = { obj: obj.id, t: Date.now(), verteld: [] };
     leesWandplaat(b, obj, events);     // v17 fase 4: de wandplaat geeft óók een stukje encyclopedie
     const na = driveWaarde(b, drive);
 
@@ -2542,6 +2734,21 @@ function socialeRonde(bottys: any[], events: object[]) {
           events.push({ soort: "taal", naamA: b.naam, naamB: c.naam,
             tekst: "🗨️ <b>" + b.naam + "</b> zegt “" + p.woord + "” (" + conceptLabel(p.concept, bottys) + ") tegen <b>" + c.naam + "</b>" });
           praatGedaan = true;
+        }
+      }
+      // v18: onder water vragen ("leerhonger?") en storingen melden ("boekenkast stuk!")
+      if (owAan()) {
+        const d = b.doel?.stat;
+        if (b.doel?.soort === "zelfzorg" && !b.doel.spel && DRIVE_STATS.includes(d) && (b.breinN?.[d] ?? 0) < 4
+          && Date.now() - (b.owGevraagd || 0) > 60000 && Math.random() < 0.15) owVraagRonde(b, c);
+        const st = b.owStoring;
+        if (st && Date.now() - st.t < OW_STORING_MS && !st.verteld.includes(c.bid) && Math.random() < 0.3) {
+          st.verteld.push(c.bid);
+          if (owZeg(b, c, ["S", st.obj], "S")) {
+            OW_STAT.storing++;
+            c.vermijd = { obj: st.obj, tot: st.t + OW_STORING_MS };
+            if (c.doel?.soort === "zelfzorg" && c.doel.obj === st.obj) c.doel = null;
+          }
         }
       }
       // Kennis delen: geef een stellige, benoembare object-overtuiging door aan de buur.
@@ -2910,7 +3117,7 @@ async function broadcast(payload: object) {
 // Zware leer-/geheugenvelden: alleen het construct-breinpaneel gebruikt deze, en
 // dan nog enkel voor de geselecteerde Botty. Ze vormen ~80% van elke rij, dus we
 // laten ze wég uit de live-broadcast en laten de client ze on-demand ophalen.
-const ZWARE_VELDEN = ["brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie"];
+const ZWARE_VELDEN = ["ow", "brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie"];
 function slankeBottys(bottys: any[]): any[] {
   return bottys.map((b) => { const s: any = { ...b }; for (const k of ZWARE_VELDEN) delete s[k]; return s; });
 }
@@ -3050,6 +3257,7 @@ Deno.serve(async (req) => {
   const vorigeTick = Number((state as any)?.ia_bucket?.tick);
   // v17: de gedeelde kennis en de huidige storing reizen mee in ia_bucket (jsonb, geen migratie)
   HIVENET = { ...(((state as any)?.ia_bucket?.hivenet) || {}) };
+  OW_STAT = { ...OW_STAT, ...(((state as any)?.ia_bucket?.onderwater?.stat) || {}) };
   STORING = ((state as any)?.ia_bucket?.storing && (state as any).ia_bucket.storing.tot > nu) ? (state as any).ia_bucket.storing : null;
   let tickTeller: number = Number.isFinite(vorigeTick) ? vorigeTick : 0;
   const events: object[] = [];
@@ -3667,7 +3875,8 @@ Deno.serve(async (req) => {
       last_kweek: lastKweek,
       eieren,
       ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
-        hivenet: (hnOpschonen(), HIVENET), storing: STORING },
+        hivenet: (hnOpschonen(), HIVENET), storing: STORING,
+        onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) } },
       },
     });
     if (commitError) throw new Error("hive commit failed");
