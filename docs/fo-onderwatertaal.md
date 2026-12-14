@@ -1,6 +1,6 @@
 # Functioneel ontwerp — de Onderwatertaal
 
-> Status: **gebouwd en getoetst — niet uitgerold (vlag `ONDERWATERTAAL=uit`), zie §11.** Werktitel van de versie: **v18 "Onderwatertaal"**.
+> Status: **gebouwd, getoetst en op verzoek van de eigenaar uitgerold (`adaptief`), ondanks een geraakte faalregel — zie §11–12.** Werktitel van de versie: **v18 "Onderwatertaal"**.
 > Bouwt voort op v17 "Hivenet": het Hivenet is het *geschreven* geheugen van de hive (het prikbord),
 > de Onderwatertaal wordt haar *gesproken* snelweg van Botty naar Botty.
 
@@ -360,3 +360,15 @@ faalregel wijst op iets echts.
 
 **Besluit volgens de regels:** niet uitrollen. De code staat erin met de vlag **uit**. Productie
 verandert niet. De vervolgkeuze ligt bij de eigenaar (zie het antwoord in de sessie).
+
+## 12. Besluit van de eigenaar: uitrollen (14 dec 2026)
+
+De eigenaar koos, met de uitkomst van §11 voor zich: **"Laat de taal evolueren."** De standaard
+van `ONDERWATERTAAL` is daarom `adaptief`. Dat is een bewuste afwijking van de vooraf vastgelegde
+faalregel (echo < 80 %). Die regel blijft in dit document staan, net als de reden waarom hij
+geraakt werd. Wat geldt: de bars bleven gelijk (faalregel 2 niet geraakt), storingsmeldingen
+halveren verkeerde keuzes, en de wet van afkorting ontstaat. Wat niet geldt: de taal is 18 %
+zuiniger, geen 30 %, en onder water slaagt maar de helft van de echo's bij de eerste poging.
+
+Zichtbaar gemaakt (F6): belletjes 🫧 in de Construct en `onderwater.html` (woordenboek, Zipf-grafiek,
+live uitingen, kraak de code). In productie wordt gevolgd of de bars en de sterfte gelijk blijven.

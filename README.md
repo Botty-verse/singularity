@@ -15,7 +15,7 @@ efficiency. Diversity dies out. Welcome to the Singularity. 🧬
 
 The simulation runs day and night in the cloud, even when nobody is watching.
 
-## 🌍 The Construct — v17 "Hivenet"
+## 🌍 The Construct — v18 "Underwater language"
 
 The centrepiece is **[`construct.html`](construct.html)**: a side view of the
 classroom in the forest where the Bottys roam live. What lives under the hood:
@@ -50,6 +50,12 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   fading knowledge base on a notice board, plus occasional breakdowns of objects; young Bottys
   read it and copy *critically* (Rogers' paradox / Enquist et al.). Live at
   [`hivenet.html`](hivenet.html).
+  **v18 "Underwater language"** *(see [`docs/fo-onderwatertaal.md`](docs/fo-onderwatertaal.md))*:
+  beneath the visible words the Bottys speak an evolving language of their own (bubbles 🫧):
+  compositional messages, an echo as feedback, and frequent words that wear down while still
+  understood. In the test Zipf's law of abbreviation emerged; the pre-registered 30 % saving
+  and the echo threshold were not met, and it was switched on anyway by choice. Translator at
+  [`onderwater.html`](onderwater.html).
   All tests run in a headless simulation of the real tick (`tests/sim/`).
 - **Sex sprites & gait** — male and female Bottys through all five life stages, with a
   real walk animation and a lying-down sleep pose.

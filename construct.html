@@ -332,7 +332,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 17 — Hivenet: what the hive learns goes onto a shared notice board; young Bottys read it, and whoever finds the advice wrong checks for herself" data-nl-title="Versie 17 — Hivenet: wat de hive leert komt op een gedeeld prikbord; jonge Botty's lezen het, en wie het advies fout vindt, zoekt het zelf uit"><span class="t en">⬡ v17 · Hivenet</span><span class="t nl">⬡ v17 · Hivenet</span></span></h1>
+  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 18 — Underwater language: beneath the words you see, the Bottys speak their own evolving language; frequent words wear down until they are short" data-nl-title="Versie 18 — Onderwatertaal: onder de woorden die je ziet spreken de Botty's hun eigen, evoluerende taal; vaak gebruikte woorden slijten in tot ze kort zijn"><span class="t en">⬡ v18 · Underwater language</span><span class="t nl">⬡ v18 · Onderwatertaal</span></span></h1>
   <p class="ondertitel t en">The pupils have just left; the forest looks in through the windows. The Bottys
     have the classroom to themselves. They <strong>fend for themselves</strong>: curiously they <strong>scout</strong> (🔎)
     for an object, they <strong>smell</strong> (👃) and <strong>see</strong> (👁️) it, and by doing they learn what relieves their
@@ -621,6 +621,7 @@
   <a href="evolutie.html" data-nl="📈 Evolutie">📈 Evolution</a>
   <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a>
   <a href="hivenet.html" data-nl="📌 Hivenet">📌 Hivenet</a>
+  <a href="onderwater.html" data-nl="🫧 Onderwatertaal">🫧 Underwater language</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
   <a href="verhaal.html" data-nl="📖 Verhalen uit de hive">📖 Tales of the Hive</a>
@@ -889,6 +890,7 @@
     if(nieuweBottys) logVergelijk(bottys, eieren);
     if(nieuweBottys) { try { hardopStemmen(); } catch(e){ console.warn("hardop-stem:", e); } }
     if(nieuweBottys) { try { wandplaatLezen(); } catch(e){ console.warn("wandplaat:", e); } }
+    if(nieuweBottys) { try { onderwaterBellen(); } catch(e){ console.warn("onderwater:", e); } }
     var en = lang()==="en";
     document.getElementById("st-links").textContent = (nacht ? (en?"🌙 The hive sleeps · ":"🌙 De hive slaapt · ") : "🏫 ")
       + bottys.length + (en?" Bottys in the classroom":" Botty's in het klaslokaal")
@@ -2171,6 +2173,20 @@
       if(!nieuw || Date.now() - st.t > 20000) return;   // niet bij eerste laad of oude ketens
       var tekst = st.stappen.map(function(x){ return x.tekst; }).join(" ");
       zeg(nodes[b.naam], tekst.length > 46 ? tekst.slice(0, 44) + "…" : tekst, "praat");
+    });
+  }
+
+  // v18: onder water — de laatste uiting van een Botty verschijnt als belletjes (vertaling: onderwater.html).
+  var owGezien = {}, owLaatsteBel = 0;
+  function onderwaterBellen(){
+    bottys.forEach(function(b){
+      var u = b.owLaatst; if(!u || !nodes[b.naam]) return;
+      if(owGezien[b.naam] === u.t) return;
+      var nieuw = owGezien[b.naam] !== undefined;
+      owGezien[b.naam] = u.t;
+      if(!nieuw || Date.now() - u.t > 20000 || Date.now() - owLaatsteBel < 2500) return;   // niet te druk
+      owLaatsteBel = Date.now();
+      zeg(nodes[b.naam], "🫧 " + String(u.v || "").slice(0, 18) + (u.ok ? "" : " ?"), "praat");
     });
   }
 

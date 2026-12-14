@@ -1065,7 +1065,8 @@ function deelKennis(spreker: any, luisteraar: any): { drive: string; obj: string
 //   gaat alleen over als het woord klopt) | vast (F1–F3) | adaptief (F1–F5)
 // Betekenissen: kop "K+<drive>" / "K-<drive>" (helpt / helpt niet tegen), "S" (stuk), "V<drive>"
 // (vraag), een object-id, of een idioom "K+<drive>|<obj>". Vormen = reeksen MK-lettergrepen.
-function owModus(): string { return Deno.env.get("ONDERWATERTAAL") ?? "uit"; }
+// Standaard adaptief: de eigenaar koos uitrollen ondanks de geraakte echo-faalregel (fo §11).
+function owModus(): string { return Deno.env.get("ONDERWATERTAAL") ?? "adaptief"; }
 function owAan(): boolean { const m = owModus(); return m === "vast" || m === "adaptief"; }
 const OW_RUIS = () => Number(Deno.env.get("SIM_OW_RUIS") ?? 0.05);   // kans per lettergreep dat hij verbastert
 const OW_OSTENSIE_LG = 6;        // kosten van aanwijzen/voordoen als woorden falen (vooraf vastgelegd)
