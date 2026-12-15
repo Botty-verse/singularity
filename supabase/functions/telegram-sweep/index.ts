@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
   const lastL: number = st.last_leven ?? 0;
 
   const [{ data: births }, { data: deaths }] = await Promise.all([
-    supa.from("geboorten").select("id,kind_naam,generatie,oudera_naam,ouderb_naam,genome")
+    supa.from("geboorten").select("id,kind_naam,generatie,oudera_naam,ouderb_naam,genome,naam_herkomst")
       .gt("id", lastG).order("id", { ascending: true }).limit(300),
     supa.from("levens").select("id,naam,oorzaak,generatie,kinderen,leeftijd_sec,genome")
       .gt("id", lastL).order("id", { ascending: true }).limit(300),
@@ -345,7 +345,8 @@ Deno.serve(async (req) => {
       kind: "b", id: b.id, naam: b.kind_naam,
       kaart: { kind: "b", naam: b.kind_naam, sekse: sekseVan(b.kind_naam), fase: "young",
         gen: b.generatie, genen: genenUit(b.genome, b.kind_naam), ouders: oudersRaw },
-      text: `👶 <b>${esc(b.kind_naam)}</b> is geboren (generatie ${esc(b.generatie)}) — kind van ${oudersCaption}.`,
+      text: `👶 <b>${esc(b.kind_naam)}</b> is geboren (generatie ${esc(b.generatie)}) — kind van ${oudersCaption}.` +
+        (b.naam_herkomst?.uitleg ? `\n💡 <i>${esc(String(b.naam_herkomst.uitleg).slice(0, 400))}</i>` : ""),
       markup: careKnoppen(b.kind_naam),   // verzorg de pasgeborene met één tik
     });
   }

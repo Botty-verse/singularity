@@ -46,6 +46,16 @@ function zorgPerTick(bottys: any[]): number {
   return Math.max(ZORG_PER_TICK, Math.ceil(levend / 3));
 }
 const MAX_CATCHUP_TICKS = 5000;
+// Alleen voor headless toetsen (tests/sim): met SIM_AI_ZORG=uit valt de AI-verzorger stil,
+// zodat een toets het zelfzorg-gedrag van de Botty's meet en niet de wachtrij van de
+// verzorger. In productie is deze variabele nooit gezet → de verzorger staat altijd aan.
+function aiZorg(): boolean { return (Deno.env.get("SIM_AI_ZORG") ?? "aan") !== "uit"; }
+// Idem: SIM_KAPOT=objId[,objId] laat een object tijdelijk niets meer opleveren ("de wereld
+// verandert") — de toets van v14 §3 meet daarmee hoe snel een Botty een alternatief vindt.
+function simKapot(objId: string): boolean {
+  if (STORING && STORING.obj === objId && Date.now() < STORING.tot) return true;   // v17: echte storing in de wereld
+  const k = Deno.env.get("SIM_KAPOT"); return !!k && k.split(",").includes(objId);
+}
 // Inteelt: ouders met een kleinere genetische afstand dan dit krijgen een
 // zwakker, vaker ziek kind (inteelt-depressie). Schaal: Manhattan over 16 genen.
 const INTEELT_DREMPEL      = 170;
@@ -91,6 +101,68 @@ const OBJECTEN_FALLBACK = [
   { id: "stolp",      stat: "geluk",  kort: "de stolp",        x: 1000, y: 250, icoon: "🔬", doe: "turen naar het wezen in de stolp", actie: "tuurt gefascineerd naar het wezen onder de stolp", leer: "het wezen onder de stolp me boeit" },
 ];
 let OBJECTEN: any[] = OBJECTEN_FALLBACK;
+let HIVENET_PLEK = { x: 680, y: 250 };   // v17: het prikbord (agents.json functie "hivenet")
+
+// v17 fase 4 — De encyclopedie. wiki-sweep vult de tabel wiki_artikelen met korte, gefilterde
+// samenvattingen van nl.wikipedia (objecten, aangeleerde woorden, verkende links). De hive leest
+// die lijst hooguit eens per 10 min in; een Botty die de wandplaat gebruikt leest er één stukje van.
+// Puur weergave + herinnering: het verandert geen geloof, drive of keuze (geen nieuwe beslisvariabele).
+type WikiArtikel = { titel: string; samenvatting: string; bron: string; object_id: string | null };
+let WIKI: WikiArtikel[] = [];
+let WIKI_GELADEN = 0;
+const WIKI_VERS_MS = 10 * 60 * 1000, WIKI_LEES_PAUZE_MS = 3 * 60 * 1000;
+async function laadWiki(db: any) {
+  const sim = Deno.env.get("SIM_WIKI");            // test: vaste artikelen (JSON) i.p.v. de database
+  if (sim) { if (!WIKI.length) WIKI = JSON.parse(sim); return; }
+  if (Date.now() - WIKI_GELADEN < WIKI_VERS_MS) return;
+  WIKI_GELADEN = Date.now();
+  try {
+    const { data } = await db.from("wiki_artikelen").select("titel,samenvatting,bron,object_id")
+      .not("samenvatting", "is", null).order("opgehaald_op", { ascending: false }).limit(300);
+    if (Array.isArray(data)) WIKI = data.filter((a: any) => a && a.titel && a.samenvatting);
+  } catch (_) { /* encyclopedie is niet kritisch */ }
+}
+// Kies wat een Botty leest: liefst iets over een object dat hij kent of een woord dat de klas
+// hem leerde; anders iets nieuws (verkende link). Nooit twee keer achter elkaar hetzelfde.
+function kiesArtikel(b: any): WikiArtikel | null {
+  if (!WIKI.length) return null;
+  const vorige = b.gelezen?.titel;
+  const lex = b.lexicon || {};
+  const gewogen = WIKI.filter(a => a.titel !== vorige).map(a => {
+    let w = 1;
+    if (a.object_id && lex[a.object_id]) w += 2;                               // ken ik dat ding?
+    if (a.bron === "woord" && Object.keys(lex).some(k => k.startsWith("mens:") && a.titel.toLowerCase().startsWith(k.slice(5)))) w += 3;
+    if (a.bron === "link") w += 0.5;                                           // een beetje nieuwsgierig
+    return { a, w };
+  });
+  let r = Math.random() * gewogen.reduce((t, x) => t + x.w, 0);
+  for (const x of gewogen) { r -= x.w; if (r <= 0) return x.a; }
+  return gewogen.length ? gewogen[gewogen.length - 1].a : null;
+}
+function eersteZin(t: string): string {
+  const z = (t || "").match(/^.+?[.!?](\s|$)/);
+  return (z ? z[0] : t).trim().slice(0, 160);
+}
+function leesWandplaat(b: any, obj: any, events: object[] | null) {
+  if (obj.functie !== "wiki") return;
+  const nu = Date.now();
+  if (b.gelezen && nu - (b.gelezen.t || 0) < WIKI_LEES_PAUZE_MS) return;
+  const a = kiesArtikel(b);
+  if (!a) return;
+  const zin = eersteZin(a.samenvatting);
+  b.gelezen = { titel: a.titel, zin, t: nu };
+  b.wikiGelezen = (b.wikiGelezen || 0) + 1;
+  onthoud(b, "gelezen", "op de wandplaat las ik over " + a.titel.replace(/\s*\(.*\)$/, "") + ": " + zin);
+  if (events && Math.random() < 0.5) events.push({ soort: "wiki", naam: b.naam, label: "📖", kleur: "#8fd0ff", animeer: true,
+    tekst: "📖 <b>" + b.naam + "</b> leest over " + a.titel.replace(/\s*\(.*\)$/, "") + ": “" + zin + "”" });
+}
+// Register van wat bezoekers de hive geven (tabel gevoerd). Best-effort, na de commit.
+async function registreerGevoerd(db: any, actie: string, ev: any) {
+  try {
+    const inhoud = ev?.woord ?? ev?.obj ?? (Array.isArray(ev?.namen) ? ev.namen.join(", ") : null) ?? (ev?.aantal != null ? String(ev.aantal) : null);
+    await db.from("gevoerd").insert({ soort: actie, inhoud: inhoud == null ? null : String(inhoud).slice(0, 80), bot: ev?.naam ?? null });
+  } catch (_) { /* register is niet kritisch */ }
+}
 
 // Centrale agent-laag laden (één keer per cold start). agents.json → sim-vorm.
 const AGENTS_URL = "https://hive.ramonmoorlag.nl/agents.json";
@@ -99,16 +171,23 @@ try {
   if (r.ok) {
     const cat = await r.json();
     const geladen = (cat.agents || [])
-      .filter((a: any) => a && a.id && a.stat && a.sim)
+      .filter((a: any) => a && a.id && (a.stat || a.gevoel) && a.sim)
       .map((a: any) => ({ id: a.id, stat: a.stat, kort: a.kort, icoon: a.icoon,
         doe: a.doe, actie: a.actie, leer: a.leer, klasse: a.klasse,
+        // v16: gevoel-objecten en profielen (zie v16.md §2.2–2.3)
+        gevoel: a.gevoel, voorwaarde: a.voorwaarde, bijeffect: a.bijeffect, factor: a.factor, kost: a.kost,
+        functie: a.functie,   // v17 fase 4: "wiki" = de wandplaat (encyclopedie)
         x: a.sim.x, y: a.sim.y }));
     if (geladen.length >= 4) OBJECTEN = geladen;   // sanity: nooit een lege wereld
+    const pb = (cat.agents || []).find((a: any) => a && a.functie === "hivenet" && a.sim);
+    if (pb) HIVENET_PLEK = { x: pb.sim.x, y: pb.sim.y };
   }
 } catch (_) { /* fallback blijft staan */ }
 
 const DRIVE_STATS: string[] = ["energie", "data", "fit", "geluk"];
-const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid" };
+const DRIVE_LABEL: Record<string, string> = { energie: "een leeg gevoel", data: "leerhonger", fit: "een slap lijf", geluk: "somberheid",
+  // v16: gevoelens als leerbare drives
+  "g:vermoeidheid": "moeheid", "g:angst": "angst", "g:verveling": "verveling", "g:eenzaamheid": "eenzaamheid" };
 const ZELFZORG_START = 55;   // laagste bar hieronder → zelf naar een object
 const ZELFZORG_KLAAR = 80;   // bar hierboven → klaar, weer wat anders gaan doen
 const COMFORT = 60;          // bewustzijn.md stap 1 — boven dit voelt een drive 'op orde';
@@ -284,6 +363,185 @@ function competentieVan(b: any, drive: string): number {
   if (!METACOGNITIE) return 0.5;
   return b.competentie?.[drive] ?? 0.5;   // nog onbekend = eerlijk in het midden
 }
+// ── v14 §2 — Spel als vaardigheidsmotor (Špinka et al., 2001; Schulz & Bonawitz, 2007) ──
+// Het oude spel trok uniform uit wat een Botty al beheerste (b.zelfzorgGeleerd) en
+// speelde altijd de "juiste" drive bij het object: bevestigen wat er al stond. Nu:
+//   §2.1 spel mikt op het competentiegat — gewogen naar leerwinst, het gat in de eigen
+//        competentie en de onzekerheid van het geloof, over álle combinaties
+//        (bekend object × elke drive), ook nooit geprobeerde; ruis-paren krijgen niets;
+//   §2.2 spel is oefenen zonder inzet — de Botty leert wát een object zou doen voor die
+//        drive, maar de bar stijgt niet, de endorfine is klein en vlak, en het kost wat
+//        energie. Competentie (metacognitie) telt alleen échte zelfzorg mee, zodat de
+//        kalibratie van §7b zuiver blijft (bewuste afwijking van v14.md, zie naschrift);
+//   §2.3 een spelend ontdekte koppeling laat een herinnering en een event achter.
+// Standaard AAN sinds de toets van v14 §3 slaagde (seeds 11–30, zie v14.md §5);
+// SPEL_MOTOR=uit zet het oude spel terug (ablatie).
+const SPEL_MOTOR      = (Deno.env.get("SPEL_MOTOR") ?? "aan") !== "uit";
+const SPEL_GAT_K      = 0.6;    // gewicht van het competentiegat in de trekking
+const SPEL_KOST       = 0.6;    // energie die één speel-proefje kost
+const SPEL_ENDORFINE  = 3;      // kleine, vlakke plasticiteits-meevaller (nooit 0: §2.2)
+const SPEL_RUIS_FOUT  = 0.4;    // trage fout hierboven én geen leerwinst = ruis-paar
+const SPEL_SESSIE     = 3;      // v14-vervolg: een speelsessie = 3 proefjes bij hetzelfde object
+                                //  (vooraf vastgelegd vóór de herhaalde toets op seeds 11–30)
+function spelGewicht(b: any, drive: string, objId: string): number {
+  const traag = b.leerfoutTraag?.[drive]?.[objId];
+  const snel  = b.leerfoutSnel?.[drive]?.[objId];
+  const leerwinst = (traag != null && snel != null) ? Math.max(0, traag - snel) : 0;
+  if (traag != null && traag > SPEL_RUIS_FOUT && leerwinst < 0.02) return 0;   // noisy-TV-controle
+  const onzeker = 1 - Math.abs(breinGeloof(b, drive, objId) - BREIN_NEUTRAAL) * 2;   // 1 = nooit geprobeerd
+  return leerwinst + (1 - competentieVan(b, drive)) * SPEL_GAT_K * onzeker;
+}
+// v16: met gevoel-drives aan oefent spel ook "welk object helpt tegen welk gevoel".
+function spelDrives(): string[] { return GEVOEL_DRIVES ? [...DRIVE_STATS, ...GEVOELENS.map(g => "g:" + g)] : DRIVE_STATS; }
+// Kies een (drive, object)-paar om mee te spelen, of null als er niets te leren valt.
+function kiesSpelPaar(b: any): { drive: string; obj: any } | null {
+  const bekend = new Set<string>(Object.keys(b.zelfzorgGeleerd || {}));
+  for (const d of DRIVE_STATS) for (const id of Object.keys(b.brein?.[d] || {})) bekend.add(id);
+  const paren: { drive: string; obj: any; w: number }[] = [];
+  let som = 0;
+  for (const id of bekend) {
+    const o = OBJECTEN.find((z: any) => z.id === id); if (!o) continue;
+    for (const d of spelDrives()) { const w = spelGewicht(b, d, id); if (w > 0.01) { paren.push({ drive: d, obj: o, w }); som += w; } }
+  }
+  if (!paren.length) return null;
+  let r = Math.random() * som;
+  for (const p of paren) { r -= p.w; if (r <= 0) return p; }
+  return paren[paren.length - 1];
+}
+
+// ── v15 "Soliloquium" — de innerlijke stem (zie v15.md) ────────────────────────────
+// Augustinus' woord voor het spreken met jezelf. Geen verteller achteraf (dat is
+// b.gedachte), maar een korte keten in de EIGEN woorden van de Botty die de keuze
+// werkelijk maakt — trouw per constructie (Turpin et al., 2023: uitgeschreven redeneren
+// is anders niet gegarandeerd de echte oorzaak). De stem spreekt alleen bij conflict:
+//   - WISSEL: ze is bezig met zelfzorg voor X terwijl Y veel erger werd. Met een eigen
+//     woord voor iets dat Y helpt, roept de stem dat doel op en breekt ze de vastgehouden
+//     taak af (zelf-aanwijzing bij taakwisselen; Emerson & Miyake, 2003);
+//   - TWIJFEL: twee opties liggen dicht bij elkaar, of ze heeft er weinig ervaring mee;
+//   - SCHRIK: iets werkte net onverwacht niet.
+// Keten: benoemen (een woord haalt de laatste geslaagde plek op; Lupyan, 2012) →
+// twee opties afwegen (een woord haalt de laatste ervaring mét dat object op) → besluiten.
+// Denken kost iets (Pipitone & Chella, 2021): één stap blijft ze staan.
+// Vorm groeit mee (Vygotsky, Fernyhough 2004): jong = hardop, tiener = uitgebreid,
+// volwassen = verdicht (bij stress of schrik weer uitgebreid).
+// Standaard UIT tot de toets van v15 §3 slaagt; BINNENSTEM=aan zet hem aan.
+const BINNENSTEM      = (Deno.env.get("BINNENSTEM") ?? "uit") === "aan";
+const WISSEL_DREMPEL  = 30;     // een andere drive hieronder …
+const WISSEL_GAT      = 15;     // … én zoveel lager dan de huidige taak → wissel-conflict
+const TWIJFEL_MARGE   = 0.12;   // twee beste opties dichter bij elkaar dan dit = twijfel
+const TWIJFEL_PLAUSIBEL = 0.55; // beide opties moeten ergens op rusten (boven neutraal)
+const STEM_RUST       = 30000;  // niet opnieuw over dezelfde drive nadenken binnen 30 s
+// Toets-arm "woordenloos" (v15 §3, arm C): de stem werkt, maar zonder eigen woorden.
+function stemWoordenloos(): boolean { return Deno.env.get("SIM_WOORDENLOOS") === "aan"; }
+const DRIVE_KORT: Record<string, string> = { energie: "moe", data: "leeg hoofd", fit: "stijf", geluk: "somber",
+  "g:vermoeidheid": "slaap", "g:angst": "bang", "g:verveling": "saai", "g:eenzaamheid": "alleen" };
+function stemVorm(b: any): "hardop" | "uitgebreid" | "verdicht" {
+  const s = huidigeStage(b);
+  if (s === "born" || s === "young") return "hardop";
+  if (s === "teen") return "uitgebreid";
+  return ((b.chem?.stress ?? 0) > 55 || (b.verrassing ?? 0) > 0.5) ? "uitgebreid" : "verdicht";
+}
+function stemWoord(b: any, objId: string): string | null {
+  if (stemWoordenloos()) return null;
+  const w = b.lexicon?.[objId];
+  return typeof w === "string" && w ? w : null;
+}
+// Wat gebeurde er de laatste keer bij dit object voor deze drive? Alleen bereikbaar via
+// een eigen woord ervoor (het woord is de sleutel tot de herinnering).
+function stemHerinner(b: any, drive: string, objId: string): number | null {
+  if (!stemWoord(b, objId) || !Array.isArray(b.episodes)) return null;
+  for (let i = b.episodes.length - 1; i >= 0; i--) {
+    const e = b.episodes[i];
+    if (e.d === drive && e.o === objId) return e.g ? 1 : 0;
+  }
+  return null;
+}
+// Kan de stem een wissel naar deze drive aanwijzen? Ja, als ze een eigen woord heeft
+// voor een object waarvan ze gelooft dat het deze drive helpt.
+function stemKanAanwijzen(b: any, drive: string): boolean {
+  if (stemWoordenloos()) return false;
+  return OBJECTEN.some((o: any) => stemWoord(b, o.id) && breinGeloof(b, drive, o.id) > 0.6);
+}
+// Twijfel = twee PLAUSIBELE opties die concurreren. Zonder kennis valt er niets af te wegen
+// (dan verkent het gewone brein), en een vastgelegd instinct beslist zelf al.
+// (Run 1 van de toets liet zien dat twijfelen-zonder-kennis de verkenning smoort.)
+function stemTwijfelt(b: any, drive: string): boolean {
+  if (b.instinct?.[drive]) return false;
+  const ws = OBJECTEN.map((o: any) => breinGeloof(b, drive, o.id)).sort((x: number, y: number) => y - x);
+  return ws.length > 1 && ws[1] > TWIJFEL_PLAUSIBEL && ws[0] - ws[1] < TWIJFEL_MARGE;
+}
+// De keten zelf. Levert het gekozen object; b.binnenstem bewaart exact hoe dat ging.
+function soliloquium(b: any, drive: string, aanleiding: "wissel" | "twijfel" | "schrik"): any {
+  const vorm = stemVorm(b);
+  const lbl = (o: any) => stemWoord(b, o.id) || o.kort;
+  const stappen: { soort: string; tekst: string; obj?: string; waarde?: number }[] = [];
+  // 1. benoemen — met een woord haalt de stem de laatst geslaagde plek voor deze drive op
+  let opgehaald: any = null;
+  if (Array.isArray(b.episodes)) for (let i = b.episodes.length - 1; i >= 0; i--) {
+    const e = b.episodes[i];
+    if (e.d === drive && e.g && stemWoord(b, e.o)) { opgehaald = OBJECTEN.find((o: any) => o.id === e.o) ?? null; break; }
+  }
+  const nood = DRIVE_LABEL[drive] || drive;
+  const voor = aanleiding === "wissel" ? (vorm === "verdicht" ? "Wacht. " : "Wacht eens… ") : aanleiding === "schrik" ? "Huh. " : "";
+  stappen.push({ soort: "benoem", tekst: vorm === "verdicht"
+    ? voor + (DRIVE_KORT[drive] || drive) + "…" + (opgehaald ? " " + lbl(opgehaald) + "?" : "")
+    : voor + "Ik heb " + nood + "." + (opgehaald ? " " + lbl(opgehaald) + " hielp toen." : " Waar moet ik heen?") });
+  // 2. afwegen — de twee beste kandidaten (plus het opgehaalde object)
+  // De stem weegt op KENNIS (geloof + herinnering), niet op erfelijke voorkeur — zo zegt
+  // de tekst precies waarop de keuze rust.
+  const kand = OBJECTEN.map((o: any) => ({ o, w: breinGeloof(b, drive, o.id), r: Math.random() }))
+    .sort((x: any, y: any) => (y.w - x.w) || (y.r - x.r));   // gelijke stand: willekeurig, niet lijstvolgorde
+  const rij: any[] = [];
+  if (opgehaald) rij.push(kand.find((k: any) => k.o.id === opgehaald.id));
+  for (const k of kand) { if (rij.length >= 2) break; if (!rij.includes(k)) rij.push(k); }
+  let best = rij[0].o, bw = -Infinity;
+  for (const k of rij) {
+    const her = stemHerinner(b, drive, k.o.id);
+    const v = her === null ? k.w : 0.5 * k.w + 0.5 * her;
+    const oordeel = v > 0.6 ? (vorm === "verdicht" ? "ja." : "die helpt.") : v < 0.4 ? (vorm === "verdicht" ? "nee." : "die hielp niet.") : (vorm === "verdicht" ? "hm." : "weet ik niet.");
+    stappen.push({ soort: "weeg", obj: k.o.id, waarde: +v.toFixed(2), tekst: lbl(k.o) + "? " + oordeel });
+    if (v > bw) { bw = v; best = k.o; }
+  }
+  // 3. besluiten
+  stappen.push({ soort: "besluit", obj: best.id, tekst: vorm === "verdicht" ? lbl(best) + "!" : "Dan " + lbl(best) + "!" });
+  b.binnenstem = { t: Date.now(), aanleiding, drive, vorm, stappen, beslissend: true };
+  b.soliloquia = (b.soliloquia || 0) + 1;
+  b.denkt = true;   // kost: één stap blijft ze staan (beweeg slaat haar over)
+  return best;
+}
+
+// v15 — de TROUWE stem (standaard): verwoordt in eigen woorden precies hoe het gewone
+// brein net koos (b._overweging uit kiesObjectVoor). Verandert niets aan het gedrag en
+// kost niets; de toets van v15 §3 liet zien dat de stem als béslisser (BINNENSTEM) het
+// gedrag juist vertraagde. Zo blijft de stem eerlijk: wat je leest is wat er gebeurde.
+function verwoordKeuze(b: any) {
+  const ow = b._overweging; if (!ow || !ow.keuze) return;
+  const vorm = stemVorm(b);
+  const obj = (id: string) => OBJECTEN.find((o: any) => o.id === id);
+  const lbl = (id: string) => stemWoord(b, id) || obj(id)?.kort || id;
+  const nood = DRIVE_LABEL[ow.drive] || ow.drive, kort = DRIVE_KORT[ow.drive] || ow.drive;
+  const v = vorm === "verdicht";
+  const stappen: { soort: string; tekst: string; obj?: string; waarde?: number }[] = [];
+  stappen.push({ soort: "benoem", tekst: v ? kort + "…" : "Ik heb " + nood + "." });
+  if (ow.route === "instinct") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? lbl(ow.keuze) + ". Zoals altijd." : "Gewoon naar " + lbl(ow.keuze) + ", dat doe ik altijd." });
+  } else if (ow.route === "herinnering") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? lbl(ow.keuze) + ", vorige keer." : lbl(ow.keuze) + " hielp de vorige keer. Daarheen!" });
+  } else if (ow.route === "verkennen") {
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: v ? "eens " + lbl(ow.keuze) + "?" : "Ik weet het niet zeker… ik probeer " + lbl(ow.keuze) + "!" });
+  } else {
+    for (const k of (ow.kand || [])) {
+      const oordeel = k.geloof > 0.6 ? (v ? "ja." : "die helpt.") : k.geloof < 0.4 ? (v ? "nee." : "die hielp niet.") : (v ? "hm." : "weet ik niet.");
+      stappen.push({ soort: "weeg", obj: k.obj, waarde: +k.geloof.toFixed(2), tekst: lbl(k.obj) + "? " + oordeel });
+    }
+    const top = (ow.kand || [])[0];
+    const voorkeur = top && (ow.kand || [])[1] && top.geloof < (ow.kand[1].geloof - 0.02);   // gekozen ondanks lager geloof → voorkeur
+    stappen.push({ soort: "besluit", obj: ow.keuze, tekst: (v ? lbl(ow.keuze) + "!" : "Dan " + lbl(ow.keuze) + "!") + (voorkeur ? (v ? " (fijn daar)" : " Daar ben ik graag.") : "") });
+  }
+  b.binnenstem = { t: Date.now(), aanleiding: ow.route, drive: ow.drive, vorm, stappen, beslissend: false };
+  b.soliloquia = (b.soliloquia || 0) + 1;
+}
+
 function competentieUpdate(b: any, drive: string, gelukt: boolean) {
   if (!METACOGNITIE) return;
   b.competentie = b.competentie || {};
@@ -352,6 +610,7 @@ function voorspelBuur(b: any, c: any, drive: string): string | null {
 function deelKennisGericht(spreker: any, luisteraar: any, drive: string, obj: string): boolean {
   const w = spreker.brein?.[drive]?.[obj];
   if (w == null) return false;
+  if (!owKennis(spreker, luisteraar, drive, obj, true)) return false;   // v18: moet écht overkomen
   if (spreker.lexicon?.[obj]) {
     luisteraar.lexicon = luisteraar.lexicon || {};
     if (luisteraar.lexicon[obj] !== spreker.lexicon[obj]) luisteraar.lexicon[obj] = spreker.lexicon[obj];
@@ -448,25 +707,37 @@ function kiesObjectVoor(b: any, drive: string) {
   // Instinct: een in de slaap vastgelegde reflex kort de afweging af. Werkt hij niet
   // meer (wereld veranderd, geloof weggezakt), dan breekt de reflex en leert de Botty
   // opnieuw; anders volgt hij hem bijna altijd — met een kiertje om te blijven bijstellen.
+  // v15: leg vast langs welke route de keuze écht viel — de trouwe innerlijke stem
+  // verwoordt precies dit (verwoordKeuze), zonder er iets aan te veranderen.
+  b._overweging = { drive, route: "afweging", kand: [] as any[] };
   const inst = b.instinct?.[drive];
   if (inst) {
     if (breinGeloof(b, drive, inst) < INSTINCT_VERVAL) { delete b.instinct[drive]; }
     else if (Math.random() < INSTINCT_VOLG) {
       const o = OBJECTEN.find((x: any) => x.id === inst);
-      if (o) return o;
+      if (o) { b._overweging = { drive, route: "instinct", keuze: o.id }; return o; }
     }
   }
   // v13 §6: bij schaarse ervaring beslist één geslaagde herinnering, vóór de
   // exploratie-loterij hieronder. Met genoeg ervaring neemt de statistiek het over.
-  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep) return ep; }
+  if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep && !owVermeden(b, ep.id)) { b._overweging = { drive, route: "herinnering", keuze: ep.id }; return ep; } }
   const eps = Math.max(BREIN_EPS_MIN, BREIN_EPS_MAX - n * 0.03);
-  if (Math.random() < eps) return OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)]; // exploratie
+  if (Math.random() < eps) {                                                             // exploratie
+    const o = OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)];
+    b._overweging = { drive, route: "verkennen", keuze: o.id };
+    return o;
+  }
   let best = OBJECTEN[0], bestW = -Infinity;                                             // exploitatie
+  const kand: { obj: string; geloof: number; w: number }[] = [];
   for (const o of OBJECTEN) {
+    if (owVermeden(b, o.id)) continue;   // v18: een buur vertelde dat dit object stuk is
     // geleerd geloof + eigen voorkeur + kleine ruis tegen vastlopen
     const w = breinGeloof(b, drive, o.id) + voorkeurBias(b, o.id) + Math.random() * 0.03;
+    kand.push({ obj: o.id, geloof: breinGeloof(b, drive, o.id), w });
     if (w > bestW) { bestW = w; best = o; }
   }
+  kand.sort((x, y) => y.w - x.w);
+  b._overweging = { drive, route: "afweging", keuze: best.id, kand: kand.slice(0, 2) };
   return best;
 }
 // Erfelijke gewoontes (stap 2): een kind erft het gemengde geloof van beide
@@ -771,6 +1042,7 @@ function deelKennis(spreker: any, luisteraar: any): { drive: string; obj: string
   }
   if (!kand.length) return null;
   const k = kand[Math.floor(Math.random() * kand.length)];   // een willekeurige stellige overtuiging
+  if (!owKennis(spreker, luisteraar, k.drive, k.obj, k.w > 0.5)) return null;   // v18: moet écht overkomen
   // 1) het woord meegeven (taal draagt de kennis)
   luisteraar.lexicon = luisteraar.lexicon || {};
   if (luisteraar.lexicon[k.obj] !== lex[k.obj]) luisteraar.lexicon[k.obj] = Math.random() < 0.12 ? muteerWoord(lex[k.obj]) : lex[k.obj];
@@ -782,6 +1054,195 @@ function deelKennis(spreker: any, luisteraar: any): { drive: string; obj: string
   luisteraar.breinN = luisteraar.breinN || {};
   luisteraar.breinN[k.drive] = (luisteraar.breinN[k.drive] || 0) + 1;
   return { drive: k.drive, obj: k.obj, positief: k.w > 0.5 };
+}
+
+// ── v18 "Onderwatertaal" (docs/fo-onderwatertaal.md) ─────────────────────────────
+// Een tweede taal tussen Botty's, onder de woordjes die bezoekers zien. Eén uiting draagt een
+// hele boodschap (kop · object), elke uiting krijgt een echo (terugkoppeling, Steels 1995), en in
+// de adaptieve vorm slijten vaak gebruikte vormen in tot korter zolang de luisteraar ze nog
+// herkent: moeitedruk + begrijpdruk (Kanwal et al. 2017) → de wet van afkorting kán ontstaan.
+//   ONDERWATERTAAL = uit (huidige telepathie) | oppervlakte (de huidige woordjes, eerlijk: kennis
+//   gaat alleen over als het woord klopt) | vast (F1–F3) | adaptief (F1–F5)
+// Betekenissen: kop "K+<drive>" / "K-<drive>" (helpt / helpt niet tegen), "S" (stuk), "V<drive>"
+// (vraag), een object-id, of een idioom "K+<drive>|<obj>". Vormen = reeksen MK-lettergrepen.
+// Standaard adaptief: de eigenaar koos uitrollen ondanks de geraakte echo-faalregel (fo §11).
+function owModus(): string { return Deno.env.get("ONDERWATERTAAL") ?? "adaptief"; }
+function owAan(): boolean { const m = owModus(); return m === "vast" || m === "adaptief"; }
+const OW_RUIS = () => Number(Deno.env.get("SIM_OW_RUIS") ?? 0.05);   // kans per lettergreep dat hij verbastert
+const OW_OSTENSIE_LG = 6;        // kosten van aanwijzen/voordoen als woorden falen (vooraf vastgelegd)
+const OW_MAX_VORMEN = 40;        // woordenboek per Botty
+const OW_IDIOOM_NA = 6;          // zo vaak dezelfde zin → mag samensmelten tot één woord
+const OW_STORING_MS = 10 * 60 * 1000;
+let OW_STAT: Record<string, number> = { lg: 0, kennis: 0, echoN: 0, echoOk: 0, ost: 0, afk: 0, afkOk: 0, vraag: 0, antw: 0, storing: 0, idioom: 0 };
+const owLg = (f: string) => Math.max(1, Math.round(f.length / 2));
+function owBoek(b: any) { b.ow = b.ow || { m: {}, p: {} }; b.ow.m = b.ow.m || {}; b.ow.p = b.ow.p || {}; return b.ow; }
+// Voorkeursvorm voor een betekenis: hoogste score, bij gelijkspel de kortste.
+function owVoorkeur(b: any, bet: string): string | null {
+  const m = owBoek(b).m; let best: string | null = null, bs = -Infinity;
+  for (const f in m) if (m[f][0] === bet && (m[f][1] > bs || (m[f][1] === bs && best && f.length < best.length))) { best = f; bs = m[f][1]; }
+  return best;
+}
+function owMunt(b: any, bet: string): string {
+  const m = owBoek(b).m; let f = "";
+  for (let i = 0; i < 20; i++) { f = owModus() === "oppervlakte" ? muntWoord() : taalSyl() + taalSyl(); if (!m[f]) break; }
+  m[f] = [bet, 1, 0]; owSnoei(b); return f;
+}
+function owSnoei(b: any) {
+  const m = b.ow.m, k = Object.keys(m);
+  if (k.length <= OW_MAX_VORMEN) return;
+  k.sort((x, y) => m[x][1] - m[y][1]).slice(0, k.length - OW_MAX_VORMEN).forEach((f) => delete m[f]);
+}
+// Ontcijferen: exact; in de adaptieve taal ook een afkorting (uniek begin van een bekende vorm).
+function owOntcijfer(b: any, vorm: string): string | null {
+  const m = owBoek(b).m;
+  if (m[vorm]) return m[vorm][0];
+  if (owModus() !== "adaptief") return null;
+  const bet = new Set<string>();
+  for (const f in m) if (f.length > vorm.length && f.startsWith(vorm)) bet.add(m[f][0]);
+  return bet.size === 1 ? [...bet][0] : null;
+}
+// Een onbekende lange vorm kan een samengesmolten zin zijn: kop + object achter elkaar.
+function owSplits(b: any, vorm: string): string | null {
+  if (owModus() !== "adaptief") return null;
+  for (let i = 2; i < vorm.length; i += 2) {
+    const kop = owOntcijfer(b, vorm.slice(0, i)), obj = owOntcijfer(b, vorm.slice(i));
+    if (kop && obj && kop.startsWith("K") && !obj.includes("|") && !/^[KSV]/.test(obj)) return kop + "|" + obj;
+  }
+  return null;
+}
+function owRuis(f: string): string {
+  let uit = ""; const p = OW_RUIS();
+  for (let i = 0; i < f.length; i += 2) uit += Math.random() < p ? taalSyl() : f.slice(i, i + 2);
+  return uit;
+}
+const owPlat = (bets: (string | null)[]) => bets.flatMap((x) => (x && x.includes("|") ? x.split("|") : [x]));
+function owGelijk(a: (string | null)[], b: (string | null)[]) { const x = owPlat(a), y = owPlat(b); return x.length === y.length && x.every((v, i) => v === y[i]); }
+// Versterk de gebruikte vormen; concurrenten voor dezelfde betekenis verliezen wat (laterale inhibitie).
+function owLeer(b: any, vorm: string, bet: string, delta: number) {
+  const m = owBoek(b).m;
+  if (!m[vorm] || m[vorm][0] !== bet) {
+    if (delta <= 0) return;
+    // Een nieuwe vorm die net wérkte, wordt overgenomen: hij begint op het niveau van de beste
+    // bestaande vorm voor die betekenis (en erft diens gebruik), zodat hij de voorkeur krijgt.
+    let s0 = 0, g0 = 0;
+    for (const f in m) if (m[f][0] === bet && m[f][1] > s0) { s0 = m[f][1]; g0 = m[f][2] || 0; }
+    m[vorm] = [bet, s0, g0];
+  }
+  m[vorm][1] = +Math.min(10, m[vorm][1] + delta).toFixed(2);
+  if (delta > 0) {
+    m[vorm][2] = (m[vorm][2] || 0) + 1;
+    for (const f in m) if (f !== vorm && m[f][0] === bet) { m[f][1] = +(m[f][1] - 0.3).toFixed(2); if (m[f][1] <= 0) delete m[f]; }
+  } else if (m[vorm][1] <= 0) delete m[vorm];
+  owSnoei(b);
+}
+// Eén uitwisseling. bets = de betekenissen die de spreker wil overbrengen (zonder idioom).
+// Geeft terug of de boodschap overkwam (dan mag de kennis over).
+function owZeg(spreker: any, luisteraar: any, bets: string[], soort: "K" | "V" | "S"): boolean {
+  const modus = owModus(), nu = Date.now();
+  let kosten = 0;
+  // 1. vormen kiezen (adaptief: idioom en afkorten proberen)
+  let doel = bets.slice();
+  const proef: (string | null)[] = [];
+  if (modus === "adaptief" && soort === "K" && bets.length === 2) {
+    const paar = bets[0] + "|" + bets[1], p = owBoek(spreker).p;
+    p[paar] = (p[paar] || 0) + 1;
+    if (!owVoorkeur(spreker, paar) && p[paar] >= OW_IDIOOM_NA && Math.random() < 0.3) {
+      const a = owVoorkeur(spreker, bets[0]), o = owVoorkeur(spreker, bets[1]);
+      if (a && o && !spreker.ow.m[a + o]) { spreker.ow.m[a + o] = [paar, 1, 0]; OW_STAT.idioom++; }
+    }
+    if (owVoorkeur(spreker, paar)) doel = [paar];
+    if (Object.keys(p).length > 30) for (const k of Object.keys(p).sort((x, y) => p[x] - p[y]).slice(0, 10)) delete p[k];
+  }
+  const zeg = doel.map((bet) => {
+    const f = owVoorkeur(spreker, bet) || owMunt(spreker, bet);
+    const u = spreker.ow.m[f]?.[2] || 0;
+    if (modus === "adaptief" && f.length > 2 && Math.random() < Math.min(0.3, u / 40)) {
+      const kort = f.slice(0, -2);
+      if (owOntcijfer(spreker, kort) === bet) { proef.push(kort); OW_STAT.afk++; return kort; }
+    }
+    proef.push(null); return f;
+  });
+  const poging = (vormen: string[]): { ok: boolean; gehoord: string[]; ontc: (string | null)[] } => {
+    const gehoord = modus === "oppervlakte"
+      ? vormen.map((f) => (Math.random() < 0.12 ? muteerWoord(f) : f))
+      : vormen.map(owRuis);
+    kosten += gehoord.reduce((s, f) => s + owLg(f), 0);
+    const ontc = gehoord.map((h) => owOntcijfer(luisteraar, h) ?? owSplits(luisteraar, h));
+    if (modus === "oppervlakte") return { ok: owGelijk(ontc, doel), gehoord, ontc };
+    // echo: de luisteraar zegt de betekenis terug in háár woorden
+    if (ontc.some((x) => !x)) { kosten += 1; return { ok: false, gehoord, ontc }; }      // "ø?"
+    const echo = ontc.map((bet, i) => owRuis(owVoorkeur(luisteraar, bet!) || gehoord[i]));
+    kosten += echo.reduce((s, f) => s + owLg(f), 0);
+    const terug = echo.map((e) => owOntcijfer(spreker, e) ?? owSplits(spreker, e));
+    return { ok: owGelijk(ontc, doel) && owGelijk(terug, doel), gehoord, ontc };
+  };
+  let r = poging(zeg);
+  if (modus !== "oppervlakte") { OW_STAT.echoN++; if (r.ok) OW_STAT.echoOk++; }
+  let ok = r.ok, viaOstensie = false;
+  if (modus === "oppervlakte") {
+    // geen echo, geen herstel: een misverstaan woord wordt gewoon overgenomen, de kennis niet
+    if (!ok) r.gehoord.forEach((h, i) => owLeer(luisteraar, h, doel[i], 1));
+  } else if (ok) {
+    zeg.forEach((f, i) => { owLeer(spreker, f, doel[i], 1); if (proef[i]) OW_STAT.afkOk++; });
+    r.gehoord.forEach((h, i) => owLeer(luisteraar, h, doel[i], 1));
+  } else {
+    zeg.forEach((f, i) => { if (!proef[i]) owLeer(spreker, f, doel[i], -0.5); });
+    const vol = bets.map((bet) => owVoorkeur(spreker, bet) || owMunt(spreker, bet));   // één keer herhalen, voluit
+    doel = bets.slice();
+    const r2 = poging(vol);
+    if (r2.ok) { ok = true; vol.forEach((f, i) => owLeer(spreker, f, bets[i], 1)); r2.gehoord.forEach((h, i) => owLeer(luisteraar, h, bets[i], 1)); }
+    else {   // aanwijzen / voordoen: de betekenis komt over, de luisteraar neemt de vormen over (naming game)
+      kosten += OW_OSTENSIE_LG; OW_STAT.ost++; viaOstensie = true; ok = true;
+      vol.forEach((f, i) => owLeer(luisteraar, f, bets[i], 1));
+    }
+    r = r2;
+  }
+  if (soort !== "S") OW_STAT.lg += kosten;
+  spreker.owLaatst = { v: zeg.join("·"), b: doel, t: nu, ok: ok && !viaOstensie, naar: luisteraar.naam };
+  return ok;
+}
+// Kennis via de Onderwatertaal (of eerlijk via de oppervlaktetaal). In modus "uit" alleen meten.
+function owKennis(spreker: any, luisteraar: any, drive: string, obj: string, positief: boolean): boolean {
+  if (owModus() === "uit") { OW_STAT.lg += owLg(spreker.lexicon?.[obj] || "xx"); OW_STAT.kennis++; return true; }
+  const ok = owZeg(spreker, luisteraar, [(positief ? "K+" : "K-") + drive, obj], "K");
+  if (ok) OW_STAT.kennis++;
+  return ok;
+}
+function owVermeden(b: any, objId: string): boolean { return !!b.vermijd && b.vermijd.obj === objId && Date.now() < b.vermijd.tot; }
+// Het geloof van de luisteraar schuift richting dat van de spreker (zoals deelKennisGericht).
+function geloofOver(spreker: any, luisteraar: any, drive: string, obj: string) {
+  const w = spreker.brein?.[drive]?.[obj]; if (w == null) return;
+  luisteraar.brein = luisteraar.brein || {}; luisteraar.brein[drive] = luisteraar.brein[drive] || {};
+  const oud = luisteraar.brein[drive][obj] ?? 0.5;
+  luisteraar.brein[drive][obj] = +Math.max(0, Math.min(1, oud + (w - oud) * KENNIS_TEMPO)).toFixed(3);
+  luisteraar.breinN = luisteraar.breinN || {}; luisteraar.breinN[drive] = (luisteraar.breinN[drive] || 0) + 1;
+}
+// Een nieuwkomer met een nood vraagt het een buur; wie het weet antwoordt met alleen het object
+// (de nood is al bekend uit de vraag: ellips). Geslaagd → geloof over + meteen erheen.
+function owVraagRonde(b: any, c: any) {
+  const d = b.doel.stat as string;
+  b.owGevraagd = Date.now(); OW_STAT.vraag++;
+  if (!owZeg(b, c, ["V" + d], "V")) return;
+  const beste = OBJECTEN.filter((o: any) => breinGeloof(c, d, o.id) >= 0.65 && !owVermeden(c, o.id))
+    .sort((x: any, y: any) => breinGeloof(c, d, y.id) - breinGeloof(c, d, x.id))[0];
+  if (!beste) return;
+  if (!owZeg(c, b, [beste.id], "K")) return;
+  OW_STAT.kennis++; OW_STAT.antw++;
+  geloofOver(c, b, d, beste.id);
+  if (b.doel?.soort === "zelfzorg" && b.doel.obj !== beste.id) b.doel = { ...b.doel, obj: beste.id, px: beste.x, py: beste.y, tekst: beste.doe, mislukt: 0 };
+}
+// Het woordenboek van de hive: per betekenis de meest gebruikte vorm (voor weergave en de Zipf-maat).
+function owWoordenboek(bottys: any[]) {
+  const per: Record<string, Record<string, [number, number]>> = {};
+  for (const b of bottys) { const m = b.ow?.m; if (!m) continue;
+    for (const f in m) { const [bet, , n] = m[f]; const r = (per[bet] = per[bet] || {}); r[f] = r[f] || [0, 0]; r[f][0] += n || 0; r[f][1]++; } }
+  const uit: Record<string, [string, number, number]> = {};
+  for (const bet in per) {
+    let best = "", bn = -1, tot = 0;
+    for (const f in per[bet]) { tot += per[bet][f][0]; if (per[bet][f][0] > bn || (per[bet][f][0] === bn && f.length < best.length)) { best = f; bn = per[bet][f][0]; } }
+    uit[bet] = [best, tot, per[bet][best][1]];
+  }
+  return uit;
 }
 
 // Punten van interesse in het klaslokaal — waar nieuwsgierige Botty's naartoe zweven
@@ -1559,8 +2020,26 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // Hysterese, maar BEGRENSD: wie bij een object bezig is blijft tot de drive is
   // opgelost — behalve als het al te lang (~50s) op hetzelfde podium staat. Dan
   // kiezen we opnieuw (habituatie), zodat niemand eindeloos op één item vastzit.
-  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && (b[b.doel.stat] ?? 100) < ZELFZORG_KLAAR && dwell < 50000) {
-    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst || "zelfzorg", "drive", 40, -0.3);
+  let stemWissel = false;
+  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && driveWaarde(b, b.doel.stat) < ZELFZORG_KLAAR && dwell < 50000) {
+    // v15: de innerlijke stem kan een vastgehouden taak afbreken als een andere nood
+    // veel erger werd — maar alleen als ze een eigen woord heeft voor wat die nood helpt.
+    const huidig = driveWaarde(b, b.doel.stat);
+    const erger = BINNENSTEM && !b.doel.spel ? DRIVE_STATS.filter(d => d !== b.doel.stat)
+      .map(d => ({ d, v: b[d] ?? 100 })).sort((p, q) => p.v - q.v)[0] : null;
+    // Na een wissel beschermt ze de nieuwe taak (STEM_RUST, of tot die nood weer op orde is):
+    // anders springt ze van nood naar nood zonder er één af te maken (run 2 van de toets).
+    const beschermd = b.doel.doorStem && Date.now() - b.doel.doorStem < STEM_RUST && huidig < COMFORT;
+    if (!beschermd && erger && erger.v < WISSEL_DREMPEL && erger.v < huidig - WISSEL_GAT && stemKanAanwijzen(b, erger.d)) {
+      stemWissel = true;   // doorvallen naar een verse keuze; de stem kiest het object
+    } else {
+      if (!b.podium) podiumZet(b, b.doel, b.doel.tekst || "zelfzorg", "drive", 40, -0.3);
+      return;
+    }
+  }
+  // v17: onderweg naar het prikbord blijven tot ze er is (of ~40s).
+  if (b.doel && b.doel.soort === "raadplegen" && dwell < 40000) {
+    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst, "drive", 35, -0.2);
     return;
   }
   // v11: onderweg naar de spiegel blijven tot ze er is (of ~35s), zodat de test afgaat.
@@ -1579,17 +2058,42 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // trekt zich terug. ~0.6..1.3, vermenigvuldigt de overschot-kandidaten.
   const gevoelF = Math.max(0.6, Math.min(1.3, 1 + (b.valentie ?? 0) * 0.3));
 
-  type Kand = { doel: any; focus: string; bron: string; sal: number; val: number };
+  type Kand = { doel: any; focus: string; bron: string; sal: number; val: number; stem?: "wissel" | "twijfel" | "schrik" | null };
   const kand: Kand[] = [];
+  const overwegingen: Record<string, any> = {};   // v15/v16: per drive hoe het brein koos (voor de trouwe stem)
+
+  // v16 §2.2: een sterk gevoel wordt een kandidaat-doel, net als een tekort aan een bar.
+  if (GEVOEL_DRIVES && b.chem) {
+    const g = GEVOELENS.map(x => ({ x, v: b.chem[x] ?? 0 })).sort((p, q) => q.v - p.v)[0];
+    if (g && g.v > GEVOEL_DREMPEL) {
+      const d = "g:" + g.x, teveel = g.v - GEVOEL_DREMPEL;
+      const o = kiesObjectVoor(b, d);
+      overwegingen[d] = b._overweging;
+      kand.push({ doel: { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
+        focus: o.doe, bron: "drive", sal: 10 + teveel * 1.2, val: -0.2 - teveel / 200, stem: null });
+    }
+  }
 
   // NOOD — zelfzorg: salience bouwt vloeiend op zodra een bar onder COMFORT zakt.
   const drive = DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100 })).sort((p, q) => p.v - q.v)[0];
   if (drive) {
     const tekort = Math.max(0, COMFORT - drive.v);
     if (tekort > 0) {
+      // v15: bij een conflict kiest de innerlijke stem; anders het gewone brein.
+      //     Ze spreekt pas als deze zelfzorg het podium ook wint (zie onder), en niet
+      //     opnieuw over dezelfde drive binnen STEM_RUST — anders staat ze eindeloos te denken.
+      const recent = b.binnenstem && b.binnenstem.drive === drive.s && Date.now() - b.binnenstem.t < STEM_RUST;
+      const aanl = !BINNENSTEM || (recent && !stemWissel) ? null
+        : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
+      overwegingen[drive.s] = b._overweging;
+      if (hnMagRaadplegen(b, drive.s)) {
+        // v17: eerst even kijken wat de hive weet
+        kand.push({ doel: { soort: "raadplegen", drive: drive.s, px: HIVENET_PLEK.x, py: HIVENET_PLEK.y, tekst: "het Hivenet raadplegen" },
+          focus: "het Hivenet raadplegen", bron: "drive", sal: 12 + tekort * 1.4, val: -0.2 - tekort / 150, stem: null });
+      } else
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
-        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150 });
+        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
       // verstandiger dan alleen doormodderen — daar vangt het helpen uit §5 haar op.
       const kunnen = competentieVan(b, drive.s);
@@ -1666,11 +2170,18 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // maar uit plezier/nieuwsgierigheid. Wélk object hangt af van haar eigen
   // leergeschiedenis (b.zelfzorgGeleerd), dus dit gedrag is per Botty uniek en door
   // niemand voorgeschreven: de zuiverste vorm van "ze doet dit omdat zíj het wil".
-  if (overF > 0.5 && (b.valentie ?? 0) > 0 && b.zelfzorgGeleerd) {
+  if (SPEL_MOTOR && overF > 0.5 && (b.valentie ?? 0) > 0) {
+    // v14 §2.1: oefenen waar ze nog niet goed in is — niet herhalen wat al werkt.
+    const p = kiesSpelPaar(b);
+    if (p) kand.push({ doel: { soort: "zelfzorg", stat: p.drive, obj: p.obj.id, px: p.obj.x, py: p.obj.y,
+        tekst: "spelen met " + p.obj.kort, mislukt: 0, spel: true },
+      focus: "spelen met " + p.obj.kort, bron: "dwaling",
+      sal: (10 + 22 * T.nieuwsgierig) * overF * gevoelF * bereikbaar(b, p.obj.x, p.obj.y), val: 0.6 });
+  } else if (!SPEL_MOTOR && overF > 0.5 && (b.valentie ?? 0) > 0 && b.zelfzorgGeleerd) {
     const geleerd = Object.keys(b.zelfzorgGeleerd);
     if (geleerd.length) {
       const o = OBJECTEN.find(z => z.id === geleerd[Math.floor(Math.random() * geleerd.length)]);
-      if (o) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
+      if (o && o.stat) kand.push({ doel: { soort: "zelfzorg", stat: o.stat, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0, spel: true },
         focus: "spelen met " + o.kort, bron: "dwaling",
         sal: (10 + 22 * T.nieuwsgierig) * overF * gevoelF * bereikbaar(b, o.x, o.y), val: 0.6 });
     }
@@ -1713,6 +2224,16 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   const habit = Math.min(0.55, dwell / 40000 * 0.55);
   if (habit > 0 && b.podium) for (const k of kand) if (k.focus === b.podium.focus) k.sal *= (1 - habit);
   const best = kand.sort((a, c) => c.sal - a.sal)[0];
+  // v15: wint een zelfzorgkeuze mét een conflict, dan beslist de innerlijke stem over het object.
+  if (best.stem && best.doel.soort === "zelfzorg") {
+    const o = soliloquium(b, best.doel.stat, best.stem);
+    Object.assign(best.doel, { obj: o.id, px: o.x, py: o.y, tekst: o.doe }, best.stem === "wissel" ? { doorStem: Date.now() } : {});
+    best.focus = o.doe;
+  } else if (best.doel.soort === "zelfzorg" && !best.doel.spel && overwegingen[best.doel.stat]) {
+    b._overweging = overwegingen[best.doel.stat];
+    verwoordKeuze(b);   // v15 standaard: trouw verwoorden hoe het brein net koos
+  }
+  delete b._overweging;
   podiumZet(b, best.doel, best.focus, best.bron, best.sal, best.val);
 
   // NARRATIEF ZELF (bewustzijn.md stap 7): sterk gevoelde of zelfgekozen momenten
@@ -1721,7 +2242,7 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // vanzelf op in dromen, gedachten en het grafschrift.
   if (Math.random() < 0.05) {
     const val = best.val;
-    if (best.doel.spel)                          onthoud(b, "moment", "ik speelde met iets vertrouwds, gewoon omdat ik het wilde");
+    if (best.doel.spel)                          onthoud(b, "moment", SPEL_MOTOR ? "ik speelde, gewoon om te ontdekken wat iets doet" : "ik speelde met iets vertrouwds, gewoon omdat ik het wilde");
     else if (best.bron === "sociaal" && best.focus.startsWith("besef")) onthoud(b, "moment", "ik maakte me zorgen om een ander");
     else if (val <= -0.45)                        onthoud(b, "moment", "een zwaar moment: " + best.focus);
     else if (val >= 0.45)                         onthoud(b, "moment", "een fijn moment: " + best.focus);
@@ -1742,6 +2263,7 @@ function plekVan(b: any) {
 function beweeg(bottys: any[]) {
   for (const b of bottys) {
     if (b.bezigEi) continue;
+    if (b.denkt) { b.denkt = false; continue; }   // v15: wie nadenkt, staat even stil
     const p = plekVan(b);
     let doelwit: { x: number; y: number } | null = null;
     const soort = b.doel?.soort;
@@ -1754,7 +2276,7 @@ function beweeg(bottys: any[]) {
       if (ander) doelwit = plekVan(ander);
     } else if (soort === "herstellen" || soort === "bijkomen" || soort === "slapen") {
       doelwit = RUSTPLEK;
-    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen") && typeof b.doel.px === "number") {
+    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen" || soort === "raadplegen") && typeof b.doel.px === "number") {
       doelwit = { x: b.doel.px, y: b.doel.py };
     }
     // dwalen / geen doelwit → rustige dwaaltocht
@@ -1794,20 +2316,202 @@ function afstand2(a: { x: number; y: number }, b: { x: number; y: number }) {
 // niet, dus wie bij zijn object staat, blijft rustig doorladen) — zo werkt
 // zelfregulatie ook onder de cron als er niemand kijkt.
 const ZELFZORG_TEMPO = 7;   // punten per tick; AI-zorg (14-18 per beurt) blijft sneller
+// v14 §2.2/§2.3 — één speel-proefje: leren wat dit object voor déze drive zou doen,
+// zonder dat de bar stijgt. De Botty ziet wél wat het object doet (zijn eigen stat),
+// dus de uitkomst is "zou dit helpen tegen …?" — oefenen zonder inzet.
+function speelProefje(b: any, obj: any, events: object[] | null) {
+  const drive = b.doel.stat as string;
+  const helpt = objHelpt(obj, drive) && !simKapot(obj.id);
+  const verwacht = breinGeloof(b, drive, obj.id);
+  const verrassing = Math.abs((helpt ? 1 : 0) - verwacht);
+  b.chem = b.chem || {};
+  b.verrassing = Math.max(b.verrassing ?? 0, verrassing);
+  const lw = leerwinstUpdate(b, drive, obj.id, verrassing);
+  b.leerwinstPiek = +Math.max(b.leerwinstPiek ?? 0, lw).toFixed(3);
+  b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) + (verrassing < 0.15 ? 1.4 : -Math.min(4, verrassing * 5)));
+  b.chem.endorfine = Math.min(100, (b.chem.endorfine || 0) + SPEL_ENDORFINE);   // klein en vlak (§2.2)
+  breinLeer(b, drive, obj.id, helpt);
+  onthoudEpisode(b, drive, obj.id, helpt);
+  b.energie = klem((b.energie ?? 50) - SPEL_KOST);                              // spel kost iets
+  b.spelProefjes = (b.spelProefjes || 0) + 1;
+  // §2.3: een nieuw ontdekte koppeling laat een spoor na
+  if (helpt && verwacht < BREIN_NEUTRAAL + 0.05) {
+    b.zelfzorgGeleerd = b.zelfzorgGeleerd || {};
+    b.lexicon = b.lexicon || {};
+    if (!b.lexicon[obj.id]) b.lexicon[obj.id] = muntWoord();
+    const nieuw = !b.zelfzorgGeleerd[obj.id];
+    b.zelfzorgGeleerd[obj.id] = true;
+    onthoud(b, "spel", "ik ontdekte al spelend dat " + obj.kort + " helpt tegen " + (DRIVE_LABEL[drive] || drive));
+    if (events && (nieuw || Math.random() < 0.3)) events.push({ soort: "spel", naam: b.naam, label: "🪁", kleur: "#a3ffce", animeer: true,
+      tekst: "🪁 <b>" + b.naam + "</b> ontdekt al spelend dat " + obj.kort + " helpt tegen " + (DRIVE_LABEL[drive] || drive) });
+  }
+  // Speelsessie: blijf bij dit object en probeer een andere drive, tot SPEL_SESSIE
+  // proefjes — "het object uitproberen". Daarna (of als er niets meer te leren valt) vrij.
+  b.doel.geprobeerd = [...(b.doel.geprobeerd || []), drive];
+  if (b.doel.geprobeerd.length >= SPEL_SESSIE) { b.doel = null; return; }
+  const rest = DRIVE_STATS.filter(d => !b.doel.geprobeerd.includes(d))
+    .map(d => ({ d, w: spelGewicht(b, d, obj.id) })).filter(x => x.w > 0.01);
+  if (!rest.length) { b.doel = null; return; }
+  let r = Math.random() * rest.reduce((t, x) => t + x.w, 0);
+  let volgende = rest[rest.length - 1].d;
+  for (const x of rest) { r -= x.w; if (r <= 0) { volgende = x.d; break; } }
+  b.doel.stat = volgende;
+}
+
+// ── v16 "Habitat" §2.2 — gereedschap voor de binnenwereld ──────────────────────────
+// Vermoeidheid, angst, verveling en eenzaamheid bestonden al als chemie, maar een Botty
+// kon er niets aan dóén. Nu worden ze leerbare drives (Creatures: beloning = een drive
+// zakt, welke dan ook) met objecten die ze verlichten — elk met een eigen voorwaarde:
+//   slaapbank → moeheid (’s nachts dubbel; Borbély 1982) · tuintafel → angst (alleen als het
+//   rustig is) · puzzelmachine → verveling (slijt bij herhaling; Eastwood et al. 2012) ·
+//   prieel → eenzaamheid (alleen samen; Cacioppo & Hawkley 2009).
+// De Botty weet niet vooraf welk object welk gevoel helpt; dat leert ze met hetzelfde brein.
+// Drive-sleutel "g:<gevoel>", waarde = 100 − gevoel (zodat hoger = beter, zoals de bars).
+// Standaard UIT tot toets T2 (v16 §3) slaagt; GEVOEL_DRIVES=aan zet hem aan. De objecten zelf
+// werken altijd (wie er toevallig komt, voelt het effect) — dat is de controle-arm.
+const GEVOEL_DRIVES  = (Deno.env.get("GEVOEL_DRIVES") ?? "uit") === "aan";
+const GEVOELENS      = ["vermoeidheid", "angst", "verveling", "eenzaamheid"];
+const GEVOEL_DREMPEL = 55;    // gevoel hierboven → kandidaat-doel, net als een tekort
+const GEVOEL_TEMPO   = 6;     // punten gevoel per tik bij het juiste object
+const SAMEN_STRAAL   = 130;   // "in de buurt" voor rustig/samen
+function isGevoel(d: string): boolean { return typeof d === "string" && d.startsWith("g:"); }
+function driveWaarde(b: any, d: string): number {
+  return isGevoel(d) ? 100 - Math.max(0, Math.min(100, b.chem?.[d.slice(2)] ?? 0)) : (b[d] ?? 50);
+}
+function objHelpt(o: any, d: string): boolean { return isGevoel(d) ? o.gevoel === d.slice(2) : o.stat === d; }
+function nabijAantal(b: any, bottys: any[]): number {
+  return bottys.filter(x => x !== b && !x.bezigEi && x.pos && b.pos && afstand2(x.pos, b.pos) < SAMEN_STRAAL * SAMEN_STRAAL).length;
+}
+// Het werkelijke effect van één tik bij een object — onafhankelijk van wat de Botty dácht
+// dat het zou doen (dat verschil is de les).
+function objectEffect(b: any, obj: any, bottys: any[]) {
+  if (simKapot(obj.id)) return;
+  const G = exprVan(b);
+  if (obj.stat) {
+    const factor = ((G.zorg as any)[obj.stat] ?? 1) * (obj.factor ?? 1) * (obj.gevoel ? (obj.bijeffect ?? 0.35) : 1);
+    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
+  }
+  if (obj.kost) for (const k of Object.keys(obj.kost)) b[k] = klem((b[k] ?? 50) - obj.kost[k]);
+  if (obj.gevoel) {
+    b.chem = b.chem || {};
+    let werking = 1;
+    if (obj.voorwaarde === "nacht")  werking = NACHT ? 2 : 1;
+    if (obj.voorwaarde === "rustig") werking = nabijAantal(b, bottys) <= 1 ? 1 : 0;
+    if (obj.voorwaarde === "samen")  { const n = nabijAantal(b, bottys); werking = n >= 1 ? Math.min(1.6, 0.6 + 0.35 * n) : 0; }
+    if (obj.voorwaarde === "slijt") {
+      // slijt bij herhaling, herstelt in ~10 min zonder gebruik
+      b.slijt = b.slijt || {};
+      const s0 = b.slijt[obj.id] || { s: 0, t: Date.now() };
+      const s = s0.s * Math.exp(-(Date.now() - s0.t) / 600000);
+      werking = Math.max(0, 1 - s);
+      b.slijt[obj.id] = { s: +Math.min(1, s + 0.06).toFixed(3), t: Date.now() };
+    }
+    const g = obj.gevoel;
+    b.chem[g] = Math.max(0, (b.chem[g] ?? 0) - GEVOEL_TEMPO * werking);
+    if (g === "angst" && werking > 0) b.chem.stress = Math.max(0, (b.chem.stress ?? 0) - 3 * werking);
+    if (g === "eenzaamheid" && werking > 0) b.chem.oxytocine = Math.min(100, (b.chem.oxytocine ?? 0) + 1 * werking);
+  }
+}
+
+// ── v17 "Hivenet" — de gedeelde kennis van de hive (docs/fo-hivenet.md) ─────────────
+// Elke zelfzorg-uitkomst gaat als bewijs naar een gedeelde kennisbank ("boekenkast hielp
+// tegen leerhonger"); overleden Botty's laten hun sterkste overtuigingen na. Bewijs veroudert
+// (halfwaardetijd), zodat het Hivenet zich herstelt als de wereld verandert. Een Botty met weinig
+// eigen ervaring kan het raadplegen bij het prikbord. Kopiëren is goedkoop, maar wie blind kopieert
+// gaat mee met verouderde kennis (Rogers' paradox, Rogers 1988); KRITISCH kopiëren — werkt het
+// advies niet, markeer het en ga zelf zoeken — lost dat op (Enquist, Eriksson & Ghirlanda 2007).
+// Verzamelen staat altijd aan (de kennis is zichtbaar op hivenet.html); raadplegen achter HIVENET.
+// Standaard KRITISCH sinds de toets (fo-hivenet §8, seeds 1–20) slaagde; "uit"/"blind" voor ablatie.
+const HIVENET_MODUS: string = Deno.env.get("HIVENET") ?? "kritisch";   // "uit" | "kritisch" | "blind"
+const HIVENET_HALF        = 30 * 60 * 1000;   // halfwaardetijd van bewijs
+const HIVENET_MIN_BEWIJS  = 2;                // minder bewijs dan dit = geen advies
+const HIVENET_ERVARING    = 4;                // kritisch: alleen raadplegen met minder eigen pogingen dan dit
+const HIVENET_PAUZE       = 10 * 60 * 1000;   // kritisch: na een fout advies even niet opnieuw raadplegen
+const HIVENET_TIK_GEWICHT = 0.25;             // bewijs per tik bij een object
+// v17 fase 0 (v16 §2.1): storingen in de wereld — standaard aan sinds de Hivenet-toets.
+const STORINGEN: boolean = (Deno.env.get("STORINGEN") ?? "aan") !== "uit";
+let HIVENET: Record<string, { j: number; n: number; t: number; c: number; nl: number }> = {};
+let STORING: { obj: string; tot: number } | null = null;   // v17 fase 0: één object tijdelijk stuk
+function hnVerval(e: any, nu: number) { const f = Math.pow(0.5, (nu - e.t) / HIVENET_HALF); return { j: e.j * f, n: e.n * f }; }
+function hnBijdrage(drive: string, obj: string, ja: boolean, gewicht = HIVENET_TIK_GEWICHT, nalatenschap = false) {
+  const k = drive + "|" + obj, nu = Date.now();
+  const e = HIVENET[k] || { j: 0, n: 0, t: nu, c: 0, nl: 0 };
+  const v = hnVerval(e, nu);
+  e.j = v.j + (ja ? gewicht : 0); e.n = v.n + (ja ? 0 : gewicht); e.t = nu; e.c = (e.c || 0) + 1;
+  if (nalatenschap) e.nl = (e.nl || 0) + gewicht;
+  HIVENET[k] = e;
+}
+// Advies voor een drive: het object met de hoogste (Laplace-)kans op helpen, mits genoeg bewijs.
+function hnAdvies(drive: string): { obj: string; score: number; bewijs: number; ja: number } | null {
+  const nu = Date.now(); let best: any = null;
+  for (const o of OBJECTEN) {
+    const e = HIVENET[drive + "|" + o.id]; if (!e) continue;
+    const v = hnVerval(e, nu), bewijs = v.j + v.n;
+    if (bewijs < HIVENET_MIN_BEWIJS) continue;
+    const score = (v.j + 1) / (bewijs + 2);
+    if (!best || score > best.score) best = { obj: o.id, score, bewijs, ja: v.j };
+  }
+  return best && best.score > 0.6 ? best : null;
+}
+function hnMagRaadplegen(b: any, drive: string): boolean {
+  if (HIVENET_MODUS === "uit" || isGevoel(drive)) return false;
+  if (!hnAdvies(drive)) return false;
+  const eigen = b.hivenet?.[drive], nu = Date.now();
+  if (HIVENET_MODUS === "blind") return !(eigen && nu - eigen.t < 60000);   // blind: altijd, hooguit 1×/min
+  if ((b.breinN?.[drive] ?? 0) >= HIVENET_ERVARING) return false;          // kritisch: alleen bij weinig ervaring
+  return !(eigen && eigen.gefaald && nu - eigen.t < HIVENET_PAUZE);
+}
+// Kennis op orde houden: verval toepassen, bijna-lege items weg, getallen afronden.
+function hnOpschonen() {
+  const nu = Date.now(), uit: typeof HIVENET = {};
+  for (const k of Object.keys(HIVENET)) {
+    const e = HIVENET[k], v = hnVerval(e, nu);
+    if (v.j + v.n < 0.05) continue;
+    uit[k] = { j: +v.j.toFixed(3), n: +v.n.toFixed(3), t: nu, c: e.c || 0, nl: +((e.nl || 0)).toFixed(2) };
+  }
+  HIVENET = uit;
+}
+// Bij het prikbord: lees het advies, schuif het eigen geloof die kant op, en ga erheen.
+function raadpleegRonde(bottys: any[], events: object[] | null) {
+  for (const b of bottys) {
+    if (b.bezigEi || !b.pos || b.doel?.soort !== "raadplegen") continue;
+    if (afstand2(b.pos, HIVENET_PLEK) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
+    const d = b.doel.drive, adv = hnAdvies(d);
+    const o = adv && OBJECTEN.find((x: any) => x.id === adv.obj);
+    if (!adv || !o) { b.doel = null; continue; }
+    b.brein = b.brein || {}; b.brein[d] = b.brein[d] || {};
+    const oud = b.brein[d][o.id] ?? BREIN_NEUTRAAL;
+    // blind neemt het advies over; kritisch schuift halverwege (eigen ervaring blijft wegen)
+    b.brein[d][o.id] = +(HIVENET_MODUS === "blind" ? Math.max(oud, adv.score) : oud + 0.5 * (adv.score - oud)).toFixed(3);
+    b.hivenet = b.hivenet || {};
+    b.hivenet[d] = { obj: o.id, t: Date.now(), gefaald: false };
+    b.hivenetGelezen = (b.hivenetGelezen || 0) + 1;
+    const lbl = stemWoord(b, o.id) || o.kort, v = stemVorm(b) === "verdicht";
+    b.binnenstem = { t: Date.now(), aanleiding: "hivenet", drive: d, vorm: stemVorm(b), beslissend: false, stappen: [
+      { soort: "benoem", tekst: v ? (DRIVE_KORT[d] || d) + "…" : "Ik heb " + (DRIVE_LABEL[d] || d) + "." },
+      { soort: "weeg", obj: o.id, waarde: +adv.score.toFixed(2), tekst: "Hivenet zegt: " + lbl + "." },
+      { soort: "besluit", obj: o.id, tekst: v ? "proberen." : "Dat ga ik proberen!" }] };
+    b.doel = { soort: "zelfzorg", stat: d, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 };
+    if (events && Math.random() < 0.4) events.push({ soort: "hivenet", naam: b.naam, label: "📌", kleur: "#f6c75a", animeer: true,
+      tekst: "📌 <b>" + b.naam + "</b> raadpleegt het Hivenet: " + o.kort + " (" + Math.round(adv.ja) + "× geholpen)" });
+  }
+}
+
 function zelfzorgRonde(bottys: any[], events: object[] | null) {
   let gemeld = false;
   for (const b of bottys) {
     if (b.bezigEi || !b.pos || !b.doel || b.doel.soort !== "zelfzorg") continue;
     const obj = OBJECTEN.find(o => o.id === b.doel.obj);
     if (!obj || afstand2(b.pos, obj) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
-    const G = exprVan(b);
-    const factor = (G.zorg as any)[obj.stat] ?? 1;
+    if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); continue; }
     const drive = b.doel.stat as string;
-    const voor = b[drive] ?? 50;
-    // Werkelijk effect: het object verhoogt ZIJN eigen stat — dat kan een andere
-    // zijn dan de drive die de Botty dácht op te lossen. Dat verschil is de les.
-    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
-    const na = b[drive] ?? voor;
+    const voor = driveWaarde(b, drive);
+    // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
+    // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
+    objectEffect(b, obj, bottys);
+    if (owAan() && simKapot(obj.id) && b.owStoring?.obj !== obj.id) b.owStoring = { obj: obj.id, t: Date.now(), verteld: [] };
+    leesWandplaat(b, obj, events);     // v17 fase 4: de wandplaat geeft óók een stukje encyclopedie
+    const na = driveWaarde(b, drive);
 
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
     const kanStijgen = voor < 99;
@@ -1828,6 +2532,21 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
       b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) + (verrassing < 0.15 ? 1.4 : -Math.min(4, verrassing * 5)));
 
       breinLeer(b, drive, obj.id, beloond);
+      hnBijdrage(drive, obj.id, beloond);          // v17: de uitkomst gaat naar het Hivenet
+      // v17 kritisch kopiëren: werkt gekopieerd advies niet, markeer het en ga zelf zoeken
+      const hn = b.hivenet?.[drive];
+      if (hn && hn.obj === obj.id && !hn.gefaald && Date.now() - hn.t < HIVENET_PAUZE) {
+        if (beloond) hn.gelukt = true;
+        else if (HIVENET_MODUS === "kritisch" && !hn.gelukt) {
+          hn.gefaald = true; hn.t = Date.now();
+          b.binnenstem = { t: Date.now(), aanleiding: "hivenet-fout", drive, vorm: stemVorm(b), beslissend: false, stappen: [
+            { soort: "benoem", tekst: (stemWoord(b, obj.id) || obj.kort) + "? nee." },
+            { soort: "besluit", tekst: stemVorm(b) === "verdicht" ? "Hivenet mis. zelf zoeken." : "Het Hivenet had het mis. Ik zoek het zelf uit." }] };
+          if (events && Math.random() < 0.5) events.push({ soort: "hivenet", naam: b.naam, label: "🤔", kleur: "#c9a86a", animeer: false,
+            tekst: "🤔 <b>" + b.naam + "</b>: het Hivenet had het mis over " + obj.kort + " — ze zoekt het zelf uit" });
+          b.doel = null; continue;
+        }
+      }
       onthoudEpisode(b, drive, obj.id, beloond);   // v13 §6: de concrete ervaring zelf
       competentieUpdate(b, drive, beloond);        // v13 §7b: en wat het zegt over haar kunnen
       b.stemming = klem((b.stemming ?? 50) + (beloond ? 1.5 : 0.2));
@@ -2016,6 +2735,21 @@ function socialeRonde(bottys: any[], events: object[]) {
           events.push({ soort: "taal", naamA: b.naam, naamB: c.naam,
             tekst: "🗨️ <b>" + b.naam + "</b> zegt “" + p.woord + "” (" + conceptLabel(p.concept, bottys) + ") tegen <b>" + c.naam + "</b>" });
           praatGedaan = true;
+        }
+      }
+      // v18: onder water vragen ("leerhonger?") en storingen melden ("boekenkast stuk!")
+      if (owAan()) {
+        const d = b.doel?.stat;
+        if (b.doel?.soort === "zelfzorg" && !b.doel.spel && DRIVE_STATS.includes(d) && (b.breinN?.[d] ?? 0) < 4
+          && Date.now() - (b.owGevraagd || 0) > 60000 && Math.random() < 0.15) owVraagRonde(b, c);
+        const st = b.owStoring;
+        if (st && Date.now() - st.t < OW_STORING_MS && !st.verteld.includes(c.bid) && Math.random() < 0.3) {
+          st.verteld.push(c.bid);
+          if (owZeg(b, c, ["S", st.obj], "S")) {
+            OW_STAT.storing++;
+            c.vermijd = { obj: st.obj, tot: st.t + OW_STORING_MS };
+            if (c.doel?.soort === "zelfzorg" && c.doel.obj === st.obj) c.doel = null;
+          }
         }
       }
       // Kennis delen: geef een stellige, benoembare object-overtuiging door aan de buur.
@@ -2213,6 +2947,125 @@ function kiesNaam(namen: string[]): string {
   return vrij[Math.floor(Math.random() * vrij.length)] || "Kind";
 }
 
+// ─── Unieke namen, bedacht door de ouders ────────────────────────────────────────
+// Elke naam bestaat maar één keer, ooit: het register public.botty_namen bewaakt dat
+// (claim_botty_naam pakt atomisch de eerste vrije kandidaat). Hoe de kandidaten
+// ontstaan hangt af van de ouders:
+//   - ZELFBEWUST (spiegeltest gehaald, zelfherkenning ≥ ZH_DREMPEL): de ouder kijkt om
+//     zich heen en gebruikt haar eigen woorden voor de omgeving — eerst haar favoriete
+//     plek, dan haar woord voor de partner, dan andere objecten. Heeft ze nog geen
+//     woord voor haar favoriete plek, dan munt ze er ter plekke één.
+//   - NIET ZELFBEWUST: geen bewuste keuze — het kind erft alleen klanken van de
+//     oudernamen (begin van de een + eind van de ander).
+// Bezet? Dan denken de ouders verder: andere woordcombinaties, varianten (klankdrift),
+// en als laatste een vers gemunt woord. Woorden die de klas aanleert ("mens:…") tellen
+// bewust níet mee: die komen van mensen en kunnen ongepast zijn.
+const NAAM_MIN = 3, NAAM_MAX = 9;
+const NAAM_VERBODEN = ["kut", "lul", "hoer", "slet", "kak", "poep", "pis", "fuck", "shit", "cunt", "dick", "cock",
+  "sex", "seks", "porn", "nazi", "hitler", "neger", "nigg", "homo", "fag", "rape", "anus", "tit", "bitch", "kanker", "tering", "tyf", "dood", "kill"];
+function naamVorm(w: string): string | null {
+  let t = String(w || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (t.length < 2) return null;
+  while (t.length < NAAM_MIN) t += taalSyl();
+  if (t.length > NAAM_MAX) t = t.slice(0, NAAM_MAX);
+  if (NAAM_VERBODEN.some(v => t.includes(v))) return null;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function zelfbewust(b: any): boolean { return !!b && zelfherkenningVan(b) >= ZH_DREMPEL; }
+const KLINKER = /[aeiouy]/;
+function naamBegin(n: string): string { const m = String(n).toLowerCase().match(/^[^aeiouy]*[aeiouy]+/); return m ? m[0] : String(n).toLowerCase().slice(0, 2); }
+function naamEind(n: string): string { const m = String(n).toLowerCase().match(/[^aeiouy]*[aeiouy]+[^aeiouy]*$/); return m ? m[0] : String(n).toLowerCase().slice(-2); }
+type NaamDeel = { woord: string; label: string; van: string; soort: "omgeving" | "partner" | "klank" | "nieuw"; obj?: string };
+// De omgevingswoorden van één (zelfbewuste) ouder, belangrijkste eerst.
+function omgevingsWoorden(b: any, partner: any): NaamDeel[] {
+  b.lexicon = b.lexicon || {};
+  const uit: NaamDeel[] = [];
+  const fav = b.voorkeurObj || voorkeurObject(b);
+  if (fav && !b.lexicon[fav]) b.lexicon[fav] = muntWoord();   // munt ter plekke een woord voor haar lievelingsplek
+  if (fav) uit.push({ woord: b.lexicon[fav], label: CONCEPT_LABEL[fav] || fav, van: b.naam, soort: "omgeving", obj: fav });
+  if (partner?.bid && b.lexicon["nm:" + partner.bid]) uit.push({ woord: b.lexicon["nm:" + partner.bid], label: partner.naam, van: b.naam, soort: "partner" });
+  const rest = Object.keys(b.lexicon).filter(k => k !== fav && CONCEPT_LABEL[k]);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  for (const k of rest) uit.push({ woord: b.lexicon[k], label: CONCEPT_LABEL[k], van: b.naam, soort: "omgeving", obj: k });
+  return uit.filter(d => /^[a-z]{2,}$/.test(String(d.woord || "").toLowerCase().replace(/[^a-z]/g, "")));
+}
+function klankDeel(b: any, deel: "begin" | "eind"): NaamDeel {
+  return { woord: deel === "begin" ? naamBegin(b.naam) : naamEind(b.naam), label: b.naam, van: b.naam, soort: "klank" };
+}
+type NaamKandidaat = { naam: string; delen: NaamDeel[]; bron: string };
+// Geordende kandidaten: de eerste vrije wint.
+function naamKandidaten(a: any, b: any): NaamKandidaat[] {
+  const uit: NaamKandidaat[] = [];
+  const zien = new Set<string>();
+  const voeg = (delen: NaamDeel[], bron: string) => {
+    const n = naamVorm(delen.map(d => d.woord).join(""));
+    if (n && !zien.has(n)) { zien.add(n); uit.push({ naam: n, delen, bron }); }
+  };
+  const bwA = zelfbewust(a), bwB = zelfbewust(b);
+  const wa = bwA ? omgevingsWoorden(a, b).slice(0, 4) : [];
+  const wb = bwB ? omgevingsWoorden(b, a).slice(0, 4) : [];
+  if (bwA && bwB) {
+    for (let i = 0; i < wa.length; i++) for (let j = 0; j < wb.length; j++) { voeg([wa[i], wb[j]], "samen"); voeg([wb[j], wa[i]], "samen"); }
+  } else if (bwA || bwB) {
+    const [w, ander] = bwA ? [wa, b] : [wb, a];
+    for (const d of w) { voeg([d, klankDeel(ander, "eind")], "een"); voeg([klankDeel(ander, "begin"), d], "een"); }
+    for (const d of w) voeg([d], "een");
+  }
+  voeg([klankDeel(a, "begin"), klankDeel(b, "eind")], "erfenis");
+  voeg([klankDeel(b, "begin"), klankDeel(a, "eind")], "erfenis");
+  // verder denken: klankdrift op de beste ideeën
+  const basis = uit.slice(0, 6);
+  for (const k of basis) for (let r = 0; r < 2; r++) {
+    const n = naamVorm(muteerWoord(k.naam.toLowerCase()));
+    if (n && !zien.has(n)) { zien.add(n); uit.push({ naam: n, delen: k.delen, bron: k.bron + "-variant" }); }
+  }
+  for (let r = 0; r < 8; r++) voeg([{ woord: muntWoord() + taalSyl() + (Math.random() < 0.5 ? taalSyl() : ""), label: "", van: "", soort: "nieuw" }], "nieuw");
+  return uit;
+}
+function naamUitleg(k: NaamKandidaat, a: any, b: any): string {
+  const ouders = a && b ? a.naam + " en " + b.naam : "";
+  const delen = k.delen.filter(d => d.soort !== "nieuw");
+  const stuk = (d: NaamDeel) => d.soort === "klank" ? "‘" + d.woord + "’ uit de naam " + d.label
+    : d.soort === "partner" ? "‘" + d.woord + "’ (het woord van " + d.van + " voor " + d.label + ")"
+    : "‘" + d.woord + "’ (het woord van " + d.van + " voor " + d.label + ")";
+  const variant = /variant/.test(k.bron) ? " — een variant, want het origineel bestond al" : "";
+  if (k.bron.startsWith("samen")) return ouders + " kijken om zich heen en bedenken samen een naam: " + delen.map(stuk).join(" + ") + variant;
+  if (k.bron.startsWith("een")) {
+    const denker = delen.find(d => d.soort !== "klank")?.van || "";
+    return denker + " kijkt om zich heen en kiest de naam: " + delen.map(stuk).join(" + ") + variant;
+  }
+  if (k.bron.startsWith("erfenis")) return "Nog niet zelfbewust — het kind erft klanken van " + ouders + ": " + delen.map(stuk).join(" + ") + variant;
+  return a && b ? "Elke bedachte naam bestond al — " + ouders + " verzinnen een gloednieuw woord" : "Een verse mutant met een gloednieuwe naam";
+}
+// Claimt de eerste vrije kandidaat in het register en zet naam + herkomst op het kind.
+async function benoem(kind: any, a: any, b: any, levendeNamen: string[]): Promise<void> {
+  const bezet = new Set(levendeNamen.map(n => String(n).toLowerCase()));
+  const kand = (a && b ? naamKandidaten(a, b) : naamKandidaten({ naam: muntWoord() + taalSyl() }, { naam: muntWoord() + taalSyl() }))
+    .filter(k => !bezet.has(k.naam.toLowerCase()));
+  if (!a || !b) for (const k of kand) { k.bron = "nieuw"; k.delen = []; }
+  let gekozen: string | null = null;
+  try {
+    const { data, error } = await supabase.rpc("claim_botty_naam", {
+      p_kandidaten: kand.map(k => k.naam), p_bid: kind.bid ?? null,
+      p_ouders: a && b ? [a.naam, b.naam] : [],
+    });
+    if (!error && typeof data === "string") gekozen = data;
+  } catch (_) { /* register onbereikbaar → hieronder een vangnet */ }
+  let k = kand.find(x => x.naam === gekozen) || null;
+  if (!k) {   // vangnet: nooit de sim breken — vers woord, niet in het register
+    const n = naamVorm(muntWoord() + taalSyl() + taalSyl()) || ("Bot" + Math.floor(Math.random() * 1000));
+    k = { naam: n.charAt(0).toUpperCase() + n.slice(1), delen: [], bron: "nieuw" };
+  }
+  kind.naam = k.naam;
+  kind.naamHerkomst = {
+    bron: k.bron.replace(/-variant$/, ""), variant: /variant/.test(k.bron),
+    // wie bewust meedacht (omgevings- of partnerwoord); bij erfenis is dat niemand
+    door: [...new Set(k.delen.filter(d => d.soort === "omgeving" || d.soort === "partner").map(d => d.van))],
+    delen: k.delen.filter(d => d.soort !== "nieuw").map(d => ({ woord: d.woord, label: d.label, van: d.van, soort: d.soort, ...(d.obj ? { obj: d.obj } : {}) })),
+    uitleg: naamUitleg(k, a, b),
+  };
+}
+
 // Genetische afstand tussen twee genomen (Manhattan over 16 genen, 0..4080).
 function genoomAfstand(a: string | undefined, b: string | undefined): number {
   const x = genoomBytes(a), y = genoomBytes(b);
@@ -2265,14 +3118,14 @@ async function broadcast(payload: object) {
 // Zware leer-/geheugenvelden: alleen het construct-breinpaneel gebruikt deze, en
 // dan nog enkel voor de geselecteerde Botty. Ze vormen ~80% van elke rij, dus we
 // laten ze wég uit de live-broadcast en laten de client ze on-demand ophalen.
-const ZWARE_VELDEN = ["brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie"];
+const ZWARE_VELDEN = ["ow", "brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie"];
 function slankeBottys(bottys: any[]): any[] {
   return bottys.map((b) => { const s: any = { ...b }; for (const k of ZWARE_VELDEN) delete s[k]; return s; });
 }
 // Live-sync: i.p.v. postgres_changes (dat élke keer de vólle rij naar iedere kijker
 // duwt) sturen we per tick een slank snapshot via broadcast. ~75-80% minder egress.
 async function broadcastState(bottys: any[], eieren: any[], acties: number, firstOpened: number, lastKweek: any, egress?: any) {
-  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress };
+  const payload = { bottys: slankeBottys(bottys), eieren, acties, first_opened: firstOpened, last_kweek: lastKweek, egress, storing: STORING };
   try {
     await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
       method: "POST",
@@ -2403,9 +3256,18 @@ Deno.serve(async (req) => {
   // A1: oplopende globale tick-teller voor de halfwaardetijd-maskers. Opgeslagen in
   // ia_bucket.tick (jsonb, geen migratie); loopt ook in de catch-up-lus door.
   const vorigeTick = Number((state as any)?.ia_bucket?.tick);
+  // v17: de gedeelde kennis en de huidige storing reizen mee in ia_bucket (jsonb, geen migratie)
+  HIVENET = { ...(((state as any)?.ia_bucket?.hivenet) || {}) };
+  OW_STAT = { ...OW_STAT, ...(((state as any)?.ia_bucket?.onderwater?.stat) || {}) };
+  STORING = ((state as any)?.ia_bucket?.storing && (state as any).ia_bucket.storing.tot > nu) ? (state as any).ia_bucket.storing : null;
   let tickTeller: number = Number.isFinite(vorigeTick) ? vorigeTick : 0;
   const events: object[] = [];
   let lastKweek: any = null;
+  { // v17: een afgelopen storing melden
+    const oud = (state as any)?.ia_bucket?.storing;
+    if (oud && oud.tot <= nu) { const o = OBJECTEN.find((x: any) => x.id === oud.obj);
+      if (o) events.push({ soort: "storing-voorbij", obj: o.id, label: "✅", kleur: "#7fffb0", tekst: "✅ " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " werkt weer" }); }
+  }
 
   // Catch-up ticks
   for (let t = 0; t < gemist - 1; t++) {
@@ -2415,7 +3277,7 @@ Deno.serve(async (req) => {
     try { spiegelRonde(bottys, null); } catch (_) { /* niet kritisch */ }
     tickTeller++;
     try { bottys.forEach(b => { if (!b.bezigEi) biochemie(b, bottys, tickTeller); }); } catch (_) { /* chemie mag de tick nooit breken */ }
-    if (!NACHT) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorg(b); acties++; });   // 's nachts rust ook de AI-verzorger
+    if (!NACHT && aiZorg()) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorg(b); acties++; });   // 's nachts rust ook de AI-verzorger
     if (t % Math.round(VERVAL_INTERVAL / INTERVAL) === 0) {
       bottys.forEach(b => { if (!b.bezigEi) vervalEen(b); });
     }
@@ -2428,15 +3290,27 @@ Deno.serve(async (req) => {
   }
 
   if (gemist >= 1) {
+    // v17 fase 0 — een wereld die verandert: af en toe valt één object even uit
+    // (gemiddeld ~1,5× per uur, 10–20 min), nooit de enige bron van een behoefte.
+    if (STORINGEN && !STORING && Math.random() < 1 - Math.exp(-gemist / 2400)) {
+      const kandidaten = OBJECTEN.filter((o: any) => o.stat && OBJECTEN.filter((x: any) => x.stat === o.stat).length >= 2);
+      const o = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+      if (o) {
+        STORING = { obj: o.id, tot: nu + (10 + Math.random() * 10) * 60000 };
+        events.push({ soort: "storing", obj: o.id, label: "🔧", kleur: "#ff9db0", tekst: "🔧 " + o.kort.charAt(0).toUpperCase() + o.kort.slice(1) + " is even stuk" });
+      }
+    }
     // Actieve tick — eerst vormt elke Botty zijn eigen doel (Laag 3), zodat de
     // zorg/keuzes hieronder ernaar kunnen luisteren.
     bottys.forEach(b => { if (!b.bezigEi) kiesDoel(b, { anderen: bottys }); });
+    await laadWiki(supabase);   // v17 fase 4: encyclopedie (cache, hooguit eens per 10 min)
 
     // De Construct: ruimtelijke beweging + sociale ronde (Laag 4). Best-effort:
     // mag de tick nooit breken.
     try {
       beweeg(bottys);
       zelfzorgRonde(bottys, events);
+      raadpleegRonde(bottys, events);     // v17: Hivenet raadplegen bij het prikbord
       smetRonde(bottys);
       spiegelRonde(bottys, events);
       merkBijAnderRonde(bottys, events);
@@ -2446,7 +3320,7 @@ Deno.serve(async (req) => {
       bottys.forEach(b => { if (!b.bezigEi) biochemie(b, bottys, tickTeller); });
     } catch (_) { /* beweging/zelfzorg/sociaal/chemie is niet kritisch voor de hive */ }
 
-    const doelen = NACHT ? [] : kiesDoelen(bottys, zorgPerTick(bottys));   // 's nachts rust ook de AI-verzorger
+    const doelen = (NACHT || !aiZorg()) ? [] : kiesDoelen(bottys, zorgPerTick(bottys));   // 's nachts rust ook de AI-verzorger
     doelen.forEach((b, i) => {
       if (b.bezigEi) return;
       acties++;
@@ -2552,12 +3426,14 @@ Deno.serve(async (req) => {
           // Diversiteits-alarm: vers bloed i.p.v. nóg een inteelt-kind
           const gen = Math.max(ouderA.generatie ?? 1, ouderB.generatie ?? 1) + 1;
           kind = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+          await benoem(kind, null, null, bottys.map((b: any) => b.naam));
           immigrant = true;
           onthoud(kind, "aankomst", "ik arriveerde als verse mutant");
           events.push({ soort: "immigrant", naamKind: kind.naam,
             tekst: "🌱 <b>" + kind.naam + "</b> arriveert als verse mutant — de genenpoel werd te eenvormig (diversiteit " + Math.round(popDiv) + ")" });
         } else if (eieren.length < MAX_EIEREN) {
           kind = maakKind(ouderA, ouderB, bottys.map((b: any) => b.naam));
+          await benoem(kind, ouderA, ouderB, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
           // Inteelt-depressie: hoe kleiner de genetische afstand, hoe zwakker het kind
           const dist = genoomAfstand(ouderA.genome, ouderB.genome);
           verwantschap = Math.max(0, (INTEELT_DREMPEL - dist) / INTEELT_DREMPEL); // 0..1
@@ -2569,6 +3445,14 @@ Deno.serve(async (req) => {
           }
           onthoud(kind, "geboorte", "ik werd geboren als kind van " + ouderA.naam + " en " + ouderB.naam);
           onthoud(ouderB, "kind", "ik kreeg een kind: " + kind.naam);
+          {
+            const nh = kind.naamHerkomst || {};
+            for (const ouder of [ouderA, ouderB]) if ((nh.door || []).includes(ouder.naam))
+              onthoud(ouder, "naam-bedacht", "ik bedacht de naam " + kind.naam + (nh.delen?.some((d: any) => d.van === ouder.naam && d.soort !== "klank")
+                ? " — naar wat ik om me heen zie" : ""));
+            events.push({ soort: "naam", naamKind: kind.naam, naamA: ouderA.naam, naamB: ouderB.naam,
+              tekst: "💡 <b>" + kind.naam + "</b> — " + String(nh.uitleg || "").replace(/[<>]/g, "") });
+          }
           // Groei: beide ouders krijgen een kind op hun naam.
           for (const ouder of [ouderA, ouderB]) { ouder.groei = ouder.groei || { piekIQ: ouder.iq ?? 100, kinderen: 0 }; ouder.groei.kinderen = (ouder.groei.kinderen || 0) + 1; }
           events.push({ soort: "kweek-start", naamA: ouderA.naam, naamB: ouderB.naam,
@@ -2594,6 +3478,7 @@ Deno.serve(async (req) => {
               van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
               mutaties: kind.erfenis?.mutaties ?? null,
               verwantschap: verwR, immigrant,
+              naam_herkomst: kind.naamHerkomst ?? null,
             });
           } catch (_) { /* stamboom is niet kritisch */ }
           if (bottys.length < MAX_POP) bottys.push(kind);
@@ -2633,6 +3518,13 @@ Deno.serve(async (req) => {
         const piekIQ = Math.round(g.piekIQ ?? dode.iq ?? 100);
         const kinderen = g.kinderen ?? 0;
         const woorden = dode.lexicon ? Object.keys(dode.lexicon).length : 0;
+        // v17: nalatenschap — haar sterkste overtuigingen gaan naar het Hivenet
+        try {
+          for (const d of Object.keys(dode.brein || {})) for (const oid of Object.keys(dode.brein[d] || {})) {
+            const w = dode.brein[d][oid];
+            if (w > 0.7) hnBijdrage(d, oid, true, 0.5, true); else if (w < 0.3) hnBijdrage(d, oid, false, 0.5, true);
+          }
+        } catch (_) { /* nalatenschap mag sterven niet breken */ }
         grafschriften.push({
           bid: dode.bid ?? null, naam: dode.naam, generatie: dode.generatie ?? 1,
           geboren: dode.geboren ? new Date(dode.geboren).toISOString() : null,
@@ -2676,7 +3568,7 @@ Deno.serve(async (req) => {
     const kind = ei.kind; if (!kind) return;
     // De naam werd bij het leggen gekozen; is hij inmiddels bezet (immigrant,
     // ander ei), dan krijgt het kuiken bij het uitkomen een verse naam.
-    if (bottys.some((b: any) => b.naam === kind.naam)) kind.naam = kiesNaam(bottys.map((b: any) => b.naam));
+    if (bottys.some((b: any) => b.naam === kind.naam)) await benoem(kind, null, null, bottys.map((b: any) => b.naam));
     kind.geboren = nu;
     kind.pos = { x: 90 + Math.random() * 50, y: WERELD_H - 70 };   // kruipt uit de incubator
     // aan de cap maakt de zwakste levende plaats voor het kuiken
@@ -2700,6 +3592,7 @@ Deno.serve(async (req) => {
         van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
         mutaties: kind.erfenis?.mutaties ?? null,
         verwantschap: ei.verwantschap ?? 0, immigrant: false,
+        naam_herkomst: kind.naamHerkomst ?? null,
       });
     } catch (_) { /* stamboom is niet kritisch */ }
     lastKweek = {
@@ -2910,6 +3803,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < aantal; i++) {
       if (bottys.length >= MAX_POP) break;              // zachte cap (12): niet overvol maken
       const kind = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+      await benoem(kind, null, null, bottys.map((b: any) => b.naam));
       onthoud(kind, "aankomst", "ik arriveerde als nieuwkomer");
       try {
         births.push({
@@ -2919,6 +3813,7 @@ Deno.serve(async (req) => {
           van_a: kind.erfenis?.vanA ?? null, van_b: kind.erfenis?.vanB ?? null,
           mutaties: kind.erfenis?.mutaties ?? null,
           verwantschap: 0, immigrant: true,
+          naam_herkomst: kind.naamHerkomst ?? null,
         });
       } catch (_) { /* stamboom is niet kritisch */ }
       bottys.push(kind);
@@ -2980,7 +3875,9 @@ Deno.serve(async (req) => {
       last_updated_at: nu,
       last_kweek: lastKweek,
       eieren,
-      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller },
+      ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
+        hivenet: (hnOpschonen(), HIVENET), storing: STORING,
+        onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) } },
       },
     });
     if (commitError) throw new Error("hive commit failed");
@@ -2991,6 +3888,8 @@ Deno.serve(async (req) => {
   }
 
   for (const ev of events) await broadcast(ev);
+  // v17 fase 4: wat een bezoeker de hive gaf, komt in het register (gevoerd)
+  if (vraag && vraag.actie && (iaEvent as any)?.ok) await registreerGevoerd(supabase, vraag.actie, iaEvent);
 
   return new Response(
     JSON.stringify({ ok: true, ticks: gemist, events: events.length, bezoekers, interactie: iaEvent }),

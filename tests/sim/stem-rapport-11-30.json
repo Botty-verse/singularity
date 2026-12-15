@@ -1,0 +1,1082 @@
+[
+ {
+  "seed": 11,
+  "A": {
+   "seed": 11,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 1095,
+   "wissel": {
+    "t_wissel": 225.79545454545456,
+    "t_herstel": 453.4090909090909
+   },
+   "onverwacht": {
+    "t_herstel": 538.409090909091,
+    "misgrepen": 3.727272727272727
+   },
+   "kosten": {
+    "t_herstel": 581.25
+   }
+  },
+  "B": {
+   "seed": 11,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 149.77272727272728,
+    "t_herstel": 190.5681818181818
+   },
+   "onverwacht": {
+    "t_herstel": 353.29545454545456,
+    "misgrepen": 4.886363636363636
+   },
+   "kosten": {
+    "t_herstel": 520.2272727272727
+   }
+  },
+  "C": {
+   "seed": 11,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 82,
+   "wissel": {
+    "t_wissel": 164.65909090909093,
+    "t_herstel": 195.5681818181818
+   },
+   "onverwacht": {
+    "t_herstel": 374.65909090909093,
+    "misgrepen": 5.409090909090909
+   },
+   "kosten": {
+    "t_herstel": 500
+   }
+  }
+ },
+ {
+  "seed": 12,
+  "A": {
+   "seed": 12,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 954,
+   "wissel": {
+    "t_wissel": 210.45454545454544,
+    "t_herstel": 445.1136363636364
+   },
+   "onverwacht": {
+    "t_herstel": 588.75,
+    "misgrepen": 2.522727272727273
+   },
+   "kosten": {
+    "t_herstel": 577.0454545454546
+   }
+  },
+  "B": {
+   "seed": 12,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 162.5,
+    "t_herstel": 208.0681818181818
+   },
+   "onverwacht": {
+    "t_herstel": 352.5,
+    "misgrepen": 3.409090909090909
+   },
+   "kosten": {
+    "t_herstel": 522.5
+   }
+  },
+  "C": {
+   "seed": 12,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 102,
+   "wissel": {
+    "t_wissel": 172.15909090909093,
+    "t_herstel": 222.84090909090907
+   },
+   "onverwacht": {
+    "t_herstel": 341.25,
+    "misgrepen": 3.6363636363636362
+   },
+   "kosten": {
+    "t_herstel": 535.1136363636364
+   }
+  }
+ },
+ {
+  "seed": 13,
+  "A": {
+   "seed": 13,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 978,
+   "wissel": {
+    "t_wissel": 230.11363636363635,
+    "t_herstel": 432.04545454545456
+   },
+   "onverwacht": {
+    "t_herstel": 572.2727272727273,
+    "misgrepen": 2.659090909090909
+   },
+   "kosten": {
+    "t_herstel": 569.0909090909091
+   }
+  },
+  "B": {
+   "seed": 13,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 172.38636363636363,
+    "t_herstel": 239.3181818181818
+   },
+   "onverwacht": {
+    "t_herstel": 333.6363636363636,
+    "misgrepen": 1.5
+   },
+   "kosten": {
+    "t_herstel": 523.1818181818182
+   }
+  },
+  "C": {
+   "seed": 13,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 131,
+   "wissel": {
+    "t_wissel": 154.20454545454544,
+    "t_herstel": 192.61363636363637
+   },
+   "onverwacht": {
+    "t_herstel": 355.22727272727275,
+    "misgrepen": 2.977272727272727
+   },
+   "kosten": {
+    "t_herstel": 534.8863636363636
+   }
+  }
+ },
+ {
+  "seed": 14,
+  "A": {
+   "seed": 14,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 1080,
+   "wissel": {
+    "t_wissel": 239.4318181818182,
+    "t_herstel": 468.4090909090909
+   },
+   "onverwacht": {
+    "t_herstel": 581.25,
+    "misgrepen": 3.090909090909091
+   },
+   "kosten": {
+    "t_herstel": 597.6136363636364
+   }
+  },
+  "B": {
+   "seed": 14,
+   "arm": "geen-stem",
+   "woordenPerBotty": 9,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 149.4318181818182,
+    "t_herstel": 192.5
+   },
+   "onverwacht": {
+    "t_herstel": 386.47727272727275,
+    "misgrepen": 2.840909090909091
+   },
+   "kosten": {
+    "t_herstel": 525.4545454545454
+   }
+  },
+  "C": {
+   "seed": 14,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 90,
+   "wissel": {
+    "t_wissel": 142.5,
+    "t_herstel": 183.29545454545456
+   },
+   "onverwacht": {
+    "t_herstel": 348.2954545454545,
+    "misgrepen": 2.840909090909091
+   },
+   "kosten": {
+    "t_herstel": 503.6363636363636
+   }
+  }
+ },
+ {
+  "seed": 15,
+  "A": {
+   "seed": 15,
+   "arm": "stem",
+   "woordenPerBotty": 3,
+   "gesproken": 982,
+   "wissel": {
+    "t_wissel": 222.5,
+    "t_herstel": 480.3409090909091
+   },
+   "onverwacht": {
+    "t_herstel": 554.2045454545455,
+    "misgrepen": 8
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 15,
+   "arm": "geen-stem",
+   "woordenPerBotty": 3,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 201.02272727272725,
+    "t_herstel": 222.5
+   },
+   "onverwacht": {
+    "t_herstel": 401.0227272727273,
+    "misgrepen": 8.65909090909091
+   },
+   "kosten": {
+    "t_herstel": 526.5909090909091
+   }
+  },
+  "C": {
+   "seed": 15,
+   "arm": "woordenloos",
+   "woordenPerBotty": 3,
+   "gesproken": 13,
+   "wissel": {
+    "t_wissel": 163.1818181818182,
+    "t_herstel": 198.1818181818182
+   },
+   "onverwacht": {
+    "t_herstel": 399.20454545454544,
+    "misgrepen": 9.84090909090909
+   },
+   "kosten": {
+    "t_herstel": 530.2272727272727
+   }
+  }
+ },
+ {
+  "seed": 16,
+  "A": {
+   "seed": 16,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 771,
+   "wissel": {
+    "t_wissel": 235.11363636363637,
+    "t_herstel": 536.25
+   },
+   "onverwacht": {
+    "t_herstel": 590.9090909090909,
+    "misgrepen": 4.931818181818182
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 16,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 179.6590909090909,
+    "t_herstel": 245.34090909090907
+   },
+   "onverwacht": {
+    "t_herstel": 379.5454545454545,
+    "misgrepen": 7.704545454545454
+   },
+   "kosten": {
+    "t_herstel": 538.6363636363636
+   }
+  },
+  "C": {
+   "seed": 16,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 67,
+   "wissel": {
+    "t_wissel": 193.63636363636363,
+    "t_herstel": 246.02272727272728
+   },
+   "onverwacht": {
+    "t_herstel": 371.7045454545455,
+    "misgrepen": 6.113636363636363
+   },
+   "kosten": {
+    "t_herstel": 534.4318181818182
+   }
+  }
+ },
+ {
+  "seed": 17,
+  "A": {
+   "seed": 17,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 974,
+   "wissel": {
+    "t_wissel": 222.95454545454544,
+    "t_herstel": 512.1590909090909
+   },
+   "onverwacht": {
+    "t_herstel": 584.7727272727273,
+    "misgrepen": 4.136363636363637
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 17,
+   "arm": "geen-stem",
+   "woordenPerBotty": 5,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 189.0909090909091,
+    "t_herstel": 219.3181818181818
+   },
+   "onverwacht": {
+    "t_herstel": 377.5,
+    "misgrepen": 4.136363636363637
+   },
+   "kosten": {
+    "t_herstel": 532.2727272727273
+   }
+  },
+  "C": {
+   "seed": 17,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 50,
+   "wissel": {
+    "t_wissel": 189.0909090909091,
+    "t_herstel": 241.25
+   },
+   "onverwacht": {
+    "t_herstel": 368.75,
+    "misgrepen": 3.727272727272727
+   },
+   "kosten": {
+    "t_herstel": 518.8636363636364
+   }
+  }
+ },
+ {
+  "seed": 18,
+  "A": {
+   "seed": 18,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 964,
+   "wissel": {
+    "t_wissel": 215.79545454545456,
+    "t_herstel": 519.2045454545455
+   },
+   "onverwacht": {
+    "t_herstel": 589.0909090909091,
+    "misgrepen": 2.9545454545454546
+   },
+   "kosten": {
+    "t_herstel": 554.8863636363636
+   }
+  },
+  "B": {
+   "seed": 18,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 177.5,
+    "t_herstel": 230.11363636363637
+   },
+   "onverwacht": {
+    "t_herstel": 367.15909090909093,
+    "misgrepen": 5.386363636363636
+   },
+   "kosten": {
+    "t_herstel": 547.159090909091
+   }
+  },
+  "C": {
+   "seed": 18,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 71,
+   "wissel": {
+    "t_wissel": 162.72727272727275,
+    "t_herstel": 218.0681818181818
+   },
+   "onverwacht": {
+    "t_herstel": 366.02272727272725,
+    "misgrepen": 3.454545454545454
+   },
+   "kosten": {
+    "t_herstel": 528.75
+   }
+  }
+ },
+ {
+  "seed": 19,
+  "A": {
+   "seed": 19,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 852,
+   "wissel": {
+    "t_wissel": 239.20454545454544,
+    "t_herstel": 561.8181818181818
+   },
+   "onverwacht": {
+    "t_herstel": 600,
+    "misgrepen": 3.6136363636363633
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 19,
+   "arm": "geen-stem",
+   "woordenPerBotty": 5,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 182.1590909090909,
+    "t_herstel": 229.4318181818182
+   },
+   "onverwacht": {
+    "t_herstel": 398.75,
+    "misgrepen": 4.7272727272727275
+   },
+   "kosten": {
+    "t_herstel": 536.9318181818181
+   }
+  },
+  "C": {
+   "seed": 19,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 57,
+   "wissel": {
+    "t_wissel": 177.72727272727275,
+    "t_herstel": 222.27272727272728
+   },
+   "onverwacht": {
+    "t_herstel": 396.5909090909091,
+    "misgrepen": 3.704545454545454
+   },
+   "kosten": {
+    "t_herstel": 540.5681818181818
+   }
+  }
+ },
+ {
+  "seed": 20,
+  "A": {
+   "seed": 20,
+   "arm": "stem",
+   "woordenPerBotty": 5.454545454545454,
+   "gesproken": 858,
+   "wissel": {
+    "t_wissel": 178.86363636363637,
+    "t_herstel": 413.29545454545456
+   },
+   "onverwacht": {
+    "t_herstel": 511.25,
+    "misgrepen": 6.045454545454547
+   },
+   "kosten": {
+    "t_herstel": 568.1818181818182
+   }
+  },
+  "B": {
+   "seed": 20,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 139.54545454545456,
+    "t_herstel": 188.52272727272728
+   },
+   "onverwacht": {
+    "t_herstel": 302.72727272727275,
+    "misgrepen": 3.659090909090909
+   },
+   "kosten": {
+    "t_herstel": 523.5227272727273
+   }
+  },
+  "C": {
+   "seed": 20,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5.454545454545454,
+   "gesproken": 34,
+   "wissel": {
+    "t_wissel": 157.1590909090909,
+    "t_herstel": 195
+   },
+   "onverwacht": {
+    "t_herstel": 386.1363636363636,
+    "misgrepen": 9.568181818181817
+   },
+   "kosten": {
+    "t_herstel": 526.1363636363636
+   }
+  }
+ },
+ {
+  "seed": 21,
+  "A": {
+   "seed": 21,
+   "arm": "stem",
+   "woordenPerBotty": 5.181818181818182,
+   "gesproken": 993,
+   "wissel": {
+    "t_wissel": 223.29545454545456,
+    "t_herstel": 510.22727272727275
+   },
+   "onverwacht": {
+    "t_herstel": 600,
+    "misgrepen": 6.295454545454545
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 21,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 165.6818181818182,
+    "t_herstel": 222.38636363636365
+   },
+   "onverwacht": {
+    "t_herstel": 335.9090909090909,
+    "misgrepen": 3.613636363636364
+   },
+   "kosten": {
+    "t_herstel": 517.2727272727273
+   }
+  },
+  "C": {
+   "seed": 21,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5.181818181818182,
+   "gesproken": 69,
+   "wissel": {
+    "t_wissel": 151.36363636363637,
+    "t_herstel": 198.4090909090909
+   },
+   "onverwacht": {
+    "t_herstel": 378.6363636363636,
+    "misgrepen": 6.045454545454545
+   },
+   "kosten": {
+    "t_herstel": 533.6363636363636
+   }
+  }
+ },
+ {
+  "seed": 22,
+  "A": {
+   "seed": 22,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 855,
+   "wissel": {
+    "t_wissel": 246.13636363636363,
+    "t_herstel": 513.5227272727273
+   },
+   "onverwacht": {
+    "t_herstel": 592.3863636363636,
+    "misgrepen": 3.6136363636363633
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 22,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 185.11363636363637,
+    "t_herstel": 221.25
+   },
+   "onverwacht": {
+    "t_herstel": 345.5681818181818,
+    "misgrepen": 2.318181818181818
+   },
+   "kosten": {
+    "t_herstel": 536.9318181818181
+   }
+  },
+  "C": {
+   "seed": 22,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 25,
+   "wissel": {
+    "t_wissel": 181.02272727272725,
+    "t_herstel": 228.1818181818182
+   },
+   "onverwacht": {
+    "t_herstel": 399.77272727272725,
+    "misgrepen": 4.545454545454545
+   },
+   "kosten": {
+    "t_herstel": 529.7727272727273
+   }
+  }
+ },
+ {
+  "seed": 23,
+  "A": {
+   "seed": 23,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 845,
+   "wissel": {
+    "t_wissel": 220.6818181818182,
+    "t_herstel": 510.6818181818182
+   },
+   "onverwacht": {
+    "t_herstel": 600,
+    "misgrepen": 2.8181818181818183
+   },
+   "kosten": {
+    "t_herstel": 586.4772727272727
+   }
+  },
+  "B": {
+   "seed": 23,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 161.13636363636363,
+    "t_herstel": 217.27272727272725
+   },
+   "onverwacht": {
+    "t_herstel": 368.8636363636364,
+    "misgrepen": 3.909090909090909
+   },
+   "kosten": {
+    "t_herstel": 532.9545454545455
+   }
+  },
+  "C": {
+   "seed": 23,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 148,
+   "wissel": {
+    "t_wissel": 140.34090909090907,
+    "t_herstel": 198.97727272727272
+   },
+   "onverwacht": {
+    "t_herstel": 385.79545454545456,
+    "misgrepen": 2.6363636363636362
+   },
+   "kosten": {
+    "t_herstel": 526.25
+   }
+  }
+ },
+ {
+  "seed": 24,
+  "A": {
+   "seed": 24,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 1009,
+   "wissel": {
+    "t_wissel": 225.45454545454544,
+    "t_herstel": 479.54545454545456
+   },
+   "onverwacht": {
+    "t_herstel": 585.9090909090909,
+    "misgrepen": 2.159090909090909
+   },
+   "kosten": {
+    "t_herstel": 590.3409090909091
+   }
+  },
+  "B": {
+   "seed": 24,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7.090909090909091,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 178.1818181818182,
+    "t_herstel": 207.15909090909088
+   },
+   "onverwacht": {
+    "t_herstel": 393.8636363636364,
+    "misgrepen": 2.4772727272727275
+   },
+   "kosten": {
+    "t_herstel": 525.9090909090909
+   }
+  },
+  "C": {
+   "seed": 24,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 189,
+   "wissel": {
+    "t_wissel": 153.52272727272728,
+    "t_herstel": 200.6818181818182
+   },
+   "onverwacht": {
+    "t_herstel": 361.3636363636364,
+    "misgrepen": 2.9318181818181817
+   },
+   "kosten": {
+    "t_herstel": 534.0909090909091
+   }
+  }
+ },
+ {
+  "seed": 25,
+  "A": {
+   "seed": 25,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 846,
+   "wissel": {
+    "t_wissel": 253.29545454545456,
+    "t_herstel": 487.04545454545456
+   },
+   "onverwacht": {
+    "t_herstel": 585.6818181818182,
+    "misgrepen": 3.2727272727272725
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 25,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 174.3181818181818,
+    "t_herstel": 212.38636363636363
+   },
+   "onverwacht": {
+    "t_herstel": 396.70454545454544,
+    "misgrepen": 4.636363636363637
+   },
+   "kosten": {
+    "t_herstel": 525.4545454545454
+   }
+  },
+  "C": {
+   "seed": 25,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 106,
+   "wissel": {
+    "t_wissel": 181.9318181818182,
+    "t_herstel": 242.38636363636363
+   },
+   "onverwacht": {
+    "t_herstel": 374.4318181818182,
+    "misgrepen": 4.613636363636364
+   },
+   "kosten": {
+    "t_herstel": 531.1363636363636
+   }
+  }
+ },
+ {
+  "seed": 26,
+  "A": {
+   "seed": 26,
+   "arm": "stem",
+   "woordenPerBotty": 7,
+   "gesproken": 1089,
+   "wissel": {
+    "t_wissel": 231.5909090909091,
+    "t_herstel": 539.3181818181819
+   },
+   "onverwacht": {
+    "t_herstel": 596.9318181818182,
+    "misgrepen": 2.25
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 26,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6.363636363636363,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 166.47727272727272,
+    "t_herstel": 211.9318181818182
+   },
+   "onverwacht": {
+    "t_herstel": 323.4090909090909,
+    "misgrepen": 2.5454545454545454
+   },
+   "kosten": {
+    "t_herstel": 531.7045454545455
+   }
+  },
+  "C": {
+   "seed": 26,
+   "arm": "woordenloos",
+   "woordenPerBotty": 7,
+   "gesproken": 195,
+   "wissel": {
+    "t_wissel": 168.86363636363637,
+    "t_herstel": 209.88636363636363
+   },
+   "onverwacht": {
+    "t_herstel": 371.81818181818187,
+    "misgrepen": 3.5227272727272725
+   },
+   "kosten": {
+    "t_herstel": 531.9318181818182
+   }
+  }
+ },
+ {
+  "seed": 27,
+  "A": {
+   "seed": 27,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 902,
+   "wissel": {
+    "t_wissel": 251.47727272727272,
+    "t_herstel": 511.8181818181818
+   },
+   "onverwacht": {
+    "t_herstel": 588.4090909090909,
+    "misgrepen": 4
+   },
+   "kosten": {
+    "t_herstel": 586.4772727272727
+   }
+  },
+  "B": {
+   "seed": 27,
+   "arm": "geen-stem",
+   "woordenPerBotty": 7,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 156.8181818181818,
+    "t_herstel": 196.5909090909091
+   },
+   "onverwacht": {
+    "t_herstel": 346.70454545454544,
+    "misgrepen": 4.2272727272727275
+   },
+   "kosten": {
+    "t_herstel": 527.1590909090909
+   }
+  },
+  "C": {
+   "seed": 27,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 98,
+   "wissel": {
+    "t_wissel": 171.5909090909091,
+    "t_herstel": 221.13636363636363
+   },
+   "onverwacht": {
+    "t_herstel": 366.3636363636364,
+    "misgrepen": 5.2272727272727275
+   },
+   "kosten": {
+    "t_herstel": 516.3636363636364
+   }
+  }
+ },
+ {
+  "seed": 28,
+  "A": {
+   "seed": 28,
+   "arm": "stem",
+   "woordenPerBotty": 5,
+   "gesproken": 1014,
+   "wissel": {
+    "t_wissel": 240.3409090909091,
+    "t_herstel": 505.45454545454544
+   },
+   "onverwacht": {
+    "t_herstel": 580,
+    "misgrepen": 3.1136363636363633
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 28,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 154.88636363636363,
+    "t_herstel": 195.90909090909093
+   },
+   "onverwacht": {
+    "t_herstel": 378.2954545454545,
+    "misgrepen": 4.159090909090909
+   },
+   "kosten": {
+    "t_herstel": 533.6363636363637
+   }
+  },
+  "C": {
+   "seed": 28,
+   "arm": "woordenloos",
+   "woordenPerBotty": 5,
+   "gesproken": 151,
+   "wissel": {
+    "t_wissel": 160.11363636363637,
+    "t_herstel": 194.20454545454544
+   },
+   "onverwacht": {
+    "t_herstel": 349.6590909090909,
+    "misgrepen": 5.159090909090909
+   },
+   "kosten": {
+    "t_herstel": 531.5909090909091
+   }
+  }
+ },
+ {
+  "seed": 29,
+  "A": {
+   "seed": 29,
+   "arm": "stem",
+   "woordenPerBotty": 8,
+   "gesproken": 1026,
+   "wissel": {
+    "t_wissel": 203.4090909090909,
+    "t_herstel": 468.97727272727275
+   },
+   "onverwacht": {
+    "t_herstel": 583.8636363636364,
+    "misgrepen": 2.7954545454545454
+   },
+   "kosten": {
+    "t_herstel": 581.7045454545455
+   }
+  },
+  "B": {
+   "seed": 29,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 162.95454545454544,
+    "t_herstel": 203.86363636363637
+   },
+   "onverwacht": {
+    "t_herstel": 355.5681818181818,
+    "misgrepen": 2.204545454545454
+   },
+   "kosten": {
+    "t_herstel": 531.5909090909091
+   }
+  },
+  "C": {
+   "seed": 29,
+   "arm": "woordenloos",
+   "woordenPerBotty": 8,
+   "gesproken": 86,
+   "wissel": {
+    "t_wissel": 191.36363636363637,
+    "t_herstel": 234.65909090909093
+   },
+   "onverwacht": {
+    "t_herstel": 361.25,
+    "misgrepen": 2.409090909090909
+   },
+   "kosten": {
+    "t_herstel": 525.3409090909091
+   }
+  }
+ },
+ {
+  "seed": 30,
+  "A": {
+   "seed": 30,
+   "arm": "stem",
+   "woordenPerBotty": 6.909090909090909,
+   "gesproken": 842,
+   "wissel": {
+    "t_wissel": 228.52272727272725,
+    "t_herstel": 524.8863636363636
+   },
+   "onverwacht": {
+    "t_herstel": 591.4772727272727,
+    "misgrepen": 4.454545454545454
+   },
+   "kosten": {
+    "t_herstel": 600
+   }
+  },
+  "B": {
+   "seed": 30,
+   "arm": "geen-stem",
+   "woordenPerBotty": 6,
+   "gesproken": 0,
+   "wissel": {
+    "t_wissel": 172.72727272727272,
+    "t_herstel": 234.77272727272728
+   },
+   "onverwacht": {
+    "t_herstel": 313.8636363636364,
+    "misgrepen": 3.8181818181818183
+   },
+   "kosten": {
+    "t_herstel": 523.1818181818182
+   }
+  },
+  "C": {
+   "seed": 30,
+   "arm": "woordenloos",
+   "woordenPerBotty": 6.909090909090909,
+   "gesproken": 89,
+   "wissel": {
+    "t_wissel": 157.72727272727272,
+    "t_herstel": 205.9090909090909
+   },
+   "onverwacht": {
+    "t_herstel": 340.4545454545455,
+    "misgrepen": 4.181818181818182
+   },
+   "kosten": {
+    "t_herstel": 530
+   }
+  }
+ }
+]

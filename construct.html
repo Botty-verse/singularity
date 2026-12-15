@@ -157,8 +157,18 @@
   .adopt-knop[disabled]{opacity:.6;cursor:progress;}
   .adopt-hint{margin-top:.25rem;font-size:.68rem;color:#b9a98a;max-width:240px;line-height:1.35;}
   .kit-sub{font-size:.75rem;color:#b89a6a;margin-top:.1rem;}
+  .kit-naamh{font-size:.72rem;color:#a3ffce;margin-top:.15rem;line-height:1.35;}
+  .kit-naamh b{color:#ffe6a8;}
   .kit-gedachte{margin-top:.45rem;font-size:.82rem;color:#e6d2a8;font-style:italic;line-height:1.4;
                 background:#14100a;border:1px solid #4a3a28;border-radius:10px;padding:.4rem .6rem;}
+  .kit-stem{margin-top:.4rem;background:#0f1410;border:1px solid #2e5a40;border-radius:10px;padding:.4rem .6rem;}
+  .kit-stem .stem-kop{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7fd4a4;display:flex;justify-content:space-between;gap:.4rem;}
+  .kit-stem .stem-vorm{font-weight:700;letter-spacing:0;text-transform:none;color:#9fbfae;}
+  .kit-stem .stem-keten{margin-top:.2rem;font-size:.82rem;color:#d8f3e3;line-height:1.45;}
+  .kit-stem .stem-keten span{display:inline-block;margin-right:.35rem;}
+  .kit-stem .stem-keten .besluit{color:#ffe6a8;font-weight:800;}
+  .kit-stem .stem-keten.verdicht{font-style:italic;}
+  .kit-stem .stem-route{margin-top:.2rem;font-size:.66rem;color:#7d9a8a;}
   .kit-zelfbeeld{margin-top:.25rem;font-size:.78rem;color:#d9c39a;}
   .kit-zelfbeeld b{color:#ffe6a8;font-weight:800;}
   .kit-stroom .sd.observed{color:#9fd6ff;font-style:italic;}
@@ -322,7 +332,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 13 — The Apprentice: self-recognition, body awareness and curiosity are no longer scripted but learned — and visible in the kit"><span class="t en">⬡ v13 · The Apprentice</span><span class="t nl">⬡ v13 · De Leerling</span></span></h1>
+  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 18 — Underwater language: beneath the words you see, the Bottys speak their own evolving language; frequent words wear down until they are short" data-nl-title="Versie 18 — Onderwatertaal: onder de woorden die je ziet spreken de Botty's hun eigen, evoluerende taal; vaak gebruikte woorden slijten in tot ze kort zijn"><span class="t en">⬡ v18 · Underwater language</span><span class="t nl">⬡ v18 · Onderwatertaal</span></span></h1>
   <p class="ondertitel t en">The pupils have just left; the forest looks in through the windows. The Bottys
     have the classroom to themselves. They <strong>fend for themselves</strong>: curiously they <strong>scout</strong> (🔎)
     for an object, they <strong>smell</strong> (👃) and <strong>see</strong> (👁️) it, and by doing they learn what relieves their
@@ -461,6 +471,7 @@
       <svg class="kit-portret" id="kit-portret" viewBox="0 0 200 250" aria-label="portrait"></svg>
       <div class="kit-info">
         <div class="kit-naam" id="kit-naam"></div>
+        <div class="kit-naamh" id="kit-naamh" hidden></div>
         <div class="kit-sub" id="kit-sub"></div>
         <button class="adopt-knop" id="adopt-knop" type="button" hidden></button>
         <div class="adopt-hint" id="adopt-hint" hidden></div>
@@ -485,6 +496,12 @@
           </div>
         </div>
         <div class="kit-gedachte" id="kit-gedachte">…</div>
+        <!-- v15 "Soliloquium": de innerlijke stem — trouw verwoord hoe ze net koos -->
+        <div class="kit-stem" id="kit-stem" hidden>
+          <div class="stem-kop"><span>🗣️ Soliloquium</span> <span class="stem-vorm" id="stem-vorm"></span></div>
+          <div class="stem-keten" id="stem-keten"></div>
+          <div class="stem-route" id="stem-route"></div>
+        </div>
         <div class="kit-podium" id="kit-podium" hidden>
           <span class="pd-ico" id="pd-ico">💭</span>
           <span><span class="pd-label" data-nl="op het podium">on the stage</span><br><span class="pd-focus" id="pd-focus"></span></span>
@@ -548,6 +565,7 @@
     #hivepush-toggle{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
     #hivepush-toggle.aan{background:linear-gradient(135deg,#f6c75a,#ffe6a8);color:#1a1206;border-color:#f6c75a;}
     #hivepush-toggle:disabled{opacity:.5;cursor:not-allowed;}
+    #remote-aan{background:#1c130b;color:#f6c75a;border-color:#6b4a2b;}
     .sonar button:hover{filter:brightness(1.07);}
     .sonar-status{font-size:.78rem;color:#9c8560;margin-bottom:.35rem;}
     .sonar-status b{color:#f6c75a;}
@@ -567,6 +585,15 @@
       <button id="hivepush-toggle" type="button" data-nl="🔔 Hive-meldingen aan">🔔 Hive alerts on</button>
       <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t en">Ambient sound that breathes with the live hive, plus a browser alert on each birth &amp; milestone.</span>
       <span style="flex:1;min-width:140px;font-size:.82rem;color:#cbb189;" class="t nl">Ambient geluid dat meeademt met de levende hive, plus een browsermelding bij elke geboorte &amp; mijlpaal.</span>
+    </div>
+    <div class="sonar-regel" style="margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid #4a3a28;align-items:center;">
+      <span id="remote-qr" style="flex:0 0 92px;width:92px;"></span>
+      <div style="flex:1;min-width:180px;">
+        <div style="font-weight:900;color:#ffe6a8;margin-bottom:.15rem;"><span data-nl="📱 Bedien met je telefoon">📱 Control with your phone</span> <span id="remote-kamer" title="koppelcode / pairing code"></span></div>
+        <span class="t en" style="font-size:.82rem;color:#cbb189;">Scan the code or open <b>hive.ramonmoorlag.nl/remote</b> on a phone, then switch the receiver on here — every button travels to this screen as sound. On a big screen, use <a href="construct.html?remote" style="color:#f6c75a">kiosk mode</a>.</span>
+        <span class="t nl" style="font-size:.82rem;color:#cbb189;">Scan de code of open <b>hive.ramonmoorlag.nl/remote</b> op een telefoon en zet hier de ontvanger aan — elke knop reist als geluid naar dit scherm. Op een groot scherm: gebruik de <a href="construct.html?remote" style="color:#f6c75a">kiosk-modus</a>.</span>
+      </div>
+      <button id="remote-aan" type="button">📡 Receiver on</button>
     </div>
     <div class="sonar-kop"><span class="sonar-dot"></span><span data-nl="Sonar · praat via geluid">Sonar · talk via sound</span></div>
     <h2 data-nl="📡 Computer ↔ computer via geluid">📡 Computer ↔ computer over sound</h2>
@@ -592,6 +619,9 @@
   <a href="tijdlijn.html" data-nl="⏳ Tijdlijn">⏳ Timeline</a>
   <a href="hall.html" data-nl="🏆 Eregalerij">🏆 Hall of Fame</a>
   <a href="evolutie.html" data-nl="📈 Evolutie">📈 Evolution</a>
+  <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a>
+  <a href="hivenet.html" data-nl="📌 Hivenet">📌 Hivenet</a>
+  <a href="onderwater.html" data-nl="🫧 Onderwatertaal">🫧 Underwater language</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
   <a href="verhaal.html" data-nl="📖 Verhalen uit de hive">📖 Tales of the Hive</a>
@@ -606,6 +636,9 @@
 <script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js"></script>
 <script src="assets/sonar.js" defer></script>
 <script src="assets/hive-sound.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<script src="assets/remote-geluid.js" defer></script>
+<script src="assets/remote-ontvanger.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -834,12 +867,30 @@
   // realtime-push) verdubbelt de egress. Daarom halen we hem alleen bij het openen
   // op en verwerken we live-updates verder via de realtime-subscription (zie onder).
   var laatsteStaat = 0;
+  // v17: een object in storing krijgt een 🔧 en wordt grijzer.
+  var storingObj = null;
+  function toonStoring(st){
+    var nieuw = st && st.obj && st.tot > Date.now() ? st.obj : null;
+    if(nieuw === storingObj) return;
+    if(storingObj && objImg[storingObj]){ objImg[storingObj].style.filter = ""; var oudIc = document.getElementById("storing-ic"); if(oudIc) oudIc.remove(); }
+    storingObj = nieuw;
+    if(nieuw && objImg[nieuw]){
+      var im = objImg[nieuw]; im.style.filter = "grayscale(.85) brightness(.7)";
+      var t = document.createElementNS(SVGNS,"text"); t.id = "storing-ic";
+      t.setAttribute("x", +im.getAttribute("x") + (+im.getAttribute("width"))/2); t.setAttribute("y", +im.getAttribute("y") - 6);
+      t.setAttribute("text-anchor","middle"); t.setAttribute("style","font:22px sans-serif"); t.textContent = "🔧";
+      document.getElementById("objectlaag").appendChild(t);
+    }
+  }
   function toonState(nieuweBottys, nieuweEieren){
     laatsteStaat = Date.now();
     if(nieuweBottys) bottys = nieuweBottys.filter(function(b){ return b && b.naam; });
     if(nieuweEieren){ eieren = nieuweEieren; }
     renderEieren();
     if(nieuweBottys) logVergelijk(bottys, eieren);
+    if(nieuweBottys) { try { hardopStemmen(); } catch(e){ console.warn("hardop-stem:", e); } }
+    if(nieuweBottys) { try { wandplaatLezen(); } catch(e){ console.warn("wandplaat:", e); } }
+    if(nieuweBottys) { try { onderwaterBellen(); } catch(e){ console.warn("onderwater:", e); } }
     var en = lang()==="en";
     document.getElementById("st-links").textContent = (nacht ? (en?"🌙 The hive sleeps · ":"🌙 De hive slaapt · ") : "🏫 ")
       + bottys.length + (en?" Bottys in the classroom":" Botty's in het klaslokaal")
@@ -856,6 +907,7 @@
         if(res.error || !res.data) return;
         if(res.data.egress) hiveEgress = res.data.egress;
         toonState(res.data.bottys || [], res.data.eieren || []);
+        try { toonStoring(res.data.storing); } catch(e){}
       });
   }
   // Egress-meter (server telt payload×kijkers in ia_bucket.egress; hier tonen).
@@ -1096,6 +1148,10 @@
       var poi = POIS[b.doel.poi];
       if(poi){ var r1 = naarBron(nd, { x:poi.x, niveau:poi.niveau }, lane*95); niv = r1.niv; x = r1.x; }
       else { var tn = thuis(b); niv = tn.niveau; x = tn.x + lane*160; }
+    } else if(soort==="raadplegen"){
+      // v17: naar het prikbord (het Hivenet)
+      var pb = OBJECTEN.filter(function(z){ return z.id==="prikbord"; })[0];
+      if(pb){ var rp = naarBron(nd, pb, lane*70); niv = rp.niv; x = rp.x; }
     } else if(soort==="spiegelen"){
       niv = 1; x = SPIEGEL.cx + lane*36;   // vóór de spiegel gaan staan
     } else if(soort==="bijkomen" || soort==="herstellen" || soort==="slapen"){
@@ -1562,6 +1618,53 @@
       })
       .catch(function(){ iaBezig = false; });
   });
+
+  // ── ConstructAPI: dezelfde acties als de knoppen, voor de geluids-afstandsbediening ──
+  // (assets/remote-ontvanger.js roept dit aan zodra een commando via de microfoon binnenkomt)
+  window.ConstructAPI = {
+    namen: function(){ return bottys.filter(function(b){ return b && !b.bezigEi; }).map(function(b){ return b.naam; }); },
+    selecteer: function(naam){ if(!nodes[naam]) return false; sel = naam; updateKit(); return true; },
+    interactie: function(naam, actie){
+      if(!nodes[naam] || ["aai","voer","medicijn"].indexOf(actie) < 0) return false;
+      sel = naam; updateKit(); doeInteractie(naam, actie); return true;
+    },
+    woord: function(w){
+      var inp = document.getElementById("woordinput"), vorm = document.getElementById("woordvorm");
+      w = String(w||"").trim().slice(0,16); if(!w) return false;
+      inp.value = w;
+      if(vorm.requestSubmit) vorm.requestSubmit(); else vorm.dispatchEvent(new Event("submit", { cancelable:true }));
+      return true;
+    },
+    broed: function(){
+      var ei = eieren.filter(function(e){ return Date.now() >= (e.rijpOp||0); })[0];
+      if(!ei){ zegBijIncubator(ct().patience); return false; }
+      broedUit(ei); return true;
+    },
+    // Status van één Botty, compact voor een geluidschirp: naam;stage;sekse;ziek;energie,data,fit,geluk;doel
+    info: function(naam){
+      var b = bottys.find(function(x){ return x && x.naam === naam; }); if(!b) return null;
+      function n(v){ return Math.max(0, Math.min(100, Math.round(+v || 0))); }
+      return [b.naam, b.stage || "", b.sekse || "", b.ziek ? 1 : 0,
+        [n(b.energie), n(b.data), n(b.fit), n(b.geluk)].join(","),
+        String((b.doel && b.doel.soort) || "").slice(0, 14)].join(";").replace(/\|/g, "");
+    },
+    // Botty-lijst voor de telefoon: <rijpe eieren>/<eieren>;naam,naam*  (* = ziek)
+    lijst: function(){
+      var nu = Date.now();
+      var rijp = eieren.filter(function(e){ return nu >= (e.rijpOp||0); }).length;
+      var namen = bottys.filter(function(b){ return b && !b.bezigEi; }).map(function(b){
+        return String(b.naam).replace(/[|;,*]/g, "") + (b.ziek ? "*" : "");
+      });
+      var t = rijp + "/" + eieren.length + ";", i = 0;
+      while(i < namen.length && (t + namen[i]).length <= 128){ t += (i ? "," : "") + namen[i]; i++; }
+      return t;
+    },
+    stem: function(){
+      if(!window.BottyAudio) return null;
+      BottyAudio.setDemping(!BottyAudio.isGedempt()); tekenGeluidKnop();
+      return !BottyAudio.isGedempt();
+    }
+  };
 
   // ── Aaien: hartjes + gegiechel (de hand-animatie zit in doeInteractie) ────
   var GIECHEL_L = {
@@ -2030,6 +2133,100 @@
     biochemPrev[b.naam] = np;
   }
 
+  // v15 "Soliloquium" — de innerlijke stem: de laatste keten waarmee ze een object koos,
+  // in haar eigen woorden. Vorm groeit mee: jong = hardop, tiener = uitgebreid, volwassen
+  // = verdicht. Trouw: de server verwoordt exact de route waarlangs de keuze viel.
+  var STEM_VORM = { nl:{ hardop:"hardop (zoals een kind)", uitgebreid:"uitgebreid", verdicht:"verdicht" },
+                    en:{ hardop:"out loud (like a child)", uitgebreid:"expanded", verdicht:"condensed" } };
+  var STEM_ROUTE = {
+    nl:{ instinct:"route: instinct — een vastgelegde gewoonte", herinnering:"route: herinnering — één ervaring beslist",
+         verkennen:"route: verkennen — ze weet het niet en probeert iets", afweging:"route: afweging — twee opties tegen elkaar",
+         wissel:"de stem breekt een taak af", twijfel:"de stem beslist bij twijfel", schrik:"de stem beslist na een schrik",
+         hivenet:"route: Hivenet — ze leest wat de hive weet", "hivenet-fout":"het Hivenet had het mis — ze zoekt het zelf uit" },
+    en:{ instinct:"route: instinct — a consolidated habit", herinnering:"route: memory — one experience decides",
+         verkennen:"route: exploring — unsure, she tries something", afweging:"route: weighing — two options compared",
+         wissel:"the voice breaks off a task", twijfel:"the voice decides when in doubt", schrik:"the voice decides after a fright",
+         hivenet:"route: Hivenet — she reads what the hive knows", "hivenet-fout":"the Hivenet was wrong — she finds out herself" } };
+  var stemGetekend = null;
+  function tekenStem(b){
+    var el = document.getElementById("kit-stem"), st = b && b.binnenstem;
+    if(!st || !st.stappen || !st.stappen.length){ el.hidden = true; stemGetekend = null; return; }
+    var sleutel = b.naam + ":" + st.t + ":" + lang();
+    if(stemGetekend === sleutel){ el.hidden = false; return; }
+    stemGetekend = sleutel;
+    var t = lang()==="en" ? "en" : "nl";
+    document.getElementById("stem-vorm").textContent = (STEM_VORM[t][st.vorm] || st.vorm) + " · " + Math.max(0, Math.round((Date.now() - st.t)/1000)) + "s";
+    var keten = document.getElementById("stem-keten");
+    keten.className = "stem-keten" + (st.vorm === "verdicht" ? " verdicht" : "");
+    keten.innerHTML = st.stappen.map(function(x){ return '<span class="'+esc(x.soort)+'">'+esc(x.tekst)+'</span>'; }).join("");
+    document.getElementById("stem-route").textContent = STEM_ROUTE[t][st.aanleiding] || "";
+    el.hidden = false;
+  }
+  // Jonge Botty's denken nog hardop: hun keten verschijnt als tekstballon in de wereld.
+  var stemGezien = {};
+  function hardopStemmen(){
+    bottys.forEach(function(b){
+      var st = b.binnenstem; if(!st || st.vorm !== "hardop" || !nodes[b.naam]) return;
+      if(stemGezien[b.naam] === st.t) return;
+      var nieuw = stemGezien[b.naam] !== undefined;
+      stemGezien[b.naam] = st.t;
+      if(!nieuw || Date.now() - st.t > 20000) return;   // niet bij eerste laad of oude ketens
+      var tekst = st.stappen.map(function(x){ return x.tekst; }).join(" ");
+      zeg(nodes[b.naam], tekst.length > 46 ? tekst.slice(0, 44) + "…" : tekst, "praat");
+    });
+  }
+
+  // v18: onder water — de laatste uiting van een Botty verschijnt als belletjes (vertaling: onderwater.html).
+  var owGezien = {}, owLaatsteBel = 0;
+  function onderwaterBellen(){
+    bottys.forEach(function(b){
+      var u = b.owLaatst; if(!u || !nodes[b.naam]) return;
+      if(owGezien[b.naam] === u.t) return;
+      var nieuw = owGezien[b.naam] !== undefined;
+      owGezien[b.naam] = u.t;
+      if(!nieuw || Date.now() - u.t > 20000 || Date.now() - owLaatsteBel < 2500) return;   // niet te druk
+      owLaatsteBel = Date.now();
+      zeg(nodes[b.naam], "🫧 " + String(u.v || "").slice(0, 18) + (u.ok ? "" : " ?"), "praat");
+    });
+  }
+
+  // v17 fase 4: een Botty die net iets las op de wandplaat (encyclopedie) zegt het onderwerp hardop.
+  var gelezenGezien = {};
+  function wandplaatLezen(){
+    bottys.forEach(function(b){
+      var g = b.gelezen; if(!g || !nodes[b.naam]) return;
+      if(gelezenGezien[b.naam] === g.t) return;
+      var nieuw = gelezenGezien[b.naam] !== undefined;
+      gelezenGezien[b.naam] = g.t;
+      if(!nieuw || Date.now() - g.t > 20000) return;
+      var onderwerp = String(g.titel || "").replace(/\s*\(.*\)$/, "");
+      var tekst = "📖 " + onderwerp + "!";
+      zeg(nodes[b.naam], tekst.length > 40 ? tekst.slice(0, 38) + "…" : tekst, "blij");
+    });
+  }
+
+  // Hoe kwam deze Botty aan haar naam? (hive-tick zet b.naamHerkomst: bedacht door
+  // zelfbewuste ouders uit hun woorden voor de omgeving, of geërfde klanken)
+  function tekenNaamHerkomst(b){
+    var el = document.getElementById("kit-naamh"), nh = b && b.naamHerkomst;
+    if(!nh){ el.hidden = true; return; }
+    var en = lang()==="en";
+    var deel = function(d){
+      var w = "‘<b>" + esc(d.woord) + "</b>’";
+      if(d.soort === "klank") return w + (en ? " from " : " uit ") + esc(d.label);
+      var lbl = d.obj && NN_OBJ_NAAM[en ? "en" : "nl"][d.obj] ? (en ? "the " : "de ") + NN_OBJ_NAAM[en ? "en" : "nl"][d.obj] : d.label;
+      if(d.obj === "bord" && !en) lbl = "het schoolbord";
+      return w + " (" + (en ? esc(d.van) + "’s word for " : "woord van " + esc(d.van) + " voor ") + esc(lbl) + ")";
+    };
+    var delen = (nh.delen||[]).map(deel).join(" + ");
+    var t;
+    if(nh.bron === "samen") t = (en ? "Named by both parents, after their surroundings: " : "Bedacht door beide ouders, naar hun omgeving: ") + delen;
+    else if(nh.bron === "een") t = (en ? "Named by " : "Bedacht door ") + esc((nh.door||[])[0]||"") + (en ? ", after the surroundings: " : ", naar de omgeving: ") + delen;
+    else if(nh.bron === "erfenis") t = (en ? "Parents not yet self-aware — inherited sounds: " : "Ouders nog niet zelfbewust — geërfde klanken: ") + delen;
+    else t = en ? "A brand-new word — every idea was already taken" : "Een gloednieuw woord — elk idee bestond al";
+    if(nh.variant) t += en ? " (a variant: the original was taken)" : " (variant: het origineel bestond al)";
+    el.innerHTML = "💡 " + t; el.hidden = false;
+  }
   function updateKit(){
     var leeg = document.getElementById("kit-leeg"), body = document.getElementById("kit-body");
     var b = sel && bottys.find(function(x){ return x.naam === sel; });
@@ -2040,6 +2237,7 @@
     // oude SVG-figuur, waardoor het portret niet leek op de Botty in het lokaal.
     document.getElementById("kit-portret").innerHTML = PIX_STAGES[b.stage] ? pixelInnerHTML(b.stage, sekseMap(b)) : svgSpriteInner(b);
     document.getElementById("kit-naam").textContent = b.naam;
+    tekenNaamHerkomst(b);
     refreshAdopt(b.naam, b.bid || null);
     nn.sig = null; nn.naam = null;   // verse selectie → opnieuw opbouwen, geen valse flits
     try { metBrein(b); renderBrein(b); renderBreinAnat(b); renderBiochem(b); }
@@ -2138,6 +2336,7 @@
       + (kar ? " · " + kar : "")
       + (b.ziek ? (en?" · 🤒 ill":" · 🤒 ziek") : "") + rijpTxt + (en?" · goal: ":" · doel: ") + (b.doel && b.doel.soort || (en?"wandering":"dwalen"));
     document.getElementById("kit-gedachte").textContent = "“" + (b.gedachte || "…") + "”";
+    tekenStem(b);
     updateStroom(b);   // stap 5: podium + gedachtenstroom bijwerken
     DRIVES.forEach(function(d){
       var v = Math.max(0, Math.min(100, 100 - (b[d.bron]||0)));
@@ -2158,7 +2357,7 @@
   // velden). Het breinpaneel haalt die zware data on-demand op voor de selectie.
   supabase.channel("hive-live")
     .on("broadcast", { event:"state" },
-        function(msg){ var p = msg.payload; if(p && p.bottys){ if(p.egress) hiveEgress = p.egress; toonState(p.bottys, p.eieren); } })
+        function(msg){ var p = msg.payload; if(p && p.bottys){ if(p.egress) hiveEgress = p.egress; toonState(p.bottys, p.eieren); try { toonStoring(p.storing); } catch(e){} } })
     .subscribe();
   // Ververs de brein-detaildata zolang er een Botty geselecteerd is (laag tempo —
   // leren gaat langzaam). Zonder selectie geen enkele extra fetch.
