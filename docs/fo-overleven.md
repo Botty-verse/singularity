@@ -18,12 +18,12 @@ Zo ziet het er gemaakt uit: elke nacht precies vier, en vaak dezelfde oude wijze
 
 ## 2. Ontwerp: vier bouwstenen
 
-1. **Slaap vertraagt het leven.** Een slapende Botty veroudert 4× trager
-   (`SLAAP_VERTRAGING`), net als dieren in rust of torpor. De gespaarde tijd staat in
+1. **Slaap vertraagt het leven.** Een slapende Botty veroudert 12× trager
+   (`SLAAP_VERTRAGING`), ≈ 8 % van het wakkere tempo, zoals bij dieren in torpor (Geiser 2004). De gespaarde tijd staat in
    `b.rustMs`. Fase en ouderdom rekenen met de leeftijd min die rust.
 2. **Sterven is een kans.** Elke Botty trekt een eigen levenseinde (`b.levensEinde`) uit
-   een Gompertz-verdeling (Gompertz 1825): modus 7950, schaal 600, grenzen 4500–9500
-   eenheden, gemiddeld ≈ 7600, ongeveer even lang als nu. Bestaande Botty's trekken hun
+   een Gompertz-verdeling (Gompertz 1825): modus 8250, schaal 600, grenzen 4500–9500
+   eenheden, gemiddeld ≈ 7900, ongeveer even lang als nu. Bestaande Botty's trekken hun
    einde onder de voorwaarde dat ze hun huidige leeftijd al haalden. Wie al over de grens
    is, sterft gespreid binnen enkele minuten. De ouderdom begint 3000 eenheden vóór het
    eigen einde te tellen.
@@ -58,8 +58,14 @@ als vóór v19. Er is geen databasewijziging nodig.
 `tests/sim/overleven-toets.ts`, per seed twee armen: `uit` (huidig) en `aan`.
 Productie-achtig, zonder bezoekers. Start 07:00. Dag 1 en nacht 1 zijn opwarmen, daarna
 worden 3 dagen en 3 nachten gemeten. Er is elke 30 s een tick, elke 5 min een meting.
-De proefrun gebruikt seed 1. De beslissende runs gebruiken verse seeds 101–120
+De proefruns gebruiken seeds 1 en 2. De beslissende runs gebruiken verse seeds 101–120
 (20 × 3 = 60 nachten per arm).
+
+Bijstelling na de proef (vóór de beslissende runs): eerst stond de slaapvertraging op 4×.
+Proef-seed 1 zakte toen elke nacht naar 2. Een Botty leeft ~2–3 uur wakker en de nacht
+duurt 9 uur, dus 4× is te weinig. Daarom is de vertraging nu 12×, en de Gompertz-modus
+8250 (was 7950), zodat de ouderdom gelijk blijft aan nu. Daarna gaven de proeven op
+seed 1 en 2 nachtminima van 6/5/4 en 6/8/6. Daarna zijn de parameters bevroren.
 
 Eisen aan arm `aan`. Alle eisen moeten gehaald worden, anders gaat de vlag niet aan:
 

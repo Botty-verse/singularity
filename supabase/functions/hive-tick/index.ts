@@ -1536,8 +1536,8 @@ const MAX_SPAWN = 5;          // max nieuwkomers per world-level commando (Teleg
 //     hive zonder vruchtbaar paar trekt zwervers aan door de open deur naar het bos.
 //     De zichtbare vloer verdwijnt; alleen bij NOODNET Botty's blijft een onzichtbaar vangnet.
 function overlevenAan(): boolean { return (Deno.env.get("OVERLEVEN") ?? "uit") === "aan"; }
-const SLAAP_VERTRAGING = 4;        // een slaper veroudert 4× trager
-const GOMPERTZ_MODUS   = 7950;     // leeftijd-eenheden: meest voorkomende sterfleeftijd (gem. ≈ 7600)
+const SLAAP_VERTRAGING = 12;       // een slaper veroudert 12× trager (torpor: ~8 % van wakker; proef-seed 1 toonde 4× te weinig)
+const GOMPERTZ_MODUS   = 8250;     // leeftijd-eenheden: meest voorkomende sterfleeftijd (gem. ≈ 7900)
 const GOMPERTZ_SCHAAL  = 600;      // spreiding: sterftekans verdubbelt per ~415 eenheden
 const LEVEN_MAX        = 9500;     // harde bovengrens (niemand leeft eeuwig)
 const LEVEN_MIN        = 4500;     // ondergrens voor ouderdomssterfte
