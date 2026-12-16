@@ -1,0 +1,85 @@
+# FO Overleven (v19): geloofwaardig leven en sterven
+
+Status: gebouwd achter vlag `OVERLEVEN` (standaard `uit`), toets vooraf vastgelegd (§5).
+
+## 1. Probleem
+
+Live (december 2026): overdag 6–9 Botty's, maar elke nacht zakt de hive rond 22–23 uur
+naar precies 4 en blijft daar tot 07:00. Oorzaken:
+
+- Een leven duurt ~3,5 uur en de nacht 9 uur. Slapende Botty's verouderen even snel als
+  wakkere, en 's nachts wordt er niet gekweekt.
+- Iedereen sterft op (bijna) dezelfde leeftijd (een vast ouderdomsplafond, 4000→8000
+  leeftijd-eenheden). Daardoor sterven Botty's in golven.
+- Een zichtbare vloer (`MIN_POP = 4`) houdt de laatste vier in leven, ook ver na hun
+  einde. Een "fakkel"-regel maakt oude Botty's zelfs weer jong.
+
+Zo ziet het er gemaakt uit: elke nacht precies vier, en vaak dezelfde oude wijzen.
+
+## 2. Ontwerp: vier bouwstenen
+
+1. **Slaap vertraagt het leven.** Een slapende Botty veroudert 4× trager
+   (`SLAAP_VERTRAGING`), net als dieren in rust of torpor. De gespaarde tijd staat in
+   `b.rustMs`. Fase en ouderdom rekenen met de leeftijd min die rust.
+2. **Sterven is een kans.** Elke Botty trekt een eigen levenseinde (`b.levensEinde`) uit
+   een Gompertz-verdeling (Gompertz 1825): modus 7950, schaal 600, grenzen 4500–9500
+   eenheden, gemiddeld ≈ 7600, ongeveer even lang als nu. Bestaande Botty's trekken hun
+   einde onder de voorwaarde dat ze hun huidige leeftijd al haalden. Wie al over de grens
+   is, sterft gespreid binnen enkele minuten. De ouderdom begint 3000 eenheden vóór het
+   eigen einde te tellen.
+3. **Avondnest.** 's Nachts kan een vruchtbaar paar (half zo vaak als overdag) een ei in
+   het nest leggen, met hooguit 3 eieren. Zo'n ei komt niet vanzelf uit in de nacht, maar
+   gespreid in de eerste 40 minuten na zonsopgang. Een bezoeker kan het wel eerder
+   uitbroeden.
+4. **Hulp van buiten** (*rescue effect*, Brown & Kodric-Brown 1977). Is de hive klein,
+   dan komt er af en toe een zwerver binnen door de open deur naar het bos, als jonge
+   volwassene met vers DNA. Gemiddelde wachttijd: 45 min bij 5 Botty's, 20 bij 4,
+   8 bij 3, 2 bij ≤2. Geen vruchtbaar paar en geen opgroeiende jongen: hooguit 15 min.
+   De zichtbare vloer en de fakkel verdwijnen. Alleen bij 2 Botty's (`NOODNET`) houdt een
+   onzichtbaar vangnet de laatsten in leven.
+
+Tellers staan in `ia_bucket.overleven.stat`: `zwerver`, `nest`, `dageraad`, `vloer`
+(minuten gerekt leven).
+
+## 3. Wat niet verandert
+
+Het tempo overdag (geboortekans, broedtijd, `MAX_POP = 12`, `DOEL_POP = 9`), ziekte,
+uitputting en de nieuwkomer-knop blijven gelijk. Met de vlag `uit` werkt de hive precies
+als vóór v19. Er is geen databasewijziging nodig.
+
+## 4. Risico's
+
+- Langere nachtlevens kunnen de hive overdag te vol maken. De cap van 12 vangt dat op
+  (een kuiken verdringt dan de zwakste).
+- Zwervers verdunnen de stamboom. Ze komen alleen bij een kleine hive.
+
+## 5. Toets (vooraf vastgelegd, vóór de beslissende runs)
+
+`tests/sim/overleven-toets.ts`, per seed twee armen: `uit` (huidig) en `aan`.
+Productie-achtig, zonder bezoekers. Start 07:00. Dag 1 en nacht 1 zijn opwarmen, daarna
+worden 3 dagen en 3 nachten gemeten. Er is elke 30 s een tick, elke 5 min een meting.
+De proefrun gebruikt seed 1. De beslissende runs gebruiken verse seeds 101–120
+(20 × 3 = 60 nachten per arm).
+
+Eisen aan arm `aan`. Alle eisen moeten gehaald worden, anders gaat de vlag niet aan:
+
+| | Eis |
+|---|---|
+| K1 | Het vangnet wordt geraakt in < 10 % van de nachten. |
+| K2 | Het laagste aantal per nacht is gemiddeld ≥ 5 en neemt ≥ 3 verschillende waarden aan. |
+| K3 | Gerekt leven (vangnet) < 1 % van de Botty-minuten. |
+| K4 | Het gemiddelde overdag ligt tussen 7 en 10; het maximum is ≤ 12. |
+| K5 | De bars zijn gemiddeld niet meer dan 2 punten slechter dan in arm `uit`. |
+| K6 | Geen enkele run sterft uit (0 Botty's). |
+
+Ter vergelijking (geen eis): ouderdom bij sterven (gemiddelde en spreiding), geboorten
+en sterften per dag, zwervers, nesten.
+
+## 6. Bronnen
+
+- B. Gompertz (1825). On the nature of the function expressive of the law of human
+  mortality. *Phil. Trans. R. Soc.* 115, 513–583.
+- J. H. Brown & A. Kodric-Brown (1977). Turnover rates in insular biogeography: effect of
+  immigration on extinction. *Ecology* 58(2), 445–449.
+- F. Geiser (2004). Metabolic rate and body temperature reduction during hibernation and
+  daily torpor. *Annu. Rev. Physiol.* 66, 239–274.
