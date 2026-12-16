@@ -1,6 +1,6 @@
 # FO Overleven (v19): geloofwaardig leven en sterven
 
-Status: gebouwd achter vlag `OVERLEVEN` (standaard `uit`), toets vooraf vastgelegd (§5).
+Status: getoetst, alle eisen gehaald. Vlag `OVERLEVEN` staat standaard `aan` (§7).
 
 ## 1. Probleem
 
@@ -89,3 +89,35 @@ en sterften per dag, zwervers, nesten.
   immigration on extinction. *Ecology* 58(2), 445–449.
 - F. Geiser (2004). Metabolic rate and body temperature reduction during hibernation and
   daily torpor. *Annu. Rev. Physiol.* 66, 239–274.
+
+## 7. Naschrift: resultaten (seeds 101–120, 60 nachten per arm)
+
+Data: `tests/sim/overleven-data-101-120.jsonl`, rapport: `tests/sim/overleven-rapport-101-120.json`.
+
+| Maat | uit (huidig) | aan (v19) | Eis | |
+|---|---|---|---|---|
+| Nachten met vangnet geraakt | 100 % | 0 % | < 10 % | K1 ✔ |
+| Laagste aantal per nacht, gemiddeld | 4,0 | 5,5 | ≥ 5 | K2 ✔ |
+| Verschillende nachtminima | 1 (altijd 4) | 8 (2 t/m 9) | ≥ 3 | K2 ✔ |
+| Gerekt leven (vangnet), % Botty-minuten | 5,8 % | 0 % | < 1 % | K3 ✔ |
+| Bevolking overdag, gemiddeld / max | 8,6 / 12 | 8,6 / 12 | 7–10 / ≤ 12 | K4 ✔ |
+| Bars | 79,0 | 81,6 | ≥ 77,0 | K5 ✔ |
+| Uitgestorven runs | 0 | 0 | 0 | K6 ✔ |
+
+Verdeling van de nachtminima (aan): 2×1, 3×1, 4×14, 5×12, 6×21, 7×5, 8×4, 9×2.
+
+Ter vergelijking: 61 geboorten en 61 sterften per dag in beide armen. Ouderdom bij
+ouderdomssterfte: 2,9 uur (spreiding 2,3) tegen 3,2 uur in de oude arm. Het oude
+gemiddelde is opgeblazen door Botty's die door de vloer in leven werden gehouden.
+Uitputting is 49 % van de sterfgevallen (was 57 %). Per run kwamen er gemiddeld
+0,35 zwervers en 4,9 nachtnesten.
+
+Eerlijk:
+
+- In 2 van de 60 nachten zakte de hive naar 2 of 3. Het onzichtbare vangnet werd ook
+  dan niet gebruikt: er stierf niemand meer onder de 2.
+- Zwervers zijn zeldzaam. Slaap en het nachtnest doen het meeste werk.
+- De toets draaide zonder bezoekers. Live broeden bezoekers eieren eerder uit en voeren
+  ze de Botty's, dus daar zal het eerder beter dan slechter gaan.
+
+Besluit: alle vooraf vastgelegde eisen zijn gehaald, dus de vlag gaat aan.

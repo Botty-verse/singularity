@@ -1535,7 +1535,7 @@ const MAX_SPAWN = 5;          // max nieuwkomers per world-level commando (Teleg
 //  4. hulp van buiten (rescue effect, Brown & Kodric-Brown 1977): een kleine hive of een
 //     hive zonder vruchtbaar paar trekt zwervers aan door de open deur naar het bos.
 //     De zichtbare vloer verdwijnt; alleen bij NOODNET Botty's blijft een onzichtbaar vangnet.
-function overlevenAan(): boolean { return (Deno.env.get("OVERLEVEN") ?? "uit") === "aan"; }
+function overlevenAan(): boolean { return (Deno.env.get("OVERLEVEN") ?? "aan") === "aan"; }   // aan na de toets (fo §7)
 const SLAAP_VERTRAGING = 12;       // een slaper veroudert 12× trager (torpor: ~8 % van wakker; proef-seed 1 toonde 4× te weinig)
 const GOMPERTZ_MODUS   = 8250;     // leeftijd-eenheden: meest voorkomende sterfleeftijd (gem. ≈ 7900)
 const GOMPERTZ_SCHAAL  = 600;      // spreiding: sterftekans verdubbelt per ~415 eenheden
