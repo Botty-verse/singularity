@@ -2517,7 +2517,9 @@
     var en = lang() === "en";
     var fase = LOG_FASE[lang()];
     switch(it.soort){
-      case "ei":     return "🥚 " + (en ? it.a + " & " + it.b + " laid an egg" : it.a + " & " + it.b + " legden een ei");
+      case "ei":     return it.nacht ? "🌙 " + (en ? it.a + " & " + it.b + " laid an egg in the night nest — it hatches at dawn" : it.a + " & " + it.b + " legden een ei in het nachtnest — het komt bij zonsopgang uit")
+                       : "🥚 " + (en ? it.a + " & " + it.b + " laid an egg" : it.a + " & " + it.b + " legden een ei");
+      case "zwerver": return "🚪 " + it.naam + (en ? " wandered in from the forest through the open door" : " kwam uit het bos door de open deur binnen");
       case "geb":    return "🐣 " + it.naam + (en ? " was born" : " is geboren")
                        + (it.a ? (en ? " — child of " : " — kind van ") + it.a + " & " + it.b : (it.immigrant ? (en ? " — an immigrant" : " — een immigrant") : ""))
                        + (it.gen ? " · gen " + it.gen : "");
@@ -2558,17 +2560,17 @@
   // Snapshot-diff. De eerste aanroep legt alleen de beginstand vast.
   function logVergelijk(lijst, eis){
     var nu = { bottys:{}, eieren:{} };
-    (lijst || []).forEach(function(b){ if(b && b.bid) nu.bottys[b.bid] = { naam:b.naam, ziek:!!b.ziek, stage:b.stage }; });
-    (eis || []).forEach(function(e){ if(e && e.id) nu.eieren[e.id] = { a:e.ouderA, b:e.ouderB }; });
+    (lijst || []).forEach(function(b){ if(b && b.bid) nu.bottys[b.bid] = { naam:b.naam, ziek:!!b.ziek, stage:b.stage, zwerver:!!b.zwerver }; });
+    (eis || []).forEach(function(e){ if(e && e.id) nu.eieren[e.id] = { a:e.ouderA, b:e.ouderB, nacht:!!e.nacht }; });
     var v = logVorig; logVorig = nu;
     if(!v) { renderLog(); return; }
     var t = Date.now(), veranderd = false;
     Object.keys(nu.eieren).forEach(function(id){
-      if(!v.eieren[id]){ logVoeg({ k:"ei:"+id, t:t, soort:"ei", a:nu.eieren[id].a, b:nu.eieren[id].b }, true); veranderd = true; }
+      if(!v.eieren[id]){ logVoeg({ k:"ei:"+id, t:t, soort:"ei", a:nu.eieren[id].a, b:nu.eieren[id].b, nacht:nu.eieren[id].nacht }, true); veranderd = true; }
     });
     Object.keys(nu.bottys).forEach(function(bid){
       var n = nu.bottys[bid], o = v.bottys[bid];
-      if(!o){ logVoeg({ k:"geb:"+bid, t:t, soort:"geb", bid:bid, naam:n.naam }, true); veranderd = true; return; }
+      if(!o){ logVoeg({ k:"geb:"+bid, t:t, soort:n.zwerver ? "zwerver" : "geb", bid:bid, naam:n.naam }, true); veranderd = true; return; }
       if(n.ziek !== o.ziek){ logVoeg({ k:(n.ziek?"ziek:":"beter:")+bid+":"+t, t:t, soort:n.ziek?"ziek":"beter", bid:bid, naam:n.naam }, true); veranderd = true; }
       if(n.stage && o.stage && n.stage !== o.stage){ logVoeg({ k:"fase:"+bid+":"+n.stage, t:t, soort:"fase", bid:bid, naam:n.naam, stage:n.stage }, true); veranderd = true; }
     });
