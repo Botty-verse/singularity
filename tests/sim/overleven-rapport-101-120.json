@@ -1,0 +1,64 @@
+{
+ "samen": {
+  "uit": {
+   "runs": 20,
+   "nachten": 60,
+   "vloer_nachten": 1,
+   "nacht_min_gem": 4,
+   "nacht_min_waarden": 1,
+   "nacht_min_verdeling": {
+    "4": 60
+   },
+   "over_tijd": 0.05817217582748594,
+   "dag_gem": 8.587314814814814,
+   "dag_max": 12,
+   "bars": 78.99576259861138,
+   "uitgestorven": 0,
+   "geboorten_per_dag": 61.766666666666666,
+   "sterften_per_dag": 61.516666666666666,
+   "ouderdom_uur_gem": 3.228236652272981,
+   "ouderdom_uur_sd": 2.3015218435767126,
+   "zwervers_per_run": 0,
+   "nesten_per_run": 0,
+   "uitputting_aandeel": 0.5650635870864419
+  },
+  "aan": {
+   "runs": 20,
+   "nachten": 60,
+   "vloer_nachten": 0,
+   "nacht_min_gem": 5.533333333333333,
+   "nacht_min_waarden": 8,
+   "nacht_min_verdeling": {
+    "2": 1,
+    "3": 1,
+    "4": 14,
+    "5": 12,
+    "6": 21,
+    "7": 5,
+    "8": 4,
+    "9": 2
+   },
+   "over_tijd": 0,
+   "dag_gem": 8.575925925925926,
+   "dag_max": 12,
+   "bars": 81.60302222576495,
+   "uitgestorven": 0,
+   "geboorten_per_dag": 61.29999999999999,
+   "sterften_per_dag": 60.83333333333335,
+   "ouderdom_uur_gem": 2.939019033520323,
+   "ouderdom_uur_sd": 2.3479093726001197,
+   "zwervers_per_run": 0.35,
+   "nesten_per_run": 4.85,
+   "uitputting_aandeel": 0.4939886730390253
+  }
+ },
+ "eisen": {
+  "K1_vangnet_lt_10pct_nachten": true,
+  "K2_nachtmin_gem_ge_5_en_3_waarden": true,
+  "K3_gerekt_lt_1pct": true,
+  "K4_dag_7_10_max_12": true,
+  "K5_bars_niet_2_slechter": true,
+  "K6_niet_uitgestorven": true
+ },
+ "besluit": "AAN"
+}

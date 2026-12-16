@@ -1496,8 +1496,7 @@ function tintPalet(palet: any, deg: number): any {
 
 // ─── Stage & fitness ──────────────────────────────────────────────────────────
 function huidigeStage(b: any) {
-  const G = exprVan(b);
-  const leeftijd = (Date.now() - b.geboren) / 1000 / G.agingSpeed;
+  const leeftijd = leeftijdEenheden(b);
   if (leeftijd < 100) return "born";     // pasgeboren
   if (leeftijd < 350) return "young";    // jong, verkent de wereld
   if (leeftijd < 800) return "teen";     // puber
@@ -1524,6 +1523,44 @@ const OUDERDOM_DOOD  = 8000;  // hier staat het plafond op 0 → sterven van oud
 const MIN_POP = 4;            // zachte vloer: de hive sterft nooit hieronder uit
 const MAX_POP = 12;           // zachte cap: daarboven vervangt een geboorte de zwakste ouder
 const MAX_SPAWN = 5;          // max nieuwkomers per world-level commando (Telegram-besturing)
+
+// ─── v19 "Overleven": geloofwaardig leven en sterven (docs/fo-overleven.md) ──────
+// Vóór v19 verouderde een slapende Botty even snel als een wakkere, stierf iedereen
+// op een vaste leeftijd en hield een zichtbare vloer de laatste vier kunstmatig in
+// leven: elke nacht bleven er precies vier over. Vier bouwstenen, samen achter één vlag:
+//  1. slaap vertraagt het leven (rust/torpor: een slaper veroudert SLAAP_VERTRAGING× trager);
+//  2. sterven is een kans: elke Botty krijgt bij geboorte een eigen levenseinde uit een
+//     Gompertz-verdeling (Gompertz 1825) — geen gelijktijdige sterftegolven meer;
+//  3. avondnest: 's nachts kan een paar een ei leggen dat pas bij zonsopgang uitkomt;
+//  4. hulp van buiten (rescue effect, Brown & Kodric-Brown 1977): een kleine hive of een
+//     hive zonder vruchtbaar paar trekt zwervers aan door de open deur naar het bos.
+//     De zichtbare vloer verdwijnt; alleen bij NOODNET Botty's blijft een onzichtbaar vangnet.
+function overlevenAan(): boolean { return (Deno.env.get("OVERLEVEN") ?? "aan") === "aan"; }   // aan na de toets (fo §7)
+const SLAAP_VERTRAGING = 12;       // een slaper veroudert 12× trager (torpor: ~8 % van wakker; proef-seed 1 toonde 4× te weinig)
+const GOMPERTZ_MODUS   = 8250;     // leeftijd-eenheden: meest voorkomende sterfleeftijd (gem. ≈ 7900)
+const GOMPERTZ_SCHAAL  = 600;      // spreiding: sterftekans verdubbelt per ~415 eenheden
+const LEVEN_MAX        = 9500;     // harde bovengrens (niemand leeft eeuwig)
+const LEVEN_MIN        = 4500;     // ondergrens voor ouderdomssterfte
+const VERVAL_DUUR      = 3000;     // zoveel eenheden vóór het einde begint de ouderdom te tellen
+const NOODNET          = 2;        // onzichtbaar vangnet: onder deze grootte sterft niemand
+const NACHT_NEST_FACTOR = 0.5;     // 's nachts legt een paar half zo vaak een ei (in het nest)
+const ZWERVER_LEEFTIJD = 1500;     // een zwerver arriveert als jonge volwassene
+const OV_STAT: Record<string, number> = {};   // tellers (ia_bucket.overleven.stat)
+function ovTel(k: string, n = 1) { OV_STAT[k] = (OV_STAT[k] || 0) + n; }
+// Gompertz: S(t) = exp(-(a/β)(e^{βt}-1)) met β = 1/schaal, a = β·e^{-βM}. Getrokken onder
+// de voorwaarde dat de Botty leeftijd t0 al haalde (zo krijgen bestaande Botty's een eerlijk lot).
+function trekLevensEinde(t0: number): number {
+  const beta = 1 / GOMPERTZ_SCHAAL, a = beta * Math.exp(-beta * GOMPERTZ_MODUS);
+  const u = Math.max(1e-12, Math.random());
+  const t = Math.log(Math.exp(beta * Math.max(0, t0)) - (beta / a) * Math.log(u)) / beta;
+  const t1 = Math.max(LEVEN_MIN, Math.min(LEVEN_MAX, t));
+  // wie (bij invoering) al over de grens is, sterft gespreid binnen enkele minuten — niet allemaal tegelijk
+  return Math.round(Math.max(t1, t0 + 200 + Math.random() * 600));
+}
+// Leeftijd in eenheden (realSec/agingSpeed), minus de vertraging die slaap opleverde.
+function leeftijdEenheden(b: any): number {
+  return (Date.now() - (b.geboren ?? Date.now()) - (b.rustMs || 0)) / 1000 / exprVan(b).agingSpeed;
+}
 
 // ─── v14 "Besmetting": overdraagbare ziekte (additief, guarded) ───────────────────
 // Nulmeting (docs/de-construct-stand.md §6): ziekte is nu 2% van de sterfgevallen en
@@ -1603,7 +1640,12 @@ function interactieBudget(state: any, nu: number): { tokens: number; laatst: num
 
 const DOEL_POP = 9;           // streefgetal voor de geboortekans
 function senescence(b: any): number {
-  const leeftijd = (Date.now() - (b.geboren ?? Date.now())) / 1000 / exprVan(b).agingSpeed;
+  const leeftijd = leeftijdEenheden(b);
+  if (overlevenAan()) {
+    if (typeof b.levensEinde !== "number") b.levensEinde = trekLevensEinde(leeftijd);
+    const start = b.levensEinde - VERVAL_DUUR;
+    return Math.max(0, Math.min(1, (leeftijd - start) / VERVAL_DUUR));
+  }
   return Math.max(0, Math.min(1, (leeftijd - OUDERDOM_START) / (OUDERDOM_DOOD - OUDERDOM_START)));
 }
 function updateLevenskracht(b: any) {
@@ -3241,6 +3283,14 @@ Deno.serve(async (req) => {
 
   const nu = Date.now();
   NACHT = isNacht(nu);   // dag/nacht op Nederlandse kloktijd
+  // v19: overleven-tellers laden; slapers verzamelen rust (ze verouderen trager)
+  for (const k of Object.keys(OV_STAT)) delete OV_STAT[k];
+  Object.assign(OV_STAT, ((state as any)?.ia_bucket?.overleven?.stat) || {});
+  if (overlevenAan()) for (const b of bottys) {
+    const dt = Math.max(0, Math.min(nu - (b.rustT ?? nu), 3_600_000));
+    if (NACHT && slaapt(b)) b.rustMs = Math.round((b.rustMs || 0) + dt * (1 - 1 / SLAAP_VERTRAGING));
+    b.rustT = nu;
+  }
   const gemist = Math.min(Math.floor((nu - (state.last_updated_at || nu)) / INTERVAL), MAX_CATCHUP_TICKS);
   const cutoff = new Date(nu - 30000).toISOString();
   const { count: bezoekersCount } = await supabase
@@ -3375,7 +3425,7 @@ Deno.serve(async (req) => {
     // ouderdom — te weinig vruchtbare volwassenen terwijl er nog ouderen zijn — dan
     // neemt de fitste oudere de fakkel wéér op. Een bestáánde Botty krijgt nieuwe
     // kracht, zodat de stamboom en de stamouders intact blijven (geen vreemd DNA).
-    if (bottys.filter(rijp).length < 2) {
+    if (!overlevenAan() && bottys.filter(rijp).length < 2) {
       const held = bottys.filter((b: any) => { const s = huidigeStage(b); return !b.bezigEi && (s === "elder" || s === "sage"); })
         .sort((a: any, c: any) => ((c.datakwaliteit ?? 0) + (c.efficientie ?? 0)) - ((a.datakwaliteit ?? 0) + (a.efficientie ?? 0)))[0];
       if (held) {
@@ -3397,7 +3447,41 @@ Deno.serve(async (req) => {
     // krimpt (door sterfte), zodat de hive zichzelf naar het streefgetal herstelt.
     const popLevend = bottys.filter((b: any) => !b.bezigEi).length;
     const kweekKans = popLevend <= 5 ? 0.16 : popLevend < DOEL_POP ? 0.09 : popLevend < MAX_POP ? 0.05 : 0.025;
-    if (!NACHT && Math.random() < kweekKans) {   // 's nachts wordt er niet gekweekt
+
+    // v19 hulp van buiten: een kleine hive, of een hive zonder vruchtbaar paar (en zonder
+    // opgroeiende jongen), trekt zwervers aan. Hoe kleiner, hoe vaker (rescue effect).
+    if (overlevenAan()) {
+      const nRijp = bottys.filter(rijp).length;
+      const groeitOp = bottys.some((b: any) => { const st = huidigeStage(b); return !b.bezigEi && st !== "elder" && st !== "sage"; });
+      let wachtMin = popLevend <= 2 ? 2 : popLevend === 3 ? 8 : popLevend === 4 ? 20 : popLevend === 5 ? 45 : 0;
+      if (nRijp < 2 && !groeitOp && popLevend < DOEL_POP) wachtMin = wachtMin ? Math.min(wachtMin, 15) : 15;
+      if (wachtMin && bottys.length < MAX_POP && Math.random() < 1 / (wachtMin * 60)) {
+        const gen = Math.max(1, ...bottys.map((b: any) => b.generatie ?? 1));
+        const z = maakImmigrant(bottys.map((b: any) => b.naam), gen);
+        await benoem(z, null, null, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
+        z.geboren = nu - Math.round(ZWERVER_LEEFTIJD * exprVan(z).agingSpeed * 1000);
+        z.stage = "adult"; z.zwerver = true; z.rustT = nu;
+        z.datakwaliteit = Math.max(z.datakwaliteit ?? 0, 45); z.efficientie = Math.max(z.efficientie ?? 0, 45);
+        z.pos = { x: 930, y: 390 };   // komt binnen door de open deur naar het bos
+        onthoud(z, "aankomst", "ik kwam uit het bos door de open deur en vond hier een thuis");
+        try {
+          births.push({
+            kind_id: z.bid, kind_naam: z.naam, generatie: z.generatie,
+            oudera_id: null, oudera_naam: null, ouderb_id: null, ouderb_naam: null,
+            genome: z.genome, grootte: z.grootte, van_a: 0, van_b: 0, mutaties: 0,
+            verwantschap: 0, immigrant: true, naam_herkomst: z.naamHerkomst ?? null,
+          });
+        } catch (_) { /* stamboom is niet kritisch */ }
+        bottys.push(z);
+        ovTel("zwerver");
+        events.push({ soort: "zwerver", naamKind: z.naam, generatie: z.generatie, genome: z.genome, grootte: z.grootte, immigrant: true,
+          tekst: "🚪 <b>" + z.naam + "</b> komt uit het bos door de open deur binnen" + (NACHT ? " en kruipt bij de slapers" : "") + " — een zwerver zoekt een thuis" });
+      }
+    }
+
+    // 's nachts wordt er niet gekweekt — behalve (v19) in het avondnest: het ei komt pas bij zonsopgang uit
+    const nestNacht = NACHT && overlevenAan();
+    if ((!NACHT || nestNacht) && Math.random() < kweekKans * (nestNacht ? NACHT_NEST_FACTOR : 1)) {
       const kandidaten = bottys.filter(rijp);
       if (kandidaten.length >= 2) {
         // Slimme partnerkeuze: kies het paar dat fit, genetisch divers én slim is.
@@ -3431,7 +3515,7 @@ Deno.serve(async (req) => {
           onthoud(kind, "aankomst", "ik arriveerde als verse mutant");
           events.push({ soort: "immigrant", naamKind: kind.naam,
             tekst: "🌱 <b>" + kind.naam + "</b> arriveert als verse mutant — de genenpoel werd te eenvormig (diversiteit " + Math.round(popDiv) + ")" });
-        } else if (eieren.length < MAX_EIEREN) {
+        } else if (eieren.length < (nestNacht ? MAX_EIEREN + 1 : MAX_EIEREN)) {
           kind = maakKind(ouderA, ouderB, bottys.map((b: any) => b.naam));
           await benoem(kind, ouderA, ouderB, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
           // Inteelt-depressie: hoe kleiner de genetische afstand, hoe zwakker het kind
@@ -3494,10 +3578,13 @@ Deno.serve(async (req) => {
             ouderA: ouderA.naam, ouderB: ouderB.naam,
             ouderA_bid: ouderA.bid, ouderB_bid: ouderB.bid,
             verwantschap: verwR, inteeltStraf: Math.round(inteeltStraf),
-            gelegd: nu, rijpOp: nu + BROEDTIJD_MS,
+            gelegd: nu, rijpOp: nu + BROEDTIJD_MS, ...(nestNacht ? { nacht: true } : {}),
           });
+          if (nestNacht) ovTel("nest");
           events.push({ soort: "ei-gelegd", naamA: ouderA.naam, naamB: ouderB.naam,
-            tekst: "🥚 <b>" + ouderA.naam + "</b> en <b>" + ouderB.naam + "</b> leggen een ei in de broedmachine — wie broedt het uit?" });
+            tekst: nestNacht
+              ? "🌙 <b>" + ouderA.naam + "</b> en <b>" + ouderB.naam + "</b> leggen in de nacht een ei in het nest — het komt bij zonsopgang uit"
+              : "🥚 <b>" + ouderA.naam + "</b> en <b>" + ouderB.naam + "</b> leggen een ei in de broedmachine — wie broedt het uit?" });
         }
       }
     }
@@ -3508,7 +3595,11 @@ Deno.serve(async (req) => {
     const grafschriften: any[] = [];
     try {
       for (const dode of bottys.filter(isDood)) {
-        if (bottys.length <= MIN_POP) { dode.levenskracht = Math.max(dode.levenskracht ?? 0, 8); continue; }
+        if (bottys.length <= (overlevenAan() ? NOODNET : MIN_POP)) {
+          dode.levenskracht = Math.max(dode.levenskracht ?? 0, 8);
+          if (!dode.vloerT || nu - dode.vloerT > 60_000) { ovTel("vloer"); dode.vloerT = nu; }   // telt per minuut gerekt leven
+          continue;
+        }
         const i = bottys.indexOf(dode);
         if (i < 0) continue;
         bottys.splice(i, 1);
@@ -3835,9 +3926,11 @@ Deno.serve(async (req) => {
   }
   // (b) vangnet: te lang genegeerde eieren komen vanzelf uit
   for (const ei of [...eieren]) {
-    if (nu - (ei.gelegd ?? nu) >= AUTO_BROED_MS) {
+    if (overlevenAan() && NACHT) continue;   // v19: in de nacht broedt het nest; uitkomen bij zonsopgang
+    if (ei.nacht && !ei.dagT) ei.dagT = nu + Math.round(Math.random() * 40 * 60_000);   // gespreid in het ochtendlicht
+    if (ei.nacht ? nu >= ei.dagT : nu - (ei.gelegd ?? nu) >= AUTO_BROED_MS) {
       const i = eieren.indexOf(ei);
-      if (i >= 0) { eieren.splice(i, 1); await komUit(ei, "vanzelf uitgekomen"); }
+      if (i >= 0) { eieren.splice(i, 1); if (ei.nacht) ovTel("dageraad"); await komUit(ei, ei.nacht ? "uitgekomen bij zonsopgang" : "vanzelf uitgekomen"); }
     }
   }
 
@@ -3877,7 +3970,8 @@ Deno.serve(async (req) => {
       eieren,
       ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
         hivenet: (hnOpschonen(), HIVENET), storing: STORING,
-        onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) } },
+        onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) },
+        overleven: { modus: overlevenAan() ? "aan" : "uit", stat: OV_STAT } },
       },
     });
     if (commitError) throw new Error("hive commit failed");
