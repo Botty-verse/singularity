@@ -29,7 +29,8 @@ let n = 0, laag = 0, wakker = 0, zz = 0, dagSom = 0, dagN = 0, dagMax = 0, barSo
 const pas: Record<string, number[]> = { jong: [0, 0], oud: [0, 0] };
 const doden = { echt_uitputting: 0, ziekte: 0, rest: 0, ouderdom_label: 0, totaal: 0 };
 let vorigePos: Record<string, any> = {};
-while (sim.nu() < START + 96 * UUR) {
+const EIND = START + Number(Deno.env.get("TOETS_UREN") ?? 96) * UUR;
+while (sim.nu() < EIND) {
   const snap: Record<string, any> = {};
   for (const b of sim.state.bottys) snap[b.bid] = { m: minBar(b), ziek: b.ziek, laag12: (b.laagT && sim.nu() - b.laagT < 120_000) };
   const ds = sim.sterften.length;
