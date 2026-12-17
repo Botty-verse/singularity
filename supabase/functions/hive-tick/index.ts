@@ -721,7 +721,8 @@ function kiesObjectVoor(b: any, drive: string) {
   // v13 §6: bij schaarse ervaring beslist één geslaagde herinnering, vóór de
   // exploratie-loterij hieronder. Met genoeg ervaring neemt de statistiek het over.
   if (n < EPISODISCH_TOT) { const ep = episodischeKeus(b, drive); if (ep && !owVermeden(b, ep.id)) { b._overweging = { drive, route: "herinnering", keuze: ep.id }; return ep; } }
-  const eps = Math.max(BREIN_EPS_MIN, BREIN_EPS_MAX - n * 0.03);
+  const urgent = zelfzorgAan() && (b[drive] ?? 100) < 35;   // v20: wie honger heeft, gaat niet op avontuur
+  const eps = Math.max(BREIN_EPS_MIN, BREIN_EPS_MAX - n * 0.03) * (urgent ? 0.2 : 1);
   if (Math.random() < eps) {                                                             // exploratie
     const o = OBJECTEN[Math.floor(Math.random() * OBJECTEN.length)];
     b._overweging = { drive, route: "verkennen", keuze: o.id };
@@ -732,7 +733,8 @@ function kiesObjectVoor(b: any, drive: string) {
   for (const o of OBJECTEN) {
     if (owVermeden(b, o.id)) continue;   // v18: een buur vertelde dat dit object stuk is
     // geleerd geloof + eigen voorkeur + kleine ruis tegen vastlopen
-    const w = breinGeloof(b, drive, o.id) + voorkeurBias(b, o.id) + Math.random() * 0.03;
+    const w = breinGeloof(b, drive, o.id) + voorkeurBias(b, o.id) + Math.random() * 0.03
+      - (zelfzorgAan() && b.pos ? ZZ_AFSTAND_W * Math.sqrt(afstand2(b.pos, o)) / 1000 : 0);   // v20: dichtbij telt
     kand.push({ obj: o.id, geloof: breinGeloof(b, drive, o.id), w });
     if (w > bestW) { bestW = w; best = o; }
   }
@@ -1549,11 +1551,11 @@ const OV_STAT: Record<string, number> = {};   // tellers (ia_bucket.overleven.st
 function ovTel(k: string, n = 1) { OV_STAT[k] = (OV_STAT[k] || 0) + n; }
 // Gompertz: S(t) = exp(-(a/β)(e^{βt}-1)) met β = 1/schaal, a = β·e^{-βM}. Getrokken onder
 // de voorwaarde dat de Botty leeftijd t0 al haalde (zo krijgen bestaande Botty's een eerlijk lot).
-function trekLevensEinde(t0: number): number {
-  const beta = 1 / GOMPERTZ_SCHAAL, a = beta * Math.exp(-beta * GOMPERTZ_MODUS);
+function trekLevensEinde(t0: number, aanleg = 0): number {
+  const beta = 1 / GOMPERTZ_SCHAAL, a = beta * Math.exp(-beta * (GOMPERTZ_MODUS + aanleg));
   const u = Math.max(1e-12, Math.random());
   const t = Math.log(Math.exp(beta * Math.max(0, t0)) - (beta / a) * Math.log(u)) / beta;
-  const t1 = Math.max(LEVEN_MIN, Math.min(LEVEN_MAX, t));
+  const t1 = Math.max(LEVEN_MIN, Math.min(LEVEN_MAX + Math.max(0, aanleg), t));
   // wie (bij invoering) al over de grens is, sterft gespreid binnen enkele minuten — niet allemaal tegelijk
   return Math.round(Math.max(t1, t0 + 200 + Math.random() * 600));
 }
@@ -1561,6 +1563,37 @@ function trekLevensEinde(t0: number): number {
 function leeftijdEenheden(b: any): number {
   return (Date.now() - (b.geboren ?? Date.now()) - (b.rustMs || 0)) / 1000 / exprVan(b).agingSpeed;
 }
+
+// ─── v20 "Zelfzorg en veroudering" (docs/fo-zelfzorg.md) ─────────────────────────
+// Metingen (fo §1): zonder AI-verzorger stond 70–85 % van de Botty-tijd een bar onder 12;
+// de verzorger was de echte voeder, en "uitputting" was meestal ouderdom met het verkeerde
+// etiket. v20 laat de Botty's zelf goed zorgen (lopen in echte tijd, kloppende stofwisseling,
+// een routine met afstand, verzadiging, combineren, vooruitzien, avondronde en noodreflex),
+// maakt de verzorger een vangnet en laat ze oud worden door erfelijk, functioneel verval.
+const ZELFZORG_VLAG = (Deno.env.get("ZELFZORG") ?? "uit") === "aan";   // bij import gelezen (zoals SPEL_MOTOR)
+function zelfzorgAan(): boolean { return ZELFZORG_VLAG; }
+const ZZ_VERVAL      = Number(Deno.env.get("SIM_ZZ_VERVAL") ?? 0.6);    // stofwisseling ×
+const ZZ_TEMPO       = Number(Deno.env.get("SIM_ZZ_TEMPO") ?? 14);      // inname per tick bij een object
+const ZZ_KLAAR       = 85;     // verzadiging: doorgaan tot hier
+const ZZ_COMBI       = 70;     // onderweg meenemen als een andere bar hieronder staat …
+const ZZ_COMBI_AFST  = 150;    // … en het object binnen deze afstand ligt
+const ZZ_NOOD        = 25;     // noodreflex: zelfzorg gaat vóór alles
+const ZZ_VANGNET     = 20;     // de AI-verzorger grijpt alleen hieronder in
+const ZZ_AFSTAND_W   = 0.3;    // geloof-punten per 1000 px looptijd in de objectkeuze
+const ZZ_INHAAL_STAP = 0.4;    // pas in inhaal-ticks (×WERELD_STAP per seconde)
+const ZZ_FRAIL_VERVAL = 0.5, ZZ_FRAIL_ZORG = 0.4, ZZ_FRAIL_STAP = 0.4;   // veroudering (×sen)
+const ZZ_AANLEG_SD   = 385;    // erfelijke spreiding van het levenseinde (eenheden; h² ≈ 0,2)
+const ZZ_AANLEG_MUT  = 270;    // mutatieruis per generatie (houdt de genetische variatie op peil)
+const ZZ_STAT: Record<string, number> = {};   // tellers (ia_bucket.zelfzorg.stat)
+function zzTel(k: string, n = 1) { ZZ_STAT[k] = (ZZ_STAT[k] || 0) + n; }
+function gauss(): number { let u = 0; while (u === 0) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+function levensAanleg(b: any): number {
+  if (typeof b.levensAanleg !== "number") b.levensAanleg = Math.round(gauss() * ZZ_AANLEG_SD);
+  return b.levensAanleg;
+}
+// Functioneel verval: 0 (jong/volwassen) → 1 (einde). Alleen met de vlag aan.
+function zzFrail(b: any): number { return zelfzorgAan() ? senescence(b) : 0; }
+let ZZ_STAP_F = 1;   // per fase gezet: 1 in de actieve tick, ZZ_INHAAL_STAP in inhaal-ticks
 
 // ─── v14 "Besmetting": overdraagbare ziekte (additief, guarded) ───────────────────
 // Nulmeting (docs/de-construct-stand.md §6): ziekte is nu 2% van de sterfgevallen en
@@ -1642,7 +1675,7 @@ const DOEL_POP = 9;           // streefgetal voor de geboortekans
 function senescence(b: any): number {
   const leeftijd = leeftijdEenheden(b);
   if (overlevenAan()) {
-    if (typeof b.levensEinde !== "number") b.levensEinde = trekLevensEinde(leeftijd);
+    if (typeof b.levensEinde !== "number") b.levensEinde = trekLevensEinde(leeftijd, zelfzorgAan() ? levensAanleg(b) : 0);
     const start = b.levensEinde - VERVAL_DUUR;
     return Math.max(0, Math.min(1, (leeftijd - start) / VERVAL_DUUR));
   }
@@ -1687,9 +1720,19 @@ function urgentie(b: any) {
   if (b.doel && (b.doel.soort === "herstellen" || b.doel.soort === "bijkomen")) u -= 8;
   return u;
 }
+// v20: telt hoeveel bar-punten de AI gaf (zorgafhankelijkheid = ai / (ai + zelf))
+function zorgGemeten(b: any) {
+  const som = () => (b.energie ?? 0) + (b.data ?? 0) + (b.fit ?? 0) + (b.geluk ?? 0);
+  const s0 = som(); const d = zorg(b); zzTel("ai", Math.max(0, som() - s0)); return d;
+}
 function kiesDoelen(bottys: any[], n: number) {
   return [...bottys]
     .filter(b => !b.bezigEi)
+    .filter(b => {   // v20: de verzorger is een vangnet — alleen wie echt wegzakt
+      if (!zelfzorgAan()) return true;
+      const m = Math.min(b.energie ?? 50, b.data ?? 50, b.fit ?? 50, b.geluk ?? 50);
+      return b.ziek ? (m < 30 || (b.levenskracht ?? 100) < 50) : m < ZZ_VANGNET;
+    })
     .sort((a, b) => urgentie(a) - urgentie(b))
     .slice(0, n);
 }
@@ -1753,11 +1796,15 @@ function vervalEen(b: any) {
   // immers ook, dus zonder dit zou een zieke de hele nacht wegkwijnen.
   if (NACHT && (slaapt(b) || b.doel?.soort === "herstellen" || b.doel?.soort === "bijkomen")) { slaap(b); return; }
   const G = exprVan(b);
-  b.energie  = klem(b.energie  - 2.4 * G.verval.energie);
-  b.data     = klem(b.data     - (heeft(b, "zonnepaneel") ? 0.8 : 1.6) * G.verval.data);
-  b.fit      = klem(b.fit      - 1.6 * G.verval.fit);
-  b.geluk    = klem(b.geluk    - 1.5 * G.verval.geluk);
+  // v20: kloppende stofwisseling; ouderdom laat het lijf sneller verbruiken; zieken die
+  // rusten verbruiken minder
+  const m = zelfzorgAan() ? ZZ_VERVAL * (1 + ZZ_FRAIL_VERVAL * zzFrail(b)) * (b.doel?.soort === "herstellen" ? 0.5 : 1) : 1;
+  b.energie  = klem(b.energie  - 2.4 * G.verval.energie * m);
+  b.data     = klem(b.data     - (heeft(b, "zonnepaneel") ? 0.8 : 1.6) * G.verval.data * m);
+  b.fit      = klem(b.fit      - 1.6 * G.verval.fit * m);
+  b.geluk    = klem(b.geluk    - 1.5 * G.verval.geluk * m);
   b.stemming = klem((b.stemming ?? 50) - 1.6 * G.verval.stemming);
+  if (Math.min(b.energie, b.data, b.fit, b.geluk) < 12) b.laagT = Date.now();   // voor de doodsoorzaak
   // Immuniteit: hoge stress verzwakt de weerstand → grotere ziektekans. v14: verworven
   // immuniteit remt óók de spontane onset (een genezen Botty wordt niet snel opnieuw ziek).
   if (!b.ziek && Math.random() < 0.004 * G.ziekKans * stressFactor(b) * (1 - immuunVan(b))) { b.ziek = true; onthoud(b, "ziek", "ik werd ziek"); }
@@ -2052,18 +2099,34 @@ function podiumZet(b: any, doel: any, focus: string, bron: string, salience: num
     sinds: zelfde ? b.podium.sinds : Date.now(),
   };
 }
+// v20: wanneer begint een Botty aan zelfzorg? Vooruitzien (allostase, Sterling 2012): vroeg
+// genoeg om er te komen vóór de bar kritiek wordt. Avondronde: data en geluk herstellen niet
+// in de slaap, dus die worden vóór 22:00 aangevuld.
+const ZZ_RATE: Record<string, number> = { energie: 1.2, data: 0.8, fit: 0.8, geluk: 0.75 };   // punten/s (verval per 2 s / 2)
+function zzDrempel(b: any, s: string): number {
+  let g = COMFORT;
+  if ((s === "data" || s === "geluk") && amsterdamUur(Date.now()) === NACHT_START - 1) g = 80;
+  const G = exprVan(b);
+  const rate = (ZZ_RATE[s] ?? 0.8) * ((G.verval as any)[s] ?? 1) * ZZ_VERVAL * (1 + ZZ_FRAIL_VERVAL * zzFrail(b));
+  let afst = 500;
+  if (b.pos) for (const o of OBJECTEN) if (o.stat === s && breinGeloof(b, s, o.id) >= 0.6) afst = Math.min(afst, Math.sqrt(afstand2(b.pos, o)));
+  const loop = afst / (WERELD_STAP * ZZ_INHAAL_STAP * (1 - ZZ_FRAIL_STAP * zzFrail(b)));
+  return Math.max(g, Math.min(75, 20 + rate * (loop + 30)));
+}
 function kiesDoel(b: any, ctx: { anderen: any[] }) {
   // Hoe lang staat het huidige item al op het podium? (voor habituatie hieronder)
   const dwell = (b.podium && b.podium.sinds) ? (Date.now() - b.podium.sinds) : 0;
   // Nood die het podium altijd grijpt — geen competitie nodig.
-  if (b.ziek) { podiumZet(b, { soort: "herstellen", tekst: "weer beter worden" }, "weer beter worden", "lichaam", 100, -0.8); return; }
+  const zzNood = zelfzorgAan() && Math.min(b.energie ?? 50, b.data ?? 50, b.fit ?? 50, b.geluk ?? 50) < ZZ_NOOD;
+  if (b.ziek && !zzNood) { podiumZet(b, { soort: "herstellen", tekst: "weer beter worden" }, "weer beter worden", "lichaam", 100, -0.8); return; }
   if (NACHT)  { podiumZet(b, { soort: "slapen", tekst: "slapen tot de ochtend" }, "slapen tot de ochtend", "lichaam", 95, 0.1); return; }
   if (slaapt(b)) b.doel = null;   // ochtend: wakker worden, vers doel kiezen
   // Hysterese, maar BEGRENSD: wie bij een object bezig is blijft tot de drive is
   // opgelost — behalve als het al te lang (~50s) op hetzelfde podium staat. Dan
   // kiezen we opnieuw (habituatie), zodat niemand eindeloos op één item vastzit.
   let stemWissel = false;
-  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && driveWaarde(b, b.doel.stat) < ZELFZORG_KLAAR && dwell < 50000) {
+  if (b.doel && b.doel.soort === "zelfzorg" && b.doel.stat && driveWaarde(b, b.doel.stat) < (zelfzorgAan() ? ZZ_KLAAR : ZELFZORG_KLAAR)
+      && dwell < (zelfzorgAan() ? 180000 : 50000)) {
     // v15: de innerlijke stem kan een vastgehouden taak afbreken als een andere nood
     // veel erger werd — maar alleen als ze een eigen woord heeft voor wat die nood helpt.
     const huidig = driveWaarde(b, b.doel.stat);
@@ -2117,9 +2180,12 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
   }
 
   // NOOD — zelfzorg: salience bouwt vloeiend op zodra een bar onder COMFORT zakt.
-  const drive = DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100 })).sort((p, q) => p.v - q.v)[0];
+  const drive = zelfzorgAan()
+    ? DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100, g: zzDrempel(b, s) })).sort((p, q) => (p.v - p.g) - (q.v - q.g))[0]
+    : DRIVE_STATS.map(s => ({ s, v: b[s] ?? 100, g: COMFORT })).sort((p, q) => p.v - q.v)[0];
   if (drive) {
-    const tekort = Math.max(0, COMFORT - drive.v);
+    const tekort = Math.max(0, drive.g - drive.v);
+    const noodSal = zelfzorgAan() && drive.v < ZZ_NOOD ? 150 : 0;   // v20: noodreflex
     if (tekort > 0) {
       // v15: bij een conflict kiest de innerlijke stem; anders het gewone brein.
       //     Ze spreekt pas als deze zelfzorg het podium ook wint (zie onder), en niet
@@ -2129,13 +2195,13 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
         : stemWissel ? "wissel" : (b.verrassing ?? 0) > 0.5 ? "schrik" : stemTwijfelt(b, drive.s) ? "twijfel" : null;
       const o = kiesObjectVoor(b, drive.s);
       overwegingen[drive.s] = b._overweging;
-      if (hnMagRaadplegen(b, drive.s)) {
+      if (!noodSal && hnMagRaadplegen(b, drive.s)) {
         // v17: eerst even kijken wat de hive weet
         kand.push({ doel: { soort: "raadplegen", drive: drive.s, px: HIVENET_PLEK.x, py: HIVENET_PLEK.y, tekst: "het Hivenet raadplegen" },
           focus: "het Hivenet raadplegen", bron: "drive", sal: 12 + tekort * 1.4, val: -0.2 - tekort / 150, stem: null });
       } else
       kand.push({ doel: { soort: "zelfzorg", stat: drive.s, obj: o.id, px: o.x, py: o.y, tekst: o.doe, mislukt: 0 },
-        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4, val: -0.3 - tekort / 150, stem: aanl });
+        focus: o.doe, bron: "drive", sal: 12 + tekort * 1.4 + noodSal, val: -0.3 - tekort / 150, stem: aanl });
       // v13 §7b: schat ze zichzelf laag in voor déze drive, dan is een ander opzoeken
       // verstandiger dan alleen doormodderen — daar vangt het helpen uit §5 haar op.
       const kunnen = competentieVan(b, drive.s);
@@ -2330,7 +2396,8 @@ function beweeg(bottys: any[]) {
     const d = Math.hypot(dx, dy) || 1;
     // niet bovenop elkaar gaan staan bij gezelschap: stop op gezelschapsafstand
     const wens = (soort === "gezelschap" || soort === "voortplanting") ? Math.max(0, d - WERELD_NABIJ * 0.7) : d;
-    const stap = Math.min(WERELD_STAP, wens) + (Math.random() - 0.5) * 6;
+    const maxStap = WERELD_STAP * ZZ_STAP_F * (1 - ZZ_FRAIL_STAP * zzFrail(b));
+    const stap = Math.min(maxStap, wens) + (Math.random() - 0.5) * 6 * ZZ_STAP_F;
     b.richting = Math.atan2(dy, dx);
     const voorX = p.x, voorY = p.y;
     p.x = Math.max(12, Math.min(WERELD_B - 12, p.x + (dx / d) * stap));
@@ -2339,7 +2406,7 @@ function beweeg(bottys: any[]) {
     // het afremmen vlak vóór een doel zegt niets over wat dit lijf kan, en zou de
     // schatting omlaag trekken. De wereldrand knijpt de pas wél echt af: dát hoort
     // de Botty te merken (haar route is geblokkeerd), dus dat telt gewoon mee.
-    if (LIJFMODEL && wens >= WERELD_STAP) {
+    if (LIJFMODEL && ZZ_STAP_F === 1 && wens >= WERELD_STAP) {
       const fout = lijfLeer(b, Math.hypot(p.x - voorX, p.y - voorY));
       if (fout > LIJF_SCHRIK) {
         b.verrassing = Math.max(b.verrassing ?? 0, Math.min(1, fout / WERELD_STAP));
@@ -2431,7 +2498,10 @@ function objectEffect(b: any, obj: any, bottys: any[]) {
   const G = exprVan(b);
   if (obj.stat) {
     const factor = ((G.zorg as any)[obj.stat] ?? 1) * (obj.factor ?? 1) * (obj.gevoel ? (obj.bijeffect ?? 0.35) : 1);
-    b[obj.stat] = klem((b[obj.stat] ?? 50) + ZELFZORG_TEMPO * factor);
+    const tempo = zelfzorgAan() ? ZZ_TEMPO * (1 - ZZ_FRAIL_ZORG * zzFrail(b)) : ZELFZORG_TEMPO;
+    const v0 = b[obj.stat] ?? 50;
+    b[obj.stat] = klem(v0 + tempo * factor);
+    if (DRIVE_STATS.includes(obj.stat)) zzTel("zelf", Math.max(0, b[obj.stat] - v0));
   }
   if (obj.kost) for (const k of Object.keys(obj.kost)) b[k] = klem((b[k] ?? 50) - obj.kost[k]);
   if (obj.gevoel) {
@@ -2558,6 +2628,7 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     // Leren kan alleen als de drive nog kón stijgen (anders leert een volle bar niets).
     const kanStijgen = voor < 99;
     const beloond = na > voor + 0.01;
+    if (kanStijgen) zzTel("leer");
     if (kanStijgen) {
       // Predictive processing (bewustzijn.md stap 2): het brein verwáchtte een kans
       // op beloning; het verschil met de uitkomst is de VERRASSING (voorspelfout).
@@ -2648,7 +2719,24 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
         tekst: obj.icoon + " <b>" + b.naam + "</b> " + obj.actie });
       gemeld = true;
     }
+    // v20 combineren: verzadigd? Pak dan een tweede tekort mee als dat object vlakbij staat.
+    if (zelfzorgAan() && b.doel && !b.doel.spel && driveWaarde(b, drive) >= ZZ_KLAAR) zzVolgende(b);
   }
+}
+function zzVolgende(b: any) {
+  let best: any = null;
+  for (const s of DRIVE_STATS) {
+    const v = b[s] ?? 100; if (v >= ZZ_COMBI) continue;
+    for (const o of OBJECTEN) {
+      if (o.stat !== s || owVermeden(b, o.id) || breinGeloof(b, s, o.id) < 0.6) continue;
+      const d = Math.sqrt(afstand2(b.pos, o)); if (d > ZZ_COMBI_AFST) continue;
+      if (!best || v < best.v) best = { s, v, o };
+    }
+  }
+  if (!best) return;
+  b.doel = { soort: "zelfzorg", stat: best.s, obj: best.o.id, px: best.o.x, py: best.o.y, tekst: best.o.doe, mislukt: 0, combi: true };
+  if (b.podium) b.podium.sinds = Date.now();
+  zzTel("combi");
 }
 
 // ─── v11 "De Spiegel" — de spiegeltest ──────────────────────────────────────────
@@ -3286,6 +3374,8 @@ Deno.serve(async (req) => {
   // v19: overleven-tellers laden; slapers verzamelen rust (ze verouderen trager)
   for (const k of Object.keys(OV_STAT)) delete OV_STAT[k];
   Object.assign(OV_STAT, ((state as any)?.ia_bucket?.overleven?.stat) || {});
+  for (const k of Object.keys(ZZ_STAT)) delete ZZ_STAT[k];
+  Object.assign(ZZ_STAT, ((state as any)?.ia_bucket?.zelfzorg?.stat) || {});
   if (overlevenAan()) for (const b of bottys) {
     const dt = Math.max(0, Math.min(nu - (b.rustT ?? nu), 3_600_000));
     if (NACHT && slaapt(b)) b.rustMs = Math.round((b.rustMs || 0) + dt * (1 - 1 / SLAAP_VERTRAGING));
@@ -3321,13 +3411,15 @@ Deno.serve(async (req) => {
 
   // Catch-up ticks
   for (let t = 0; t < gemist - 1; t++) {
+    // v20: lopen in echte tijd — ook als niemand kijkt komt een Botty vooruit
+    if (zelfzorgAan()) { ZZ_STAP_F = ZZ_INHAAL_STAP; try { beweeg(bottys); } catch (_) { /* niet kritisch */ } ZZ_STAP_F = 1; }
     // Zelfregulatie loopt door: wie bij zijn object staat, blijft rustig laden.
     try { zelfzorgRonde(bottys, null); } catch (_) { /* niet kritisch */ }
     try { smetRonde(bottys); } catch (_) { /* niet kritisch */ }
     try { spiegelRonde(bottys, null); } catch (_) { /* niet kritisch */ }
     tickTeller++;
     try { bottys.forEach(b => { if (!b.bezigEi) biochemie(b, bottys, tickTeller); }); } catch (_) { /* chemie mag de tick nooit breken */ }
-    if (!NACHT && aiZorg()) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorg(b); acties++; });   // 's nachts rust ook de AI-verzorger
+    if (!NACHT && aiZorg()) kiesDoelen(bottys, zorgPerTick(bottys)).forEach(b => { zorgGemeten(b); acties++; });   // 's nachts rust ook de AI-verzorger
     if (t % Math.round(VERVAL_INTERVAL / INTERVAL) === 0) {
       bottys.forEach(b => { if (!b.bezigEi) vervalEen(b); });
     }
@@ -3374,7 +3466,7 @@ Deno.serve(async (req) => {
     doelen.forEach((b, i) => {
       if (b.bezigEi) return;
       acties++;
-      const d = zorg(b);
+      const d = zorgGemeten(b);
       if (i === 0) events.push({ soort: "zorg", naam: b.naam, ...d });
       else         events.push({ soort: "zorg", naam: b.naam, label: d.label, kleur: d.kleur, animeer: d.animeer });
     });
@@ -3517,6 +3609,7 @@ Deno.serve(async (req) => {
             tekst: "🌱 <b>" + kind.naam + "</b> arriveert als verse mutant — de genenpoel werd te eenvormig (diversiteit " + Math.round(popDiv) + ")" });
         } else if (eieren.length < (nestNacht ? MAX_EIEREN + 1 : MAX_EIEREN)) {
           kind = maakKind(ouderA, ouderB, bottys.map((b: any) => b.naam));
+          if (zelfzorgAan()) kind.levensAanleg = Math.round((levensAanleg(ouderA) + levensAanleg(ouderB)) / 2 + gauss() * ZZ_AANLEG_MUT);
           await benoem(kind, ouderA, ouderB, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
           // Inteelt-depressie: hoe kleiner de genetische afstand, hoe zwakker het kind
           const dist = genoomAfstand(ouderA.genome, ouderB.genome);
@@ -3604,7 +3697,10 @@ Deno.serve(async (req) => {
         if (i < 0) continue;
         bottys.splice(i, 1);
         const leeftijdSec = Math.round((nu - (dode.geboren ?? nu)) / 1000);
-        const oorzaak = senescence(dode) >= 1 ? "ouderdom" : dode.ziek ? "ziekte" : "uitputting";
+        const oorzaak = zelfzorgAan()
+          ? (dode.ziek ? "ziekte" : (dode.laagT && nu - dode.laagT < 120_000) ? "uitputting" : senescence(dode) > 0.5 ? "ouderdom" : "uitputting")
+          : senescence(dode) >= 1 ? "ouderdom" : dode.ziek ? "ziekte" : "uitputting";
+        zzTel("dood_" + oorzaak);
         const g = dode.groei || {};
         const piekIQ = Math.round(g.piekIQ ?? dode.iq ?? 100);
         const kinderen = g.kinderen ?? 0;
@@ -3971,7 +4067,8 @@ Deno.serve(async (req) => {
       ia_bucket: { tokens: Math.round(iaBucket.tokens * 100) / 100, laatst: nu, bcast: magBroadcast ? nu : vorigeBcast, egress, tick: tickTeller,
         hivenet: (hnOpschonen(), HIVENET), storing: STORING,
         onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) },
-        overleven: { modus: overlevenAan() ? "aan" : "uit", stat: OV_STAT } },
+        overleven: { modus: overlevenAan() ? "aan" : "uit", stat: OV_STAT },
+        zelfzorg: { modus: zelfzorgAan() ? "aan" : "uit", stat: ZZ_STAT } },
       },
     });
     if (commitError) throw new Error("hive commit failed");
