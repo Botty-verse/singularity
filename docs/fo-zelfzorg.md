@@ -1,6 +1,6 @@
 # FO Zelfzorg en veroudering (v20): goed voor jezelf zorgen, sterven van ouderdom
 
-Status: ontwerp. Nog niet gebouwd.
+Status: gebouwd achter vlag `ZELFZORG` (standaard `uit`); toets vooraf vastgelegd (§5), parameters bevroren (§5.1).
 
 Doel van de eigenaar: Botty's zorgen goed voor zichzelf en sterven niet meer van
 uitputting. Wel worden ze oud door genetisch verval, en daaraan mogen ze overlijden.
@@ -127,6 +127,36 @@ daarna 3 dagen en 3 nachten meten.
 | Z8 | Oude Botty's zijn zichtbaar trager: de gemiddelde pas van elder en sage is ≤ 80 % van die van adult. |
 
 Haalt v20 een eis niet, dan blijft de vlag uit.
+
+### 5.1 Afstemming na de proef (vóór de beslissende runs)
+
+Proefseeds 1–3. De eerste instellingen (stofwisseling ×0,6, inname 14, eten tot 85,
+looppas 0,4, ouderdomsverval 0,5) gaven:
+- met verzorger: 0 % echte uitputting, maar zelfzorg kostte 78 % van de wakkere tijd;
+- zonder verzorger: 3,3 % van de tijd een bar onder 12, en oude Botty's stierven aan het
+  eind toch van uitputting, omdat ze te zwak werden.
+
+Na een raster van 8 instellingen zijn de waarden bevroren op:
+
+| Knop | Was | Bevroren |
+|---|---|---|
+| Stofwisseling (verval) | ×0,6 | ×0,25 |
+| Inname per tick | 14 | 14 |
+| Eten tot | 85 | 90 |
+| Looppas in inhaal-ticks | ×0,4 | ×0,7 |
+| Ouderdomsverval: verval | +0,5 | +0,3 |
+| Ouderdomsverval: zelfzorg | −0,4 | −0,24 |
+| Ouderdomsverval: looppas | −0,4 | −0,6 |
+
+De looppasmeting is ook verbeterd. Die meet nu de stap in één losse actieve tick; de
+eerste meting was onbetrouwbaar.
+
+Proef seed 2 en 3 met deze waarden:
+- zelfzorg kost 29–35 % van de wakkere tijd;
+- zonder verzorger staat 0,2 % van de tijd een bar onder 12;
+- met verzorger sterft 98–100 % van ouderdom;
+- de zorgafhankelijkheid is 1 %;
+- oude Botty's lopen 69–78 % zo snel als volwassenen.
 
 ## 6. Open vragen voor de eigenaar
 

@@ -47,13 +47,16 @@ while (sim.nu() < EIND) {
   if (nn && !huidig) huidig = { min: 99, vloer0: ost().vloer || 0 };
   if (!nn && huidig) { nachten.push({ min: huidig.min, vloer: (ost().vloer || 0) - huidig.vloer0 }); huidig = null; }
   if (huidig) huidig.min = Math.min(huidig.min, levend.length);
-  // pas: verplaatsing per verzoek van wie onderweg is naar een object (overdag)
-  if (!nn) for (const b of levend) {
-    const v = vorigePos[b.bid];
-    if (v && b.doel?.soort === "zelfzorg" && v.obj === b.doel.obj && b.pos) {
-      const rest = Math.hypot(b.pos.x - b.doel.px, b.pos.y - b.doel.py);
-      if (rest > 100) { const k = (b.stage === "elder" || b.stage === "sage") ? "oud" : b.stage === "adult" ? "jong" : null;
-        if (k) { pas[k][0] += Math.hypot(b.pos.x - v.x, b.pos.y - v.y); pas[k][1]++; } }
+  // pas: elke 10 min een los verzoek van 1 s (alleen de actieve tick, geen inhaal) en
+  // meet de stap van wie overdag nog ver van haar object is
+  if (!nn && stap % 20 === 0) {
+    const voor: Record<string, any> = {};
+    for (const b of sim.state.bottys) if (b.doel?.soort === "zelfzorg" && b.pos && Math.hypot(b.pos.x - b.doel.px, b.pos.y - b.doel.py) > 100) voor[b.bid] = { x: b.pos.x, y: b.pos.y, obj: b.doel.obj };
+    await sim.verzoek(1);
+    for (const b of sim.state.bottys) {
+      const v = voor[b.bid]; if (!v || b.doel?.obj !== v.obj || !b.pos) continue;
+      const k = (b.stage === "elder" || b.stage === "sage") ? "oud" : b.stage === "adult" ? "jong" : null;
+      if (k) { pas[k][0] += Math.hypot(b.pos.x - v.x, b.pos.y - v.y); pas[k][1]++; }
     }
   }
   vorigePos = {}; for (const b of levend) vorigePos[b.bid] = { x: b.pos?.x, y: b.pos?.y, obj: b.doel?.obj };

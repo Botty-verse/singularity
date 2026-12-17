@@ -1572,16 +1572,16 @@ function leeftijdEenheden(b: any): number {
 // maakt de verzorger een vangnet en laat ze oud worden door erfelijk, functioneel verval.
 const ZELFZORG_VLAG = (Deno.env.get("ZELFZORG") ?? "uit") === "aan";   // bij import gelezen (zoals SPEL_MOTOR)
 function zelfzorgAan(): boolean { return ZELFZORG_VLAG; }
-const ZZ_VERVAL      = Number(Deno.env.get("SIM_ZZ_VERVAL") ?? 0.6);    // stofwisseling ×
+const ZZ_VERVAL      = Number(Deno.env.get("SIM_ZZ_VERVAL") ?? 0.25);    // stofwisseling ×
 const ZZ_TEMPO       = Number(Deno.env.get("SIM_ZZ_TEMPO") ?? 14);      // inname per tick bij een object
-const ZZ_KLAAR       = Number(Deno.env.get("SIM_ZZ_KLAAR") ?? 85);     // verzadiging: doorgaan tot hier
+const ZZ_KLAAR       = Number(Deno.env.get("SIM_ZZ_KLAAR") ?? 90);     // verzadiging: doorgaan tot hier
 const ZZ_COMBI       = 70;     // onderweg meenemen als een andere bar hieronder staat …
 const ZZ_COMBI_AFST  = 150;    // … en het object binnen deze afstand ligt
 const ZZ_NOOD        = 25;     // noodreflex: zelfzorg gaat vóór alles
 const ZZ_VANGNET     = 20;     // de AI-verzorger grijpt alleen hieronder in
 const ZZ_AFSTAND_W   = 0.3;    // geloof-punten per 1000 px looptijd in de objectkeuze
-const ZZ_INHAAL_STAP = Number(Deno.env.get("SIM_ZZ_STAP") ?? 0.4);    // pas in inhaal-ticks (×WERELD_STAP per seconde)
-const ZZ_FRAIL_VERVAL = Number(Deno.env.get("SIM_ZZ_FRAIL") ?? 0.5), ZZ_FRAIL_ZORG = ZZ_FRAIL_VERVAL * 0.8, ZZ_FRAIL_STAP = 0.4;   // veroudering (×sen)
+const ZZ_INHAAL_STAP = Number(Deno.env.get("SIM_ZZ_STAP") ?? 0.7);    // pas in inhaal-ticks (×WERELD_STAP per seconde)
+const ZZ_FRAIL_VERVAL = Number(Deno.env.get("SIM_ZZ_FRAIL") ?? 0.3), ZZ_FRAIL_ZORG = ZZ_FRAIL_VERVAL * 0.8, ZZ_FRAIL_STAP = 0.6;   // veroudering (×sen)
 const ZZ_AANLEG_SD   = 385;    // erfelijke spreiding van het levenseinde (eenheden; h² ≈ 0,2)
 const ZZ_AANLEG_MUT  = 270;    // mutatieruis per generatie (houdt de genetische variatie op peil)
 const ZZ_STAT: Record<string, number> = {};   // tellers (ia_bucket.zelfzorg.stat)
