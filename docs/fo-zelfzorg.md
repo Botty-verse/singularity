@@ -176,3 +176,40 @@ Proef seed 2 en 3 met deze waarden:
 - T. B. L. Kirkwood (1977). Evolution of ageing. *Nature* 270, 301–304.
 - P. B. Medawar (1952). *An Unsolved Problem of Biology.* H. K. Lewis.
 - B. Gompertz (1825), zie `docs/fo-overleven.md`.
+
+## 8. Naschrift: resultaten (seeds 201–220, 4 armen × 20 runs)
+
+Data: `tests/sim/zelfzorg-data-201-220.jsonl`, rapport: `tests/sim/zelfzorg-rapport-201-220.json`.
+
+| Maat | v19 + verzorger | v19 zonder | v20 + vangnet | v20 zonder | Eis | |
+|---|---|---|---|---|---|---|
+| Botty-tijd met een bar < 12 | 0 % | 66 % | 0 % | 0,2 % | < 2 % (zonder) | Z1 ✔ |
+| Echte uitputting / doden | 0 % | 71 % | 0 % | 2,1 % | < 5 % | Z2 ✔ |
+| Ouderdom / doden | 100 % | 4 % | 99,8 % | 71 % ¹ | ≥ 85 % | Z2 ✔ |
+| Zorgafhankelijkheid | **93 %** | – | **1,2 %** | – | < 25 % | Z3 ✔ |
+| Zelfzorg / wakkere tijd | 33 % | 65 % | 35 % | 30 % | 15–40 % | Z4 ✔ |
+| Erfelijkheid levensduur (h²) | 0,39 | 0,37 | **0,42** | 0,45 | 0,1–0,4 | Z5 ✘ |
+| Leerervaringen per Botty-uur | 146 | 356 | 210 | 212 | ≥ 90 % van v19 | Z7 ✔ |
+| Looppas oud / volwassen | 1,00 | 1,03 | 0,70 | 0,70 | ≤ 0,8 | Z8 ✔ |
+| Nachtminimum (gem. / waarden) | 5,8 / 7 | 5,9 / 9 | 5,8 / 8 | 5,7 / 7 | ≥ 5 / ≥ 3 | Z6 ✔ |
+| Bevolking overdag (gem. / max) | 8,7 / 12 | 8,2 / 12 | 8,7 / 12 | 8,7 / 12 | 7–10 / ≤ 12 | Z6 ✔ |
+| Bars | 81,4 | 39,8 | 82,9 | 81,8 | ≥ v19 − 2 | Z6 ✔ |
+
+¹ Zonder verzorger is de rest vooral ziekte: niemand geneest de zieken.
+
+Uitkomst: 7 van de 8 eisen gehaald. Z5 niet: h² = 0,42 is net boven de bovengrens van 0,4.
+
+Eerlijk:
+
+- Ook v19, zónder erfelijke aanleg, komt al op h² = 0,39. Met de aanleg komt daar maar
+  0,02 bij. De maat is dus vertekend. Ouders en kinderen delen hun omgeving: ze worden
+  rond dezelfde tijd geboren en beleven dezelfde nachten, en slaap rekt het leven. Ook
+  het bestaande gen `agingSpeed` is al erfelijk. Bovendien tellen alleen families waarin
+  ouders én kind binnen de run stierven. De vooraf gekozen maat meet dus niet zuiver wat
+  hij moest meten.
+- Volgens de vooraf vastgelegde regel blijft de vlag `uit`. De code staat klaar.
+
+Het hoofdresultaat staat los daarvan: de Botty's zorgen nu echt voor zichzelf. De
+zorgafhankelijkheid zakt van 93 % naar 1 %. Zonder verzorger gaat de tijd met een bar
+onder 12 van 66 % naar 0,2 %. Er wordt 44 % meer geleerd, en wie sterft, sterft van
+ouderdom.
