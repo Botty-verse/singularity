@@ -1570,7 +1570,7 @@ function leeftijdEenheden(b: any): number {
 // etiket. v20 laat de Botty's zelf goed zorgen (lopen in echte tijd, kloppende stofwisseling,
 // een routine met afstand, verzadiging, combineren, vooruitzien, avondronde en noodreflex),
 // maakt de verzorger een vangnet en laat ze oud worden door erfelijk, functioneel verval.
-const ZELFZORG_VLAG = (Deno.env.get("ZELFZORG") ?? "uit") === "aan";   // bij import gelezen (zoals SPEL_MOTOR)
+const ZELFZORG_VLAG = (Deno.env.get("ZELFZORG") ?? "aan") === "aan";   // bij import gelezen; aan op besluit van de eigenaar (fo §9)
 function zelfzorgAan(): boolean { return ZELFZORG_VLAG; }
 const ZZ_VERVAL      = Number(Deno.env.get("SIM_ZZ_VERVAL") ?? 0.25);    // stofwisseling ×
 const ZZ_TEMPO       = Number(Deno.env.get("SIM_ZZ_TEMPO") ?? 14);      // inname per tick bij een object

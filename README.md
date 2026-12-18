@@ -15,7 +15,7 @@ efficiency. Diversity dies out. Welcome to the Singularity. 🧬
 
 The simulation runs day and night in the cloud, even when nobody is watching.
 
-## 🌍 The Construct — v19 "Survival"
+## 🌍 The Construct — v20 "Self-care"
 
 The centrepiece is **[`construct.html`](construct.html)**: a side view of the
 classroom in the forest where the Bottys roam live. What lives under the hood:
@@ -61,6 +61,11 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   Gompertz lifespan, a night nest hatches at dawn, and a small hive attracts wanderers from the
   forest (rescue effect). Tested over 60 simulated nights: the nightly minimum varies (2–9,
   mean 5.5) and the safety net was never needed.
+  **v20 "Self-care"** *(see [`docs/fo-zelfzorg.md`](docs/fo-zelfzorg.md))*: the Bottys now
+  keep themselves alive (they walk in real time, follow a calibrated metabolism and an
+  allostatic self-care routine), the AI caretaker is only a safety net below 20, and they grow
+  old by heritable, functional decline until they die of old age. Caretaker share 93 % → 1 %;
+  switched on by choice, though the lifespan-heritability criterion was narrowly missed.
   All tests run in a headless simulation of the real tick (`tests/sim/`).
 - **Sex sprites & gait** — male and female Bottys through all five life stages, with a
   real walk animation and a lying-down sleep pose.
