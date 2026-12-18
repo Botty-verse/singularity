@@ -1,6 +1,6 @@
 # FO Zelfzorg en veroudering (v20): goed voor jezelf zorgen, sterven van ouderdom
 
-Status: gebouwd achter vlag `ZELFZORG` (standaard `uit`); toets vooraf vastgelegd (§5), parameters bevroren (§5.1).
+Status: aan sinds 18 december 2026 op besluit van de eigenaar, ondanks Z5 (§9).
 
 Doel van de eigenaar: Botty's zorgen goed voor zichzelf en sterven niet meer van
 uitputting. Wel worden ze oud door genetisch verval, en daaraan mogen ze overlijden.
@@ -213,3 +213,14 @@ Het hoofdresultaat staat los daarvan: de Botty's zorgen nu echt voor zichzelf. D
 zorgafhankelijkheid zakt van 93 % naar 1 %. Zonder verzorger gaat de tijd met een bar
 onder 12 van 66 % naar 0,2 %. Er wordt 44 % meer geleerd, en wie sterft, sterft van
 ouderdom.
+
+## 9. Besluit van de eigenaar (18 december 2026)
+
+De eigenaar kiest ervoor v20 aan te zetten: "Zet v20 aan". De kern werkt: de Botty's
+zorgen zelf voor zich (zorgafhankelijkheid 93 % → 1 %), en wie sterft, sterft van
+ouderdom.
+
+Z5 blijft een open punt. De erfelijkheidsmaat is vertekend door een gedeelde omgeving en
+door het bestaande gen `agingSpeed`. Een zuiverdere maat volgt later: levensduur in
+leeftijdseenheden, gecorrigeerd voor het geboorte-uur. Daarna kan de aanleg (nu
+`ZZ_AANLEG_SD` 385) kleiner worden.
