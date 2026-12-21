@@ -332,7 +332,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 18 — Underwater language: beneath the words you see, the Bottys speak their own evolving language; frequent words wear down until they are short" data-nl-title="Versie 18 — Onderwatertaal: onder de woorden die je ziet spreken de Botty's hun eigen, evoluerende taal; vaak gebruikte woorden slijten in tot ze kort zijn"><span class="t en">⬡ v18 · Underwater language</span><span class="t nl">⬡ v18 · Onderwatertaal</span></span></h1>
+  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 20 — Self-care: the Bottys look after themselves (the AI caretaker is only a safety net) and grow old — slower, frailer — until they die of old age" data-nl-title="Versie 20 — Zelfzorg: de Botty's zorgen zelf voor zich (de AI-verzorger is alleen nog een vangnet) en worden oud — trager, brozer — tot ze van ouderdom sterven"><span class="t en">⬡ v20 · Self-care</span><span class="t nl">⬡ v20 · Zelfzorg</span></span></h1>
   <p class="ondertitel t en">The pupils have just left; the forest looks in through the windows. The Bottys
     have the classroom to themselves. They <strong>fend for themselves</strong>: curiously they <strong>scout</strong> (🔎)
     for an object, they <strong>smell</strong> (👃) and <strong>see</strong> (👁️) it, and by doing they learn what relieves their
@@ -2517,7 +2517,9 @@
     var en = lang() === "en";
     var fase = LOG_FASE[lang()];
     switch(it.soort){
-      case "ei":     return "🥚 " + (en ? it.a + " & " + it.b + " laid an egg" : it.a + " & " + it.b + " legden een ei");
+      case "ei":     return it.nacht ? "🌙 " + (en ? it.a + " & " + it.b + " laid an egg in the night nest — it hatches at dawn" : it.a + " & " + it.b + " legden een ei in het nachtnest — het komt bij zonsopgang uit")
+                       : "🥚 " + (en ? it.a + " & " + it.b + " laid an egg" : it.a + " & " + it.b + " legden een ei");
+      case "zwerver": return "🚪 " + it.naam + (en ? " wandered in from the forest through the open door" : " kwam uit het bos door de open deur binnen");
       case "geb":    return "🐣 " + it.naam + (en ? " was born" : " is geboren")
                        + (it.a ? (en ? " — child of " : " — kind van ") + it.a + " & " + it.b : (it.immigrant ? (en ? " — an immigrant" : " — een immigrant") : ""))
                        + (it.gen ? " · gen " + it.gen : "");
@@ -2558,17 +2560,17 @@
   // Snapshot-diff. De eerste aanroep legt alleen de beginstand vast.
   function logVergelijk(lijst, eis){
     var nu = { bottys:{}, eieren:{} };
-    (lijst || []).forEach(function(b){ if(b && b.bid) nu.bottys[b.bid] = { naam:b.naam, ziek:!!b.ziek, stage:b.stage }; });
-    (eis || []).forEach(function(e){ if(e && e.id) nu.eieren[e.id] = { a:e.ouderA, b:e.ouderB }; });
+    (lijst || []).forEach(function(b){ if(b && b.bid) nu.bottys[b.bid] = { naam:b.naam, ziek:!!b.ziek, stage:b.stage, zwerver:!!b.zwerver }; });
+    (eis || []).forEach(function(e){ if(e && e.id) nu.eieren[e.id] = { a:e.ouderA, b:e.ouderB, nacht:!!e.nacht }; });
     var v = logVorig; logVorig = nu;
     if(!v) { renderLog(); return; }
     var t = Date.now(), veranderd = false;
     Object.keys(nu.eieren).forEach(function(id){
-      if(!v.eieren[id]){ logVoeg({ k:"ei:"+id, t:t, soort:"ei", a:nu.eieren[id].a, b:nu.eieren[id].b }, true); veranderd = true; }
+      if(!v.eieren[id]){ logVoeg({ k:"ei:"+id, t:t, soort:"ei", a:nu.eieren[id].a, b:nu.eieren[id].b, nacht:nu.eieren[id].nacht }, true); veranderd = true; }
     });
     Object.keys(nu.bottys).forEach(function(bid){
       var n = nu.bottys[bid], o = v.bottys[bid];
-      if(!o){ logVoeg({ k:"geb:"+bid, t:t, soort:"geb", bid:bid, naam:n.naam }, true); veranderd = true; return; }
+      if(!o){ logVoeg({ k:"geb:"+bid, t:t, soort:n.zwerver ? "zwerver" : "geb", bid:bid, naam:n.naam }, true); veranderd = true; return; }
       if(n.ziek !== o.ziek){ logVoeg({ k:(n.ziek?"ziek:":"beter:")+bid+":"+t, t:t, soort:n.ziek?"ziek":"beter", bid:bid, naam:n.naam }, true); veranderd = true; }
       if(n.stage && o.stage && n.stage !== o.stage){ logVoeg({ k:"fase:"+bid+":"+n.stage, t:t, soort:"fase", bid:bid, naam:n.naam, stage:n.stage }, true); veranderd = true; }
     });
