@@ -1547,6 +1547,10 @@ const VERVAL_DUUR      = 3000;     // zoveel eenheden vóór het einde begint de
 const NOODNET          = 2;        // onzichtbaar vangnet: onder deze grootte sterft niemand
 const NACHT_NEST_FACTOR = 0.5;     // 's nachts legt een paar half zo vaak een ei (in het nest)
 const ZWERVER_LEEFTIJD = 1500;     // een zwerver arriveert als jonge volwassene
+// v21.1: kansen per verstreken tijd, niet per verzoek. Zonder kijkers komt er maar eens per
+// 120 s een verzoek; toen stierf de hive bijna uit (fo-overleven §8). RITME=uit = oud gedrag.
+const RITME_VLAG = (Deno.env.get("RITME") ?? "aan") === "aan";   // aan na de toets
+const KWEEK_IJK = 30;              // kweekKans geldt per 30 s, het ritme waarop v19/v20 getoetst zijn
 const OV_STAT: Record<string, number> = {};   // tellers (ia_bucket.overleven.stat)
 function ovTel(k: string, n = 1) { OV_STAT[k] = (OV_STAT[k] || 0) + n; }
 // Gompertz: S(t) = exp(-(a/β)(e^{βt}-1)) met β = 1/schaal, a = β·e^{-βM}. Getrokken onder
@@ -3820,7 +3824,7 @@ Deno.serve(async (req) => {
       const groeitOp = bottys.some((b: any) => { const st = huidigeStage(b); return !b.bezigEi && st !== "elder" && st !== "sage"; });
       let wachtMin = popLevend <= 2 ? 2 : popLevend === 3 ? 8 : popLevend === 4 ? 20 : popLevend === 5 ? 45 : 0;
       if (nRijp < 2 && !groeitOp && popLevend < DOEL_POP) wachtMin = wachtMin ? Math.min(wachtMin, 15) : 15;
-      if (wachtMin && bottys.length < MAX_POP && Math.random() < 1 / (wachtMin * 60)) {
+      if (wachtMin && bottys.length < MAX_POP && Math.random() < (RITME_VLAG ? 1 - Math.exp(-gemist / (wachtMin * 60)) : 1 / (wachtMin * 60))) {
         const gen = Math.max(1, ...bottys.map((b: any) => b.generatie ?? 1));
         const z = maakImmigrant(bottys.map((b: any) => b.naam), gen);
         await benoem(z, null, null, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
@@ -3846,7 +3850,8 @@ Deno.serve(async (req) => {
 
     // 's nachts wordt er niet gekweekt — behalve (v19) in het avondnest: het ei komt pas bij zonsopgang uit
     const nestNacht = NACHT && overlevenAan();
-    if ((!NACHT || nestNacht) && Math.random() < kweekKans * (nestNacht ? NACHT_NEST_FACTOR : 1)) {
+    const kweekP = kweekKans * (nestNacht ? NACHT_NEST_FACTOR : 1);
+    if ((!NACHT || nestNacht) && Math.random() < (RITME_VLAG ? 1 - Math.pow(1 - kweekP, gemist / KWEEK_IJK) : kweekP)) {
       const kandidaten = bottys.filter(rijp);
       if (kandidaten.length >= 2) {
         // Slimme partnerkeuze: kies het paar dat fit, genetisch divers én slim is.
