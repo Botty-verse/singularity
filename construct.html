@@ -332,7 +332,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 20 — Self-care: the Bottys look after themselves (the AI caretaker is only a safety net) and grow old — slower, frailer — until they die of old age" data-nl-title="Versie 20 — Zelfzorg: de Botty's zorgen zelf voor zich (de AI-verzorger is alleen nog een vangnet) en worden oud — trager, brozer — tot ze van ouderdom sterven"><span class="t en">⬡ v20 · Self-care</span><span class="t nl">⬡ v20 · Zelfzorg</span></span></h1>
+  <h1><span class="t en">🏫 The classroom</span><span class="t nl">🏫 Het klaslokaal</span> <span class="versie" title="Version 21 — The open question: old Bottys leave a letter in the tree, and whoever comes after them goes to find the answer" data-nl-title="Versie 21 — De open vraag: oude Botty's laten een brief achter in de boom, en wie na hen komt zoekt het antwoord"><span class="t en">⬡ v21 · The open question</span><span class="t nl">⬡ v21 · De open vraag</span></span></h1>
   <p class="ondertitel t en">The pupils have just left; the forest looks in through the windows. The Bottys
     have the classroom to themselves. They <strong>fend for themselves</strong>: curiously they <strong>scout</strong> (🔎)
     for an object, they <strong>smell</strong> (👃) and <strong>see</strong> (👁️) it, and by doing they learn what relieves their
@@ -427,6 +427,8 @@
         <circle cx="1185" cy="92" r="26" fill="#f3ecd2" opacity="0.9"/><circle cx="1175" cy="84" r="21" fill="#152246" opacity="0.6"/>
         <g fill="#fff"><circle cx="300" cy="70" r="1.6" opacity="0.85"/><circle cx="620" cy="48" r="1.3" opacity="0.7"/><circle cx="900" cy="96" r="1.8" opacity="0.8"/><circle cx="1360" cy="62" r="1.4" opacity="0.75"/><circle cx="150" cy="110" r="1.2" opacity="0.6"/></g>
       </g>
+      <!-- ✉️ v21: de brieven in de boom (JS); boven de nachtlaag, zodat open vragen ook in het donker licht geven -->
+      <a id="brieflaag" href="brieven.html" aria-label="Letters in the tree"></a>
       <!-- Stemmings-vignette van de geselecteerde Botty (valentie kleurt de waarneming) -->
       <g id="stemmingslaag" pointer-events="none">
         <rect id="mood-koel" x="0" y="0" width="1500" height="844" fill="url(#moodKoel)" opacity="0" style="mix-blend-mode:multiply;transition:opacity 1.4s ease"/>
@@ -622,6 +624,7 @@
   <a href="onderzoek.html" data-nl="📚 Onderzoek">📚 Research</a>
   <a href="hivenet.html" data-nl="📌 Hivenet">📌 Hivenet</a>
   <a href="onderwater.html" data-nl="🫧 Onderwatertaal">🫧 Underwater language</a>
+  <a href="brieven.html" data-nl="✉️ De open vraag">✉️ The open question</a>
   <a href="genoom.html" data-nl="🗺️ Genoom-kaart">🗺️ Genome map</a>
   <a href="kaarten.html" data-nl="🃏 Verzamelkaarten">🃏 Collectible cards</a>
   <a href="verhaal.html" data-nl="📖 Verhalen uit de hive">📖 Tales of the Hive</a>
@@ -699,9 +702,10 @@
   var ZICHT_STRAAL = 250;   // zichtbereik — alleen in de kijkrichting
   var VLOER_STRAF  = 300;   // reuk verzwakt fors tussen de twee vloeren
   var SVGNS = "http://www.w3.org/2000/svg";
-  var DOEL_KLEUR = { gezelschap:"#7fe0b0", herstellen:"#f6c75a", bijkomen:"#f6c75a", voortplanting:"#ff9ec9", nieuwsgierig:"#e6c06a", zelfzorg:"#5ec6ff", slapen:"#9db7ff", dwalen:"#c9b98a", spiegelen:"#bfe6ff" };
+  var DOEL_KLEUR = { gezelschap:"#7fe0b0", herstellen:"#f6c75a", bijkomen:"#f6c75a", voortplanting:"#ff9ec9", nieuwsgierig:"#e6c06a", zelfzorg:"#5ec6ff", slapen:"#9db7ff", dwalen:"#c9b98a", spiegelen:"#bfe6ff", brief:"#ffe6a8" };
   // v11 "De Spiegel" — wereld-plek van de spiegel (kamer, niveau 1) + het middelpunt
   // waar een Botty ervoor gaat staan.
+  var BRIEFBOOM = { x:470 };   // v21: de grote boom in de tuin, waar de brieven hangen
   var SPIEGEL = { x:572, y:470, w:60, h:118, cx:602 };
 
   // ── Dag & nacht op Nederlandse kloktijd (zelfde regel als de edge function) ──
@@ -890,6 +894,7 @@
     if(nieuweBottys) logVergelijk(bottys, eieren);
     if(nieuweBottys) { try { hardopStemmen(); } catch(e){ console.warn("hardop-stem:", e); } }
     if(nieuweBottys) { try { wandplaatLezen(); } catch(e){ console.warn("wandplaat:", e); } }
+    if(nieuweBottys) { try { briefBellen(); } catch(e){ console.warn("brieven:", e); } }
     if(nieuweBottys) { try { onderwaterBellen(); } catch(e){ console.warn("onderwater:", e); } }
     var en = lang()==="en";
     document.getElementById("st-links").textContent = (nacht ? (en?"🌙 The hive sleeps · ":"🌙 De hive slaapt · ") : "🏫 ")
@@ -1152,6 +1157,14 @@
       // v17: naar het prikbord (het Hivenet)
       var pb = OBJECTEN.filter(function(z){ return z.id==="prikbord"; })[0];
       if(pb){ var rp = naarBron(nd, pb, lane*70); niv = rp.niv; x = rp.x; }
+    } else if(soort==="brief" && b.doel){
+      // v21: naar de boom, de zon, een object of een vriend
+      var wat = b.doel.wat, bo = OBJECTEN.filter(function(z){ return z.id===b.doel.obj; })[0];
+      var bv = wat==="vriend" && bottys.filter(function(o){ return o.bid===b.doel.bid; })[0], bvn = bv && nodes[bv.naam];
+      if(wat==="ding" && bo){ var rb = naarBron(nd, bo, lane*100); niv = rb.niv; x = rb.x; }
+      else if(bvn){ niv = bvn.niveau; x = bvn.render.x + (lane<0?-1:1)*(50 + Math.abs(lane)*70); }
+      else if(wat==="zon"){ niv = 0; x = 1300 + lane*120; }
+      else { niv = 0; x = BRIEFBOOM.x + lane*150; }
     } else if(soort==="spiegelen"){
       niv = 1; x = SPIEGEL.cx + lane*36;   // vóór de spiegel gaan staan
     } else if(soort==="bijkomen" || soort==="herstellen" || soort==="slapen"){
@@ -1252,7 +1265,7 @@
       var r = nd.render;
       var was = r.x;
       // Serverdoel gewisseld? Dan meteen een nieuwe koers.
-      var doelKey = b.doel ? (b.doel.soort + ":" + (b.doel.obj||b.doel.poi||"") + ":" + (b.doel.naar||"")) : "";
+      var doelKey = b.doel ? (b.doel.soort + ":" + (b.doel.obj||b.doel.poi||"") + ":" + (b.doel.naar||"") + ":" + (b.doel.wat||"") + (b.doel.bid||"")) : "";
       if(doelKey !== nd.doelKey){ nd.doelKey = doelKey; nieuwDoel(nd, b); nd.pauze = 0; }
 
       var inSlaap = b.doel && b.doel.soort === "slapen";
@@ -2187,6 +2200,43 @@
       if(!nieuw || Date.now() - u.t > 20000 || Date.now() - owLaatsteBel < 2500) return;   // niet te druk
       owLaatsteBel = Date.now();
       zeg(nodes[b.naam], "🫧 " + String(u.v || "").slice(0, 18) + (u.ok ? "" : " ?"), "praat");
+    });
+  }
+
+  // ── v21 De open vraag: brieven in de boom ──
+  // Eén lampje per brief: open = licht, dicht (de schrijver leeft nog) = dof. De tabel
+  // brieven is het archief; we lezen alleen wat er nu in de boom hangt.
+  var BRIEF_PLEK = [[352,168],[596,150],[448,112],[300,226],[540,226],[402,214],[640,212],[498,170],[330,112],[572,96],[262,170]];
+  var briefGezien = {}, briefOpgehaald = 0;
+  function laadBrieven(){
+    if(!window.BottyDB || Date.now() - briefOpgehaald < 8000) return;
+    briefOpgehaald = Date.now();
+    BottyDB.select("brieven", { select:"id,status,schrijver", order:"geschreven.desc", limit:40 }).then(function(r){
+      var laag = document.getElementById("brieflaag"), en = lang()==="en";
+      var boom = r.filter(function(l){ return l.status==="open" || l.status==="dicht"; }).slice(0, BRIEF_PLEK.length), n = boom.filter(function(l){ return l.status==="open"; }).length;
+      laag.setAttribute("aria-label", en ? n + " open questions in the tree" : n + " open vragen in de boom");
+      laag.innerHTML = '<title>' + esc(en ? (n===1 ? "1 open question in the tree" : n + " open questions in the tree") : (n===1 ? "1 open vraag in de boom" : n + " open vragen in de boom")) + '</title>'
+        + boom.reverse().map(function(l, k){ var p = BRIEF_PLEK[k], o = l.status==="open";
+          return '<g transform="translate('+p[0]+','+p[1]+') scale(1.6)"><circle r="22" fill="transparent"/><line y1="-26" y2="-6" stroke="#3a2c1e" stroke-width="1.5"/>'
+            + (o ? '<circle r="26" fill="url(#zonGloed)" class="broed"/>' : '')
+            + '<rect x="-10" y="-7" width="20" height="14" rx="1.5" fill="'+(o?"#fff6dc":"#cfc7ae")+'" stroke="#4a3216" stroke-width="1.2"/><path d="M-10,-7 L0,2 L10,-7" fill="none" stroke="'+(o?"#b8782a":"#6f6a5c")+'" stroke-width="1.3"/></g>'; }).join("");
+    }).catch(function(){ /* zonder archief gewoon geen lampjes */ });
+  }
+  setTimeout(laadBrieven, 1500); setInterval(function(){ if(!document.hidden) laadBrieven(); }, 60000);
+  function briefBellen(){
+    var en = lang()==="en";
+    bottys.forEach(function(b){
+      var g = b.briefNu; if(!g || !nodes[b.naam]) return;
+      var k = b.bid + g.wat; if(briefGezien[b.naam] === k) return;
+      var nieuw = briefGezien[b.naam] !== undefined || Date.now() - g.t < 12000;
+      briefGezien[b.naam] = k;
+      if(!nieuw || Date.now() - g.t > 30000) return;
+      var t = g.wat==="schrijven" ? (en ? "✉️ for later…" : "✉️ voor later…")
+        : g.wat==="gelezen" ? (en ? "💌 a question from " : "💌 een vraag van ") + g.van
+        : g.wat==="antwoord" ? (en ? "💡 I found out!" : "💡 ik weet het!")
+        : g.wat==="zon" ? (en ? "☀️ is this warm?" : "☀️ is dit warm?") : null;
+      if(t) zeg(nodes[b.naam], t, "blij");
+      if(g.wat==="gelezen" || g.wat==="antwoord" || g.wat==="schrijven") laadBrieven();
     });
   }
 

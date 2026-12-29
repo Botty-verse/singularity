@@ -116,3 +116,5 @@ console.log(JSON.stringify({ seed, arm, leeg, beweringen, fouten: fouten.slice(0
   bars: barSom / Math.max(1, n), uitputting: uitp / Math.max(1, dood), dood, dag_gem: dagSom / Math.max(1, dagN), nacht_min: nachten,
   geboorten: sim.geboorten.length - g0, brieftijd: brieftijd / Math.max(1, wakker), objecten: versch.length ? versch.reduce((a, b) => a + b, 0) / versch.length : null }));
 if (Deno.env.get("TOON")) for (const l of alle.slice(-Number(Deno.env.get("TOON")))) console.error(JSON.stringify(l));
+
+if (Deno.env.get("DUMP")) await Deno.writeTextFile(Deno.env.get("DUMP")!, JSON.stringify([...sim.brieven.values()]));
