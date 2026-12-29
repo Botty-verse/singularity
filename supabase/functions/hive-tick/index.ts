@@ -1549,7 +1549,7 @@ const NACHT_NEST_FACTOR = 0.5;     // 's nachts legt een paar half zo vaak een e
 const ZWERVER_LEEFTIJD = 1500;     // een zwerver arriveert als jonge volwassene
 // v21.1: kansen per verstreken tijd, niet per verzoek. Zonder kijkers komt er maar eens per
 // 120 s een verzoek; toen stierf de hive bijna uit (fo-overleven §8). RITME=uit = oud gedrag.
-const RITME_VLAG = (Deno.env.get("RITME") ?? "uit") === "aan";
+const RITME_VLAG = (Deno.env.get("RITME") ?? "aan") === "aan";   // aan na de toets
 const KWEEK_IJK = 30;              // kweekKans geldt per 30 s, het ritme waarop v19/v20 getoetst zijn
 const OV_STAT: Record<string, number> = {};   // tellers (ia_bucket.overleven.stat)
 function ovTel(k: string, n = 1) { OV_STAT[k] = (OV_STAT[k] || 0) + n; }

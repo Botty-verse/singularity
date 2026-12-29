@@ -137,3 +137,19 @@ Vooraf vastgelegd, 20 verse seeds (401–420), 1 dag opwarmen + 3 etmalen:
 | R3 | dagpopulatie bij 120 s verschilt van die bij 30 s, beide met reparatie | ≤ 1,5 |
 | R4 | nooit meer dan 12 Botty's gemiddeld overdag; bars bij 120 s t.o.v. zonder reparatie | ≥ −3 |
 | R5 | geen uitsterven; uitputting ≤ 2 % van de sterfgevallen | alle |
+
+**Uitslag: 5 van de 5 gehaald.**
+
+| | 120 s, zonder | 120 s, met | 30 s, met |
+|---|---|---|---|
+| Botty's overdag | 4,9 | 8,5 | 8,7 |
+| nachtminimum (gemiddeld) | 3,0 | 5,5 | 5,8 |
+| nachten met minimum 2 | 55 % | 0 % | 0 % |
+| minuten door het vangnet gerekt leven, per run | 1.309 | 0 | 0 |
+| gemiddelde bar | 71,5 | 72,2 | 83,0 |
+| aandeel van de AI-verzorger | 23 % | 18 % | 1,2 % |
+
+Hoogste daggemiddelde 10,2; geen uitsterven; uitputting 0 %. Eén losse run op 10 s (veel kijkers, 33 uur) gaf 8,9 Botty's.
+
+**Blijft open:** bars en verzorgersaandeel hangen nog wel van het ritme af. Een Botty kiest maar één keer per verzoek een
+nieuw doel, dus zonder kijkers doet ze minder zelf. Het v20-cijfer van 1,2 % (fo-zelfzorg §8) geldt alleen bij 30 s.

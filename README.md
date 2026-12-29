@@ -66,6 +66,11 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   allostatic self-care routine), the AI caretaker is only a safety net below 20, and they grow
   old by heritable, functional decline until they die of old age. Caretaker share 93 % → 1 %;
   switched on by choice, though the lifespan-heritability criterion was narrowly missed.
+  *Correction (v21.1):* the v19 and v20 tests ran at one request per 30 s, while the live clock
+  runs every 120 s when nobody watches. Egg and wanderer chances were drawn per request, so the
+  live hive often shrank to two. They now follow elapsed time (nightly mean 3.0 → 5.5, safety net
+  no longer needed in the test). The caretaker still supplies about 18 % of care at that rhythm,
+  not the 1 % measured at 30 s.
   **v21 "The open question"** *(see [`docs/fo-brieven.md`](docs/fo-brieven.md))*: old Bottys
   hang a letter in the tree; it opens once they are gone and ends with something they never found
   out. A later Botty carries the question, really goes to look, and writes down what she measured;
