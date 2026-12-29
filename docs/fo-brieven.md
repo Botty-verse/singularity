@@ -28,7 +28,9 @@ een brief in. Eén per leven. Niet iedereen komt eraan toe.
 **Opengaan.** De brief gaat pas open als de schrijver er niet meer is.
 
 **Lezen en dragen.** Een jongere Botty met ruimte in haar leven leest een open brief. Vanaf dat moment
-draagt ze de vraag.
+draagt ze de vraag. Een brief is voor wie er nog niet was toen hij geschreven werd. Alleen de vraag naar een
+vriend mag iedereen oppakken: die kan niet wachten. *(Toegevoegd na proefrun 1: zonder deze regel was elke
+vraag binnen anderhalve minuut beantwoord door wie toevallig al naast de boom stond.)*
 
 **Uitzoeken.** Ze gaat eropaf en doet het echt. Het antwoord is een meting, geen verzinsel, en komt onder
 de brief te staan.

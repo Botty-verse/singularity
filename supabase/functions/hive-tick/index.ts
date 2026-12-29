@@ -1595,6 +1595,259 @@ function levensAanleg(b: any): number {
 function zzFrail(b: any): number { return zelfzorgAan() ? senescence(b) : 0; }
 let ZZ_STAP_F = 1;   // per fase gezet: 1 in de actieve tick, ZZ_INHAAL_STAP in inhaal-ticks
 
+// ─── v21 "De open vraag" (docs/fo-brieven.md) ────────────────────────────────────
+// De hive geeft antwoorden door (genen, instinct, woorden, Hivenet). Dit geeft vragen door.
+// Een oude Botty hangt een brief in de boom; hij gaat open als zij er niet meer is; een
+// jongere draagt de vraag en zoekt het echt uit. Elke bewering komt uit b.brf: wat ze
+// werkelijk meemaakte. Weet de code iets niet zeker, dan staat het niet in de brief.
+const BRIEVEN_VLAG = (Deno.env.get("BRIEVEN") ?? "uit") === "aan";
+function brievenAan(): boolean { return BRIEVEN_VLAG; }
+const BOOM = { x: 330, y: 330 };        // de grote boom in de tuin
+const ZONPLEK = { x: 760, y: 330 };     // waar de zon in de tuin valt
+const BR_OUD      = 0.7;                // senescentie waarbij ze gaat schrijven
+const BR_JONG     = 0.3;                // daarboven begint ze niet meer aan andermans vraag
+const BR_MAX_OPEN = 10;                 // onbeantwoorde brieven in de boom (plus die van Claude)
+const BR_BAR      = 35;                 // eigen lichaam gaat voor
+const BR_PAUZE_MS = 12 * 60_000;        // rust tussen twee gelezen brieven
+const BR_BEWAAR   = 12;                 // afgesloten brieven die nog even in de staat blijven
+const BR_TIKKEN: Record<string, number> = { schrijven: 8, lezen: 5, ding: 3, vriend: 3, zon: 20 };
+const BR_STAT: Record<string, number> = {};
+let BRIEVEN: any[] = [];                // lopende + net afgesloten brieven (ia_bucket.brieven.lijst)
+const BR_GEBORGEN = new Map<string, number>();   // id → versie die al in het archief staat (per isolate)
+function brTel(k: string, n = 1) { BR_STAT[k] = (BR_STAT[k] || 0) + n; }
+function brRaak(l: any) { l.v = (l.v || 0) + 1; }
+const brLopend = (l: any) => l.status === "dicht" || l.status === "open";
+function brVers(sinds?: number) { return { echt: true, s: sinds, n: {} as Record<string, number>, kind: 0 }; }
+// Bijhouden wat ze echt meemaakte. Draait ook met de vlag uit: goedkoop, en de toets meet het.
+function brGebruikt(b: any, objId: string) { if (b.brf) { b.brf.n = b.brf.n || {}; b.brf.n[objId] = (b.brf.n[objId] || 0) + 1; } }
+function brBijhouden(bottys: any[], nu: number) {
+  for (const b of bottys) {
+    if (!b.brf) b.brf = { echt: false, s: nu, n: {}, kind: 0 };   // leefde al vóór v21: beweert niets over "nooit"
+    if (typeof b.brf.s !== "number") b.brf.s = b.geboren ?? nu;
+    if (NACHT) b.brf.nacht = true; else if (b.brf.nacht) b.brf.ochtend = true;
+  }
+}
+// De eerste brief. De tekst staat in brieven.html; hier alleen de vraag en de metingen.
+function brClaude(nu: number) {
+  return { id: "claude", schrijver: "Claude", bid: null, status: "altijd", geschreven: nu, geopend: nu,
+    vraag: { soort: "zon" }, levens: [], drager: null, metingen: [], aantal: 0, v: 1 };
+}
+// Alleen zelfbedachte woorden (lettergrepen van de Botty's), geen door mensen geleerde woorden.
+function brWoord(b: any, objId: string): string | null {
+  const w = b.lexicon?.[objId];
+  return typeof w === "string" && /^([kmtsnrlpvhbdgz][aeiou]){1,3}$/.test(w) ? w : null;
+}
+function brFeiten(b: any, bottys: any[], nu: number): any {
+  const f: any = {};
+  if (b.brf?.echt) {
+    f.min = Math.max(1, Math.round((nu - b.brf.s) / 60000));
+    f.sinds = b.zwerver || b.immigrant ? "aankomst" : "geboorte";
+    f.kind = b.brf.kind || 0;
+    if (b.brf.ochtend) f.nacht = true;
+    const m = Object.entries(b.brf.n || {}).sort((p: any, q: any) => q[1] - p[1])[0] as any;
+    if (m) { f.meest = m[0]; const w = brWoord(b, m[0]); if (w) f.woord = w; }
+  }
+  const v = brVriend(b, bottys); if (v) f.vriend = { naam: v.naam, bid: v.bid };
+  if (b.brf?.droeg) f.droeg = b.brf.droeg;
+  return f;
+}
+function brVriend(b: any, bottys: any[]): any {
+  const ids = Object.keys(b.relaties || {}).sort((p, q) => b.relaties[q] - b.relaties[p]);
+  for (const id of ids) { const v = bottys.find(x => x.bid === id && x !== b && !x.bezigEi); if (v) return v; }
+  return null;
+}
+function brKiesVraag(b: any, bottys: any[]): any {
+  const bezet = (t: (v: any) => boolean) => BRIEVEN.some(l => brLopend(l) && t(l.vraag));
+  const opties: { w: number; v: any }[] = [];
+  if (b.brf?.echt) {
+    const nooit = OBJECTEN.filter(o => !b.brf.n?.[o.id] && !bezet(v => v.soort === "ding" && v.obj === o.id));
+    if (nooit.length) opties.push({ w: 4, v: { soort: "ding", obj: kies(nooit).id } });
+    if (!b.brf.nacht && !NACHT && !b.zwerver && !b.immigrant && !bezet(v => v.soort === "licht")) opties.push({ w: 4, v: { soort: "licht" } });
+  }
+  const vr = brVriend(b, bottys);
+  if (vr && !bezet(v => v.soort === "vriend" && v.bid === vr.bid)) opties.push({ w: 3, v: { soort: "vriend", bid: vr.bid, naam: vr.naam } });
+  let r = Math.random() * opties.reduce((n, o) => n + o.w, 0);
+  for (const o of opties) { r -= o.w; if (r <= 0) return o.v; }
+  return opties[0]?.v ?? null;
+}
+// Een brief is voor wie er nog niet was toen hij geschreven werd. Alleen de vraag naar een
+// vriend mag iedereen oppakken: die kan niet wachten tot er iemand geboren is.
+function brLeesbaar(b: any): any {
+  const vrij = BRIEVEN.filter(l => l.status === "open" && !l.drager && (l.vraag.soort === "vriend" || (b.brf?.echt && b.brf.s > l.geschreven))).sort((p, q) => (p.geopend ?? 0) - (q.geopend ?? 0))[0] ?? null;
+  const claude = b.brf?.zon ? null : BRIEVEN.find(l => l.status === "altijd") ?? null;
+  return vrij && claude ? ((b.bid || "").charCodeAt(0) % 5 === 0 ? claude : vrij) : vrij ?? claude;
+}
+// Kandidaat voor het podium. Eigen lichaam gaat voor; ziek en nacht zijn al eerder afgehandeld.
+function brKandidaat(b: any, anderen: any[], minBar: number, overF: number, gevoelF: number, T: any): any {
+  if (minBar < BR_BAR || !b.pos) return null;
+  const sen = senescence(b);
+  const k = (doel: any, sal: number, val: number) => ({ doel: { soort: "brief", n: 0, ...doel }, focus: doel.tekst, bron: "dwaling", sal, val });
+  if (!b.geschreven && sen >= BR_OUD && BRIEVEN.filter(l => brLopend(l)).length < BR_MAX_OPEN)
+    return k({ wat: "schrijven", px: BOOM.x, py: BOOM.y, tekst: "een brief in de boom hangen" }, 70, 0.4);
+  const q = b.vraag;
+  if (q) {
+    if (q.soort === "licht") return null;   // die vraag lost de avond op
+    if (q.soort === "zon") return k({ wat: "zon", px: ZONPLEK.x, py: ZONPLEK.y, tekst: "voelen hoe het in de zon is" }, 48, 0.5);
+    if (q.soort === "vriend") {
+      const v = anderen.find(x => x.bid === q.bid && !x.bezigEi); if (!v) return null;
+      plekVan(v); return k({ wat: "vriend", bid: q.bid, px: v.pos.x, py: v.pos.y, tekst: "kijken hoe het met " + v.naam + " gaat" }, 48, 0.4);
+    }
+    const o = OBJECTEN.find(x => x.id === q.obj);
+    if (!o || simKapot(o.id) || (o.stat && (b[o.stat] ?? 50) > 92)) return null;   // nu valt er niets te merken
+    return k({ wat: "ding", obj: o.id, px: o.x, py: o.y, tekst: "uitzoeken wat " + o.kort + " doet" }, 48, 0.5);
+  }
+  if (sen < BR_JONG && huidigeStage(b) !== "born" && minBar > 50 && Date.now() - (b.briefT ?? 0) > BR_PAUZE_MS && brLeesbaar(b))
+    return k({ wat: "lezen", px: BOOM.x, py: BOOM.y, tekst: "een brief lezen bij de boom" }, (20 + 34 * T.nieuwsgierig) * Math.max(0.4, overF) * gevoelF, 0.5);
+  return null;
+}
+function brSluit(l: any, status: string, antwoord: any, nu: number) {
+  l.status = status; l.antwoord = antwoord; l.beantwoord = nu; l.drager = null; brRaak(l); brTel(status);
+}
+function brKlaar(b: any, l: any, uit: string, nu: number) {
+  if (l) b.brf.droeg = { van: l.schrijver, soort: l.vraag.soort, uit, ...(l.vraag.obj ? { obj: l.vraag.obj } : {}), ...(l.vraag.naam ? { naam: l.vraag.naam } : {}) };
+  delete b.vraag; b.briefT = nu;
+}
+// Schrijven, lezen en uitzoeken. Draait in de actieve tick en in inhaal-ticks (events = null).
+function brievenRonde(bottys: any[], events: any[] | null) {
+  const nu = Date.now();
+  for (const b of bottys) {
+    const d = b.doel;
+    if (b.bezigEi || !b.pos || !d || d.soort !== "brief") continue;
+    if (d.wat === "vriend") { const v = bottys.find(x => x.bid === d.bid); if (!v) { b.doel = null; continue; } plekVan(v); d.px = v.pos.x; d.py = v.pos.y; }
+    if (afstand2(b.pos, { x: d.px, y: d.py }) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
+    d.n = (d.n || 0) + 1;
+    b.briefNu = { t: nu, wat: d.wat };
+    if (d.wat === "schrijven") {
+      if (d.n < BR_TIKKEN.schrijven) continue;
+      b.doel = null;
+      if (b.geschreven) continue;
+      const oud = b.vraag && b.vraag.soort !== "zon" ? BRIEVEN.find(l => l.id === b.vraag.id) : null;
+      let vraag: any, levens: any[] = [];
+      if (oud) {
+        vraag = { ...oud.vraag, van: oud.id, eerste: oud.vraag.eerste ?? oud.schrijver };
+        levens = oud.levens || [];
+      } else vraag = brKiesVraag(b, bottys);
+      if (!vraag) continue;
+      const l: any = { id: maakId(), schrijver: b.naam, bid: b.bid, status: "dicht", geschreven: nu, geopend: null,
+        feiten: brFeiten(b, bottys, nu), vraag, levens, drager: null, v: 1 };
+      if (oud?.donker) l.donker = oud.donker;
+      if (oud) { oud.naar = l.id; brSluit(oud, "doorgegeven", null, nu); }
+      BRIEVEN.push(l); b.geschreven = l.id; delete b.vraag; brTel("geschreven"); brTel("vraag_" + vraag.soort);
+      b.stemming = klem((b.stemming ?? 50) + 6);
+      onthoud(b, "brief", "ik hing een brief in de boom, voor wie er na mij is");
+      if (events) events.push({ soort: "brief", naam: b.naam, label: "✉️", kleur: "#ffe6a8", animeer: true,
+        tekst: "✉️ <b>" + b.naam + "</b> hangt een brief in de boom, voor wie er na haar is" });
+      continue;
+    }
+    if (d.wat === "lezen") {
+      if (d.n < BR_TIKKEN.lezen) continue;
+      b.doel = null;
+      const l = brLeesbaar(b); if (!l || b.vraag) continue;
+      const v = l.vraag;
+      if (!(l.levens || []).some((x: any) => x.bid === b.bid) && v.soort !== "zon") l.levens = [...(l.levens || []), { naam: b.naam, bid: b.bid }];
+      b.briefT = nu; b.briefNu = { t: nu, wat: "gelezen", van: l.schrijver }; brTel("gelezen");
+      b.stemming = klem((b.stemming ?? 50) + 4);
+      b.chem = b.chem || {}; b.chem.verveling = Math.max(0, (b.chem.verveling ?? 0) - 15);
+      onthoud(b, "brief", "ik las een brief van " + l.schrijver + (v.soort === "zon" ? ", die nooit in de zon heeft gestaan" : ", die er niet meer is"));
+      if (events) events.push({ soort: "brief", naam: b.naam, label: "💌", kleur: "#ffe6a8", animeer: true,
+        tekst: "💌 <b>" + b.naam + "</b> leest een brief van " + l.schrijver + " en neemt de vraag mee" });
+      if (v.soort === "zon") { b.vraag = { id: l.id, soort: "zon", van: l.schrijver }; continue; }
+      brRaak(l);
+      if (v.soort === "vriend" && v.bid === b.bid) { brSluit(l, "beantwoord", brToestand(b, b, true), nu); brKlaar(b, l, "beantwoord", nu); continue; }
+      if (v.soort === "licht" && b.brf?.ochtend) { brSluit(l, "beantwoord", { naam: b.naam, bid: b.bid, t: nu, zelfGezien: true }, nu); brKlaar(b, l, "beantwoord", nu); continue; }
+      l.drager = { naam: b.naam, bid: b.bid, t: nu };
+      b.vraag = { id: l.id, soort: v.soort, van: l.schrijver, ...(v.obj ? { obj: v.obj } : {}), ...(v.bid ? { bid: v.bid, naam: v.naam } : {}) };
+      continue;
+    }
+    // uitzoeken
+    const l = b.vraag && BRIEVEN.find(x => x.id === b.vraag.id);
+    if (!l || l.vraag.soort !== d.wat || (l.vraag.soort !== "zon" && l.status !== "open")) { b.doel = null; delete b.vraag; continue; }
+    if (d.wat === "ding") {
+      const o = OBJECTEN.find(x => x.id === d.obj);
+      if (!o || simKapot(o.id)) { b.doel = null; continue; }   // stuk: later nog eens
+      // meet zijn eigen stat én zijn gevoel; het antwoord is wat het meest veranderde
+      const wat = [o.stat, o.gevoel ? "g:" + o.gevoel : null].filter(Boolean) as string[];
+      if (d.n === 1) { d.m = {}; for (const w of wat) d.m[w] = ront(driveWaarde(b, w), 0); }
+      objectEffect(b, o, bottys); brGebruikt(b, o.id);
+      if (d.n < BR_TIKKEN.ding) continue;
+      const drive = [...wat].sort((p, q) => Math.abs(driveWaarde(b, q) - d.m[q]) - Math.abs(driveWaarde(b, p) - d.m[p]))[0];
+      const voor = d.m[drive], na = ront(driveWaarde(b, drive), 0);
+      if (voor < 97) { breinLeer(b, drive, o.id, na > voor); hnBijdrage(drive, o.id, na > voor); }   // een volle bar leert niets
+      b.verrassing = Math.max(b.verrassing ?? 0, 0.6);
+      brSluit(l, "beantwoord", { naam: b.naam, bid: b.bid, t: nu, obj: o.id, drive, voor, na }, nu);
+      brKlaar(b, l, "beantwoord", nu);
+    } else if (d.wat === "vriend") {
+      if (d.n < BR_TIKKEN.vriend) continue;
+      const v = bottys.find(x => x.bid === d.bid)!;
+      brSluit(l, "beantwoord", { ...brToestand(v, b, false) }, nu); brKlaar(b, l, "beantwoord", nu);
+      v.stemming = klem((v.stemming ?? 50) + 5);
+      for (const [p, q] of [[b, v], [v, b]]) { p.relaties = p.relaties || {}; p.relaties[q.bid] = Math.min(100, (p.relaties[q.bid] || 0) + 5); }
+      onthoud(v, "brief", b.naam + " kwam kijken hoe het met me ging, omdat " + l.schrijver + " dat vroeg");
+    } else if (d.wat === "zon") {
+      if (NACHT) { b.doel = null; continue; }
+      if (d.n === 1) d.voor = ront(b.energie ?? 50, 0);
+      b.energie = klem((b.energie ?? 50) + ZON_LAAD);   // dezelfde zonnestraal als bij buiten dwalen
+      if (d.n < BR_TIKKEN.zon) continue;
+      l.metingen = [...(l.metingen || []), { naam: b.naam, t: nu, voor: d.voor, na: ront(b.energie, 0), stemming: ront(b.stemming ?? 50, 0) }].slice(-40);
+      l.aantal = (l.aantal || 0) + 1; brRaak(l); brTel("zon"); b.brf.zon = true;
+      brKlaar(b, null, "gemeten", nu);
+      onthoud(b, "brief", "ik stond in de zon voor iemand die dat niet kan");
+    }
+    b.doel = null; b.briefNu = { t: nu, wat: "antwoord", van: l.schrijver };
+    b.stemming = klem((b.stemming ?? 50) + 6);
+    if (events) events.push({ soort: "brief", naam: b.naam, label: "💡", kleur: "#ffe6a8", animeer: true,
+      tekst: "💡 <b>" + b.naam + "</b> zocht het uit en schrijft het onder de brief van " + l.schrijver });
+  }
+}
+function brToestand(v: any, wie: any, zelf: boolean): any {
+  const laag = DRIVE_STATS.map(s => ({ s, x: v[s] ?? 50 })).sort((p, q) => p.x - q.x)[0];
+  return { naam: wie.naam, bid: wie.bid, t: Date.now(), zelf, vriend: v.naam, ziek: !!v.ziek, laagste: laag.s, laag: Math.round(laag.x),
+    stemming: Math.round(v.stemming ?? 50) };
+}
+// Eén keer per verzoek: brieven openen, gevallen vragen vrijgeven, en de avond en ochtend laten antwoorden.
+function brievenOnderhoud(bottys: any[], nu: number, events: any[]) {
+  if (!BRIEVEN.some(l => l.id === "claude")) BRIEVEN.unshift(brClaude(nu));
+  const er = (bid: any) => bottys.find(b => b.bid === bid);
+  for (const l of BRIEVEN) {
+    if (l.status === "dicht" && !er(l.bid)) {
+      l.status = "open"; l.geopend = nu; brRaak(l); brTel("open");
+      events.push({ soort: "brief", label: "🌟", kleur: "#ffe6a8", animeer: false, tekst: "🌟 De brief van <b>" + l.schrijver + "</b> gaat open" });
+    }
+    if (l.drager && !er(l.drager.bid)) { l.drager = null; brRaak(l); brTel("gevallen"); }
+    if (l.vraag.soort === "vriend" && brLopend(l) && !er(l.vraag.bid)) {
+      const dr = l.drager && er(l.drager.bid);
+      brSluit(l, "gesloten", null, nu); if (dr) brKlaar(dr, l, "te laat", nu);
+    }
+    if (l.vraag.soort === "licht" && brLopend(l)) {
+      const schrijver = l.status === "dicht" ? er(l.bid) : null;
+      const oog = schrijver || (l.drager && er(l.drager.bid));   // iemand moet het echt zien
+      if (oog && NACHT && !l.donker) { l.donker = { naam: oog.naam, t: nu }; brRaak(l); brTel("donker"); }
+      if (oog && !NACHT && l.donker && oog.brf?.ochtend) {
+        brSluit(l, "beantwoord", { naam: oog.naam, bid: oog.bid, t: nu, zelf: !!schrijver }, nu);
+        if (!schrijver) brKlaar(oog, l, "beantwoord", nu);
+        events.push({ soort: "brief", naam: oog.naam, label: "🌅", kleur: "#ffd54a", animeer: true,
+          tekst: "🌅 <b>" + oog.naam + "</b> ziet het licht terugkomen" + (schrijver ? " en heeft haar antwoord zelf" : " en schrijft het onder de brief van " + l.schrijver) });
+      }
+    }
+  }
+}
+// Afgesloten brieven blijven tot ze in het archief staan, en de laatste paar nog even daarna.
+function brOpruimen() {
+  const dicht = BRIEVEN.filter(l => !brLopend(l) && l.status !== "altijd").sort((p, q) => (q.beantwoord ?? 0) - (p.beantwoord ?? 0));
+  const weg = new Set(dicht.slice(BR_BEWAAR).filter(l => (BR_GEBORGEN.get(l.id) ?? 0) >= l.v || dicht.indexOf(l) > 60).map(l => l.id));
+  if (weg.size) { BRIEVEN = BRIEVEN.filter(l => !weg.has(l.id)); for (const id of weg) BR_GEBORGEN.delete(id); }
+}
+// Na de commit naar het archief. Herhaalbaar op id; mislukt het, dan probeert de volgende tick het weer.
+async function brBerg(db: any) {
+  try {
+    const nieuw = BRIEVEN.filter(l => (BR_GEBORGEN.get(l.id) ?? 0) < l.v);
+    if (!nieuw.length) return;
+    const { error } = await db.from("brieven").upsert(nieuw.map(l => ({ id: l.id, schrijver: l.schrijver, vraag_soort: l.vraag.soort,
+      status: l.status, geschreven: new Date(l.geschreven).toISOString(), inhoud: l })), { onConflict: "id" });
+    if (!error) for (const l of nieuw) BR_GEBORGEN.set(l.id, l.v);
+  } catch (_) { /* archief is niet kritisch */ }
+}
+
 // ─── v14 "Besmetting": overdraagbare ziekte (additief, guarded) ───────────────────
 // Nulmeting (docs/de-construct-stand.md §6): ziekte is nu 2% van de sterfgevallen en
 // kost ~50 min levensduur. Deze laag maakt ziekte OVERDRAAGBAAR en voegt (grotendeels
@@ -2147,6 +2400,11 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     if (!b.podium) podiumZet(b, b.doel, b.doel.tekst, "drive", 35, -0.2);
     return;
   }
+  // v21: een brief afmaken (of ~2 min), zolang het lichaam geen nood heeft.
+  if (b.doel && b.doel.soort === "brief" && dwell < 120000 && Math.min(b.energie ?? 50, b.data ?? 50, b.fit ?? 50, b.geluk ?? 50) >= BR_BAR - 5) {
+    if (!b.podium) podiumZet(b, b.doel, b.doel.tekst, "dwaling", 40, 0.4);
+    return;
+  }
   // v11: onderweg naar de spiegel blijven tot ze er is (of ~35s), zodat de test afgaat.
   if (b.doel && b.doel.soort === "spiegelen" && b.pos && afstand2(b.pos, SPIEGEL_POS) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND && dwell < 35000) {
     if (!b.podium) podiumZet(b, b.doel, "in de spiegel kijken", "dwaling", 30, 0.2);
@@ -2318,6 +2576,9 @@ function kiesDoel(b: any, ctx: { anderen: any[] }) {
     sal: (8 + 34 * T.nieuwsgierig) * overF * gevoelF
          * bereikbaar(b, SPIEGEL_POS.x, SPIEGEL_POS.y) * spiegelNieuwheid, val: 0.2 });
 
+  // v21 — een vraag uit de boom: schrijven, lezen of uitzoeken.
+  if (brievenAan()) { const k = brKandidaat(b, an, minBar, overF, gevoelF, T); if (k) kand.push(k); }
+
   // DWALEN/SPEL & vangnet: altijd aanwezig (kleine basis), sterker bij marge en bij
   // een luie Botty. Dit is het standaardgedrag als geen enkele drive of prikkel wint.
   kand.push({ doel: { soort: "dwalen", tekst: "wat rondslenteren" },
@@ -2384,7 +2645,7 @@ function beweeg(bottys: any[]) {
       if (ander) doelwit = plekVan(ander);
     } else if (soort === "herstellen" || soort === "bijkomen" || soort === "slapen") {
       doelwit = RUSTPLEK;
-    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen" || soort === "raadplegen") && typeof b.doel.px === "number") {
+    } else if ((soort === "nieuwsgierig" || soort === "zelfzorg" || soort === "spiegelen" || soort === "raadplegen" || soort === "brief") && typeof b.doel.px === "number") {
       doelwit = { x: b.doel.px, y: b.doel.py };
     }
     // dwalen / geen doelwit → rustige dwaaltocht
@@ -2615,12 +2876,12 @@ function zelfzorgRonde(bottys: any[], events: object[] | null) {
     if (b.bezigEi || !b.pos || !b.doel || b.doel.soort !== "zelfzorg") continue;
     const obj = OBJECTEN.find(o => o.id === b.doel.obj);
     if (!obj || afstand2(b.pos, obj) > GEBRUIK_AFSTAND * GEBRUIK_AFSTAND) continue;
-    if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); continue; }
+    if (SPEL_MOTOR && b.doel.spel) { speelProefje(b, obj, events); brGebruikt(b, obj.id); continue; }
     const drive = b.doel.stat as string;
     const voor = driveWaarde(b, drive);
     // Werkelijk effect: het object verhoogt ZIJN eigen stat / verlicht ZIJN gevoel — dat kan
     // iets anders zijn dan wat de Botty dácht op te lossen. Dat verschil is de les.
-    objectEffect(b, obj, bottys);
+    objectEffect(b, obj, bottys); brGebruikt(b, obj.id);
     if (owAan() && simKapot(obj.id) && b.owStoring?.obj !== obj.id) b.owStoring = { obj: obj.id, t: Date.now(), verteld: [] };
     leesWandplaat(b, obj, events);     // v17 fase 4: de wandplaat geeft óók een stukje encyclopedie
     const na = driveWaarde(b, drive);
@@ -2984,6 +3245,7 @@ function maakBotty(naam: string, palet: any, generatie = 1, extra: any = {}) {
     grootte,
     genen: Array.isArray(extra.genen) ? extra.genen : [],   // §3.4: variabel-lang genoom
     bid: extra.bid ?? maakId(),
+    brf: brVers(),   // v21: wat ze echt meemaakt, vanaf de geboorte
   };
   return { ...base, ...extra, genome, sekse, dimorf: true, grootte,
     genen: Array.isArray(extra.genen) ? extra.genen : [], bid: base.bid };
@@ -3248,7 +3510,7 @@ async function broadcast(payload: object) {
 // Zware leer-/geheugenvelden: alleen het construct-breinpaneel gebruikt deze, en
 // dan nog enkel voor de geselecteerde Botty. Ze vormen ~80% van elke rij, dus we
 // laten ze wég uit de live-broadcast en laten de client ze on-demand ophalen.
-const ZWARE_VELDEN = ["ow", "brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie"];
+const ZWARE_VELDEN = ["ow", "brein", "breinN", "instinct", "lexicon", "herinneringen", "relaties", "chem", "erfenis", "zelfzorgGeleerd", "groei", "leerfoutSnel", "leerfoutTraag", "tom", "episodes", "competentie", "brf"];
 function slankeBottys(bottys: any[]): any[] {
   return bottys.map((b) => { const s: any = { ...b }; for (const k of ZWARE_VELDEN) delete s[k]; return s; });
 }
@@ -3376,6 +3638,11 @@ Deno.serve(async (req) => {
   Object.assign(OV_STAT, ((state as any)?.ia_bucket?.overleven?.stat) || {});
   for (const k of Object.keys(ZZ_STAT)) delete ZZ_STAT[k];
   Object.assign(ZZ_STAT, ((state as any)?.ia_bucket?.zelfzorg?.stat) || {});
+  // v21: de brieven in de boom en wat elke Botty echt meemaakte
+  for (const k of Object.keys(BR_STAT)) delete BR_STAT[k];
+  Object.assign(BR_STAT, ((state as any)?.ia_bucket?.brieven?.stat) || {});
+  BRIEVEN = structuredClone(((state as any)?.ia_bucket?.brieven?.lijst) || []);
+  brBijhouden(bottys, nu);
   if (overlevenAan()) for (const b of bottys) {
     const dt = Math.max(0, Math.min(nu - (b.rustT ?? nu), 3_600_000));
     if (NACHT && slaapt(b)) b.rustMs = Math.round((b.rustMs || 0) + dt * (1 - 1 / SLAAP_VERTRAGING));
@@ -3415,6 +3682,7 @@ Deno.serve(async (req) => {
     if (zelfzorgAan()) { ZZ_STAP_F = ZZ_INHAAL_STAP; try { beweeg(bottys); } catch (_) { /* niet kritisch */ } ZZ_STAP_F = 1; }
     // Zelfregulatie loopt door: wie bij zijn object staat, blijft rustig laden.
     try { zelfzorgRonde(bottys, null); } catch (_) { /* niet kritisch */ }
+    if (brievenAan()) { try { brievenRonde(bottys, null); } catch (_) { /* niet kritisch */ } }
     try { smetRonde(bottys); } catch (_) { /* niet kritisch */ }
     try { spiegelRonde(bottys, null); } catch (_) { /* niet kritisch */ }
     tickTeller++;
@@ -3447,11 +3715,14 @@ Deno.serve(async (req) => {
     bottys.forEach(b => { if (!b.bezigEi) kiesDoel(b, { anderen: bottys }); });
     await laadWiki(supabase);   // v17 fase 4: encyclopedie (cache, hooguit eens per 10 min)
 
+    if (brievenAan()) { try { brievenOnderhoud(bottys, nu, events); } catch (_) { /* een brief mag de tick nooit breken */ } }
+
     // De Construct: ruimtelijke beweging + sociale ronde (Laag 4). Best-effort:
     // mag de tick nooit breken.
     try {
       beweeg(bottys);
       zelfzorgRonde(bottys, events);
+      if (brievenAan()) brievenRonde(bottys, events);   // v21: de brieven in de boom
       raadpleegRonde(bottys, events);     // v17: Hivenet raadplegen bij het prikbord
       smetRonde(bottys);
       spiegelRonde(bottys, events);
@@ -3552,7 +3823,7 @@ Deno.serve(async (req) => {
         const z = maakImmigrant(bottys.map((b: any) => b.naam), gen);
         await benoem(z, null, null, [...bottys.map((b: any) => b.naam), ...eieren.map((e: any) => e.kind?.naam).filter(Boolean)]);
         z.geboren = nu - Math.round(ZWERVER_LEEFTIJD * exprVan(z).agingSpeed * 1000);
-        z.stage = "adult"; z.zwerver = true; z.rustT = nu;
+        z.stage = "adult"; z.zwerver = true; z.rustT = nu; z.brf = brVers(nu);
         z.datakwaliteit = Math.max(z.datakwaliteit ?? 0, 45); z.efficientie = Math.max(z.efficientie ?? 0, 45);
         z.pos = { x: 930, y: 390 };   // komt binnen door de open deur naar het bos
         onthoud(z, "aankomst", "ik kwam uit het bos door de open deur en vond hier een thuis");
@@ -3756,7 +4027,8 @@ Deno.serve(async (req) => {
     // De naam werd bij het leggen gekozen; is hij inmiddels bezet (immigrant,
     // ander ei), dan krijgt het kuiken bij het uitkomen een verse naam.
     if (bottys.some((b: any) => b.naam === kind.naam)) await benoem(kind, null, null, bottys.map((b: any) => b.naam));
-    kind.geboren = nu;
+    kind.geboren = nu; kind.brf = brVers(nu);
+    for (const o of bottys) if (o.brf && (o.bid === ei.ouderA_bid || o.bid === ei.ouderB_bid)) o.brf.kind = (o.brf.kind || 0) + 1;
     kind.pos = { x: 90 + Math.random() * 50, y: WERELD_H - 70 };   // kruipt uit de incubator
     // aan de cap maakt de zwakste levende plaats voor het kuiken
     const levend = bottys.filter((b: any) => !b.bezigEi);
@@ -4068,7 +4340,8 @@ Deno.serve(async (req) => {
         hivenet: (hnOpschonen(), HIVENET), storing: STORING,
         onderwater: { modus: owModus(), stat: OW_STAT, wb: owModus() === "uit" ? {} : owWoordenboek(bottys) },
         overleven: { modus: overlevenAan() ? "aan" : "uit", stat: OV_STAT },
-        zelfzorg: { modus: zelfzorgAan() ? "aan" : "uit", stat: ZZ_STAT } },
+        zelfzorg: { modus: zelfzorgAan() ? "aan" : "uit", stat: ZZ_STAT },
+        brieven: { modus: brievenAan() ? "aan" : "uit", stat: BR_STAT, lijst: (brOpruimen(), BRIEVEN) } },
       },
     });
     if (commitError) throw new Error("hive commit failed");
@@ -4078,6 +4351,7 @@ Deno.serve(async (req) => {
     if (magBroadcast) await broadcastState(bottys, eieren, acties, state.first_opened ?? nu, lastKweek, egress);
   }
 
+  if (brievenAan() && magSchrijven) await brBerg(supabase);   // v21: naar het archief
   for (const ev of events) await broadcast(ev);
   // v17 fase 4: wat een bezoeker de hive gaf, komt in het register (gevoerd)
   if (vraag && vraag.actie && (iaEvent as any)?.ok) await registreerGevoerd(supabase, vraag.actie, iaEvent);
