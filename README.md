@@ -15,7 +15,7 @@ efficiency. Diversity dies out. Welcome to the Singularity. 🧬
 
 The simulation runs day and night in the cloud, even when nobody is watching.
 
-## 🌍 The Construct — v20 "Self-care"
+## 🌍 The Construct — v21 "The open question"
 
 The centrepiece is **[`construct.html`](construct.html)**: a side view of the
 classroom in the forest where the Bottys roam live. What lives under the hood:
@@ -66,6 +66,11 @@ classroom in the forest where the Bottys roam live. What lives under the hood:
   allostatic self-care routine), the AI caretaker is only a safety net below 20, and they grow
   old by heritable, functional decline until they die of old age. Caretaker share 93 % → 1 %;
   switched on by choice, though the lifespan-heritability criterion was narrowly missed.
+  **v21 "The open question"** *(see [`docs/fo-brieven.md`](docs/fo-brieven.md))*: old Bottys
+  hang a letter in the tree; it opens once they are gone and ends with something they never found
+  out. A later Botty carries the question, really goes to look, and writes down what she measured;
+  unanswered questions travel on. Every sentence is built from recorded facts. The first letter is
+  from Claude. Read them at [`brieven.html`](brieven.html).
   All tests run in a headless simulation of the real tick (`tests/sim/`).
 - **Sex sprites & gait** — male and female Bottys through all five life stages, with a
   real walk animation and a lying-down sleep pose.
