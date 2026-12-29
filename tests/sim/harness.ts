@@ -31,6 +31,7 @@ export type Sim = {
   verzoek: (seconden: number, body?: unknown) => Promise<any>;
   geboorten: any[];
   sterften: any[];
+  brieven: Map<string, any>;
 };
 
 export async function maakSim(opties: { seed: number; start: number }): Promise<Sim> {
@@ -49,6 +50,7 @@ export async function maakSim(opties: { seed: number; start: number }): Promise<
   const db: { state: any; namen: Set<string> } = { state: null, namen: new Set() };
   const geboorten: any[] = [];
   const sterften: any[] = [];
+  const brieven = new Map<string, any>();   // v21: het archief (tabel brieven)
   // SIM_ZONDER_OBJ=id,id haalt objecten uit de wereld (toets-armen "zonder").
   const zonder = (Deno.env.get("SIM_ZONDER_OBJ") || "").split(",").filter(Boolean);
   const agentsCat = JSON.parse(await Deno.readTextFile(new URL("agents.json", REPO)));
@@ -86,6 +88,7 @@ export async function maakSim(opties: { seed: number; start: number }): Promise<
       if (!db.state) return json({ code: "PGRST116", message: "geen rij", details: null, hint: null }, 406);
       return json(structuredClone(db.state));
     }
+    if (pad === "/rest/v1/brieven") { for (const r of [await lees()].flat()) if (r?.id) brieven.set(r.id, r); return json([], 201); }
     if (pad === "/rest/v1/bezoeker_pings") return new Response(null, { status: 200, headers: { "Content-Range": "*/1" } });
     return json([]);
   };
@@ -102,7 +105,7 @@ export async function maakSim(opties: { seed: number; start: number }): Promise<
     set state(s: any) { db.state = s; },
     nu: () => klok,
     zetKlok: (ms: number) => { klok = ms; },
-    geboorten, sterften,
+    geboorten, sterften, brieven,
     async verzoek(seconden: number, body?: unknown) {
       klok += Math.round(seconden * 1000);
       const res = await handler!(new Request("http://sim.local/hive-tick", {
