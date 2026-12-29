@@ -1,11 +1,13 @@
 // docs/fo-brieven.md §5 — toets voor v21 De open vraag.
 //   BRIEVEN=aan|uit deno run -A --no-check tests/sim/brieven-toets.ts 301
-// Start 07:00 Amsterdam; dag 1 + nacht 1 opwarmen, daarna 3 etmalen meten. Elke 30 s een verzoek.
+// Start 07:00 Amsterdam; dag 1 + nacht 1 opwarmen, daarna 3 etmalen meten. Elke STAP s een verzoek
+// (standaard 120: het ritme van de cron als niemand kijkt).
 // De waarheid (B1) wordt gecontroleerd door een waarnemer die zelf bijhoudt wat er gebeurt, uit
 // posities, doelen, de geboorten- en sterftenlijst en de klok; b.brf gebruikt hij niet.
 const arm = Deno.env.get("BRIEVEN") ?? "aan";
 Deno.env.set("BRIEVEN", arm);
 const { maakSim } = await import("./harness.ts");
+const STAP = Number(Deno.env.get("STAP") ?? 120);
 const seed = Number(Deno.args[0] ?? 301);
 const BARS = ["energie", "data", "fit", "geluk"];
 const START = Date.UTC(2026, 5, 1, 5), UUR = 3_600_000;
@@ -52,7 +54,7 @@ function controleer() {
         if (Deno.env.get("TOON_KIND") && vooraf !== eigen.length) console.error(id, "kind in zelfde tick:", f.kind, vooraf, eigen.length);
       }
       if (f.sinds) klopt((f.sinds === "aankomst") === !!geb?.immigrant || !!sim.state.bottys.find((b: any) => b.bid === l.bid)?.zwerver === (f.sinds === "aankomst"), `${id} sinds`);
-      if (f.vriend) klopt(eerste[f.vriend.bid] != null && laatst[f.vriend.bid] >= t - 31_000, `${id} vriend`);
+      if (f.vriend) klopt(eerste[f.vriend.bid] != null && laatst[f.vriend.bid] >= t - (STAP + 1) * 1000, `${id} vriend`);
       if (f.nacht) klopt(!!nachtGezien[l.bid], `${id} nacht`);
       if (l.vraag.soort === "ding" && !l.vraag.van) klopt(!!geb && !gebruikt[l.bid]?.has(l.vraag.obj), `${id} nooit ${l.vraag.obj}`);
       if (l.vraag.soort === "licht" && !l.vraag.van) {
@@ -65,9 +67,9 @@ function controleer() {
     if (l.donker) klopt(nacht(l.donker.t), `${id} donker`);
     const a = l.antwoord;
     if (a && l.status === "beantwoord") {
-      klopt(eerste[a.bid] != null && laatst[a.bid] >= a.t - 31_000, `${id} antwoorder`);
+      klopt(eerste[a.bid] != null && laatst[a.bid] >= a.t - (STAP + 1) * 1000, `${id} antwoorder`);
       if (l.vraag.soort === "licht") klopt(!nacht(a.t) && !!nachtGezien[a.bid], `${id} ochtend`);
-      if (l.vraag.soort === "vriend") klopt(laatst[l.vraag.bid] >= a.t - 31_000, `${id} vriend leeft bij antwoord`);
+      if (l.vraag.soort === "vriend") klopt(laatst[l.vraag.bid] >= a.t - (STAP + 1) * 1000, `${id} vriend leeft bij antwoord`);
       if (l.vraag.soort !== "vriend") klopt((sim.geboorten.find((g: any) => g.kind_id === a.bid)?.t ?? 0) > t || a.bid === l.bid, `${id} lezer was er al`);
       if (l.vraag.soort === "ding") klopt(a.obj === l.vraag.obj, `${id} object`);
     }
@@ -83,7 +85,7 @@ const lichtSchemer = new Set<string>();
 while (sim.nu() < EIND) {
   const meet = sim.nu() >= METEN, ds = sim.sterften.length;
   if (!meet) g0 = sim.geboorten.length;
-  await sim.verzoek(30); stap++;
+  await sim.verzoek(STAP); stap++;
   const nn = nacht(sim.nu()), lev = sim.state.bottys.filter((b: any) => !b.bezigEi);
   if (!lev.length) leeg = true;
   if (meet) for (const x of sim.sterften.slice(ds)) {
@@ -97,7 +99,7 @@ while (sim.nu() < EIND) {
   waarneem(); controleer();
   if (!meet) continue;
   for (const b of lev) if (!nn && b.doel?.soort !== "slapen") { wakker++; if (b.doel?.soort === "brief") brieftijd++; }
-  if (stap % 10) continue;
+  if (stap % Math.max(1, Math.round(300 / STAP))) continue;
   if (!nn) { dagSom += lev.length; dagN++; }
   for (const b of lev) { n++; barSom += BARS.reduce((s, k) => s + (b[k] ?? 50), 0) / 4; }
 }
@@ -113,6 +115,7 @@ console.log(JSON.stringify({ seed, arm, leeg, beweringen, fouten: fouten.slice(0
   max_levens: Math.max(0, ...alle.map((l) => (l.levens || []).length)), keten2: alle.filter((l) => (l.levens || []).length >= 2).length,
   licht_schemer: licht.length, licht_af: licht.filter((l) => l.status === "beantwoord").length, wacht_med: wacht[Math.floor(wacht.length / 2)] ?? null,
   claude: sim.brieven.get("claude")?.inhoud?.aantal ?? 0, stat: sim.state.ia_bucket?.brieven?.stat,
+  vloer: sim.state.ia_bucket?.overleven?.stat?.vloer ?? 0, zorg_ai: (() => { const z = sim.state.ia_bucket?.zelfzorg?.stat || {}; return z.ai / Math.max(1, z.ai + z.zelf); })(),
   bars: barSom / Math.max(1, n), uitputting: uitp / Math.max(1, dood), dood, dag_gem: dagSom / Math.max(1, dagN), nacht_min: nachten,
   geboorten: sim.geboorten.length - g0, brieftijd: brieftijd / Math.max(1, wakker), objecten: versch.length ? versch.reduce((a, b) => a + b, 0) / versch.length : null }));
 if (Deno.env.get("TOON")) for (const l of alle.slice(-Number(Deno.env.get("TOON")))) console.error(JSON.stringify(l));

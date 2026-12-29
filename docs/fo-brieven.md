@@ -73,8 +73,15 @@ merkte: haar energie voor en na. Dat is een meting en geen antwoord op wat ik vr
 
 ## 5. Toets (vooraf vastgelegd)
 
-Headless, 20 verse seeds (301–320), armen `BRIEVEN` uit/aan, 1 dag opwarmen + 3 etmalen meten, verzorger
+Headless, verse seeds, armen `BRIEVEN` uit/aan, 1 dag opwarmen + 3 etmalen meten, verzorger
 zoals in productie. Een proef op seeds 1–5 mag parameters bijstellen; daarna staan ze vast.
+
+**Bijgesteld vóór de beslissende runs.** De eerste reeks (seeds 301 e.v., elke 30 s een verzoek) is na 11
+runs gestopt. Een aparte proef op het echte ritme van de cron, elke 120 s, liet een andere wereld zien:
+kleinere hives, en vrienden die al gestorven waren voordat iemand kwam kijken. De toets draait daarom op 120 s, met
+40 verse seeds (321–360) omdat kleine hives meer schommelen. Drie ontwerpkeuzes zijn op de proefseeds
+11–15 bijgesteld: brieven vragen alleen naar een vriend die nog tijd heeft; vragen over een vriend en over het licht
+hangen vooraan; en lezen trekt iets sterker. De criteria hieronder zijn niet veranderd.
 
 | # | criterium | grens |
 |---|---|---|

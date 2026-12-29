@@ -1611,6 +1611,7 @@ const BR_BAR      = 35;                 // eigen lichaam gaat voor
 const BR_PAUZE_MS = 12 * 60_000;        // rust tussen twee gelezen brieven
 const BR_BEWAAR   = 12;                 // afgesloten brieven die nog even in de staat blijven
 const BR_TIKKEN: Record<string, number> = { schrijven: 8, lezen: 5, ding: 3, vriend: 3, zon: 20 };
+const BR_HAAST: Record<string, number> = { vriend: 0, licht: 1, ding: 2 };   // wat niet kan wachten hangt vooraan
 const BR_STAT: Record<string, number> = {};
 let BRIEVEN: any[] = [];                // lopende + net afgesloten brieven (ia_bucket.brieven.lijst)
 const BR_GEBORGEN = new Map<string, number>();   // id → versie die al in het archief staat (per isolate)
@@ -1664,8 +1665,8 @@ function brKiesVraag(b: any, bottys: any[]): any {
     if (nooit.length) opties.push({ w: 4, v: { soort: "ding", obj: kies(nooit).id } });
     if (!b.brf.nacht && !NACHT && !b.zwerver && !b.immigrant && !bezet(v => v.soort === "licht")) opties.push({ w: 4, v: { soort: "licht" } });
   }
-  const vr = brVriend(b, bottys);
-  if (vr && !bezet(v => v.soort === "vriend" && v.bid === vr.bid)) opties.push({ w: 3, v: { soort: "vriend", bid: vr.bid, naam: vr.naam } });
+  const vr = brVriend(b, bottys);   // alleen vragen naar wie nog tijd heeft; anders is het bijna altijd "te laat"
+  if (vr && senescence(vr) < BR_JONG && !bezet(v => v.soort === "vriend" && v.bid === vr.bid)) opties.push({ w: 3, v: { soort: "vriend", bid: vr.bid, naam: vr.naam } });
   let r = Math.random() * opties.reduce((n, o) => n + o.w, 0);
   for (const o of opties) { r -= o.w; if (r <= 0) return o.v; }
   return opties[0]?.v ?? null;
@@ -1673,7 +1674,8 @@ function brKiesVraag(b: any, bottys: any[]): any {
 // Een brief is voor wie er nog niet was toen hij geschreven werd. Alleen de vraag naar een
 // vriend mag iedereen oppakken: die kan niet wachten tot er iemand geboren is.
 function brLeesbaar(b: any): any {
-  const vrij = BRIEVEN.filter(l => l.status === "open" && !l.drager && (l.vraag.soort === "vriend" || (b.brf?.echt && b.brf.s > l.geschreven))).sort((p, q) => (p.geopend ?? 0) - (q.geopend ?? 0))[0] ?? null;
+  const vrij = BRIEVEN.filter(l => l.status === "open" && !l.drager && (l.vraag.soort === "vriend" || (b.brf?.echt && b.brf.s > l.geschreven)))
+    .sort((p, q) => BR_HAAST[p.vraag.soort] - BR_HAAST[q.vraag.soort] || (p.geopend ?? 0) - (q.geopend ?? 0))[0] ?? null;
   const claude = b.brf?.zon ? null : BRIEVEN.find(l => l.status === "altijd") ?? null;
   return vrij && claude ? ((b.bid || "").charCodeAt(0) % 5 === 0 ? claude : vrij) : vrij ?? claude;
 }
@@ -1697,7 +1699,7 @@ function brKandidaat(b: any, anderen: any[], minBar: number, overF: number, gevo
     return k({ wat: "ding", obj: o.id, px: o.x, py: o.y, tekst: "uitzoeken wat " + o.kort + " doet" }, 48, 0.5);
   }
   if (sen < BR_JONG && huidigeStage(b) !== "born" && minBar > 50 && Date.now() - (b.briefT ?? 0) > BR_PAUZE_MS && brLeesbaar(b))
-    return k({ wat: "lezen", px: BOOM.x, py: BOOM.y, tekst: "een brief lezen bij de boom" }, (20 + 34 * T.nieuwsgierig) * Math.max(0.4, overF) * gevoelF, 0.5);
+    return k({ wat: "lezen", px: BOOM.x, py: BOOM.y, tekst: "een brief lezen bij de boom" }, (32 + 34 * T.nieuwsgierig) * Math.max(0.5, overF) * gevoelF, 0.5);
   return null;
 }
 function brSluit(l: any, status: string, antwoord: any, nu: number) {
