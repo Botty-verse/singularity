@@ -121,3 +121,19 @@ Eerlijk:
   ze de Botty's, dus daar zal het eerder beter dan slechter gaan.
 
 Besluit: alle vooraf vastgelegde eisen zijn gehaald, dus de vlag gaat aan.
+
+## 8. Naschrift: kansen per tijd in plaats van per verzoek (v21.1)
+
+De toets in §7 deed elke 30 s een verzoek. Zonder kijkers doet de cron er elke 120 s één, en de kans op een
+ei en op een zwerver werd per verzoek geworpen. Live en in de v21-toets bleven er 's nachts vaak maar 2 Botty's over.
+Reparatie (vlag `RITME`): beide kansen tellen mee met de verstreken tijd. De kweekkans is geijkt op 30 s.
+
+Vooraf vastgelegd, 20 verse seeds (401–420), 1 dag opwarmen + 3 etmalen:
+
+| # | criterium | grens |
+|---|---|---|
+| R1 | gemiddeld nachtminimum bij 120 s, met reparatie | ≥ 4 |
+| R2 | nachten met minimum 2 bij 120 s | ≤ 10 % |
+| R3 | dagpopulatie bij 120 s verschilt van die bij 30 s, beide met reparatie | ≤ 1,5 |
+| R4 | nooit meer dan 12 Botty's gemiddeld overdag; bars bij 120 s t.o.v. zonder reparatie | ≥ −3 |
+| R5 | geen uitsterven; uitputting ≤ 2 % van de sterfgevallen | alle |
