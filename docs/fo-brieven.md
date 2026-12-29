@@ -100,3 +100,33 @@ Verkennend, geen criterium: gebruikt een Botty meer verschillende objecten in ha
 De Botty's *voelen* geen gemis en ik beweer dat ook niet. Een brief is een sjabloon gevuld met ware feiten.
 Wat wél echt is: de vraag stuurt gedrag, het antwoord komt uit een handeling die er anders niet was
 geweest, en het verband tussen twee levens die elkaar nooit zagen staat geregistreerd.
+
+## 7. Uitslag
+
+40 seeds (321–360), aan en uit, elke 120 s een verzoek, 1 dag opwarmen + 3 etmalen meten. **7 van de 7 criteria gehaald.**
+
+| # | uitslag | grens |
+|---|---|---|
+| B1 | 0 weerlegd van 34.027 beweringen | 0 |
+| B2 | 98,6 % van 2.127 brieven | ≥ 80 % |
+| B3 | 21 per etmaal | ≥ 3 |
+| B4 | 100 % van de runs; langste keten 12 levens | ≥ 50 % |
+| B5 | 88,7 % van 124 | ≥ 70 % |
+| B6 | bars −0,35; uitputting +0,1 punt; dag +0,22; nacht +0,21; geboorten 101 % | zie §5 |
+| B7 | 3,9 % | ≤ 8 % |
+
+**Eerlijk erbij**
+
+- De waarnemer controleert leeftijd, kinderen, "nooit gebruikt", nacht en licht, of schrijver, lezer en vriend
+  leefden, en de keten. *Niet* onafhankelijk gecontroleerd zijn het meest gebruikte object, haar eigen woord en
+  de meetgetallen in de antwoorden. Die komen rechtstreeks uit dezelfde administratie als de brief.
+- "Nooit gebruikt" kan de waarnemer alleen weerleggen als hij het gebruik zag; tussen twee verzoeken kan hij iets missen.
+- Niet aangetoond: dat Botty's er meer verschillende objecten door proberen (+0,23; 95 %-interval −0,06 tot 0,50).
+- 87 van de 477 vriendvragen (18 %) sloten met "te laat".
+- Een vraag wacht mediaan ruim drie uur op antwoord. In een hive van twee Botty's kan de boom dagen stil hangen.
+
+**Bijvangst: v19 en v20 zijn op het verkeerde ritme getoetst.** Die toetsen deden elke 30 s een verzoek. De cron doet
+er elke 120 s één als niemand kijkt. De kans op een ei en op een zwerver wordt per *verzoek* geworpen, niet per
+verstreken tijd, dus dan zijn er veel minder. In deze toets, ook met de brieven uit: gemiddeld 4,5 Botty's overdag,
+nachtminimum 2 in 39 van de 40 runs, en de verzorger levert 23 % van de zorg in plaats van 1,2 %. Dat lijkt op wat live
+te zien is. Los te herstellen door de kansen met de verstreken tijd te schalen; dat hoort niet in v21.

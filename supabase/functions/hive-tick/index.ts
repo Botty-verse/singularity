@@ -1600,7 +1600,7 @@ let ZZ_STAP_F = 1;   // per fase gezet: 1 in de actieve tick, ZZ_INHAAL_STAP in 
 // Een oude Botty hangt een brief in de boom; hij gaat open als zij er niet meer is; een
 // jongere draagt de vraag en zoekt het echt uit. Elke bewering komt uit b.brf: wat ze
 // werkelijk meemaakte. Weet de code iets niet zeker, dan staat het niet in de brief.
-const BRIEVEN_VLAG = (Deno.env.get("BRIEVEN") ?? "uit") === "aan";
+const BRIEVEN_VLAG = (Deno.env.get("BRIEVEN") ?? "aan") === "aan";   // aan na de toets (fo §7)
 function brievenAan(): boolean { return BRIEVEN_VLAG; }
 const BOOM = { x: 330, y: 330 };        // de grote boom in de tuin
 const ZONPLEK = { x: 760, y: 330 };     // waar de zon in de tuin valt
